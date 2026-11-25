@@ -16,7 +16,7 @@
 
 {@render children()}
 
-<div style="display:none">
+<div class="hidden">
 	{#each locales as locale (locale)}
 		<a href={resolve(localizeHref(page.url.pathname, { locale }) as Path)}>{locale}</a>
 	{/each}

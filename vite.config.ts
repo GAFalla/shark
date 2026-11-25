@@ -36,8 +36,6 @@ export default defineConfig({
 		})
 	],
 	test: {
-		// No tests exist yet; remove once the first one is added.
-		passWithNoTests: true,
 		expect: {
 			requireAssertions: true
 		},

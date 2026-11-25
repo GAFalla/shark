@@ -1,5 +1,6 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from 'eslint-plugin-storybook';
+import tailwind from 'eslint-plugin-better-tailwindcss';
 
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
@@ -38,6 +39,71 @@ export default defineConfig(
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
+		}
+	},
+	{
+		// Design rules, part 1: Tailwind classes must exist in the theme (src/routes/layout.css).
+		// The default colour palette is removed there, so `bg-blue-600` is an unknown class.
+		files: ['src/**/*.svelte', 'src/**/*.ts'],
+		plugins: { 'better-tailwindcss': tailwind },
+		settings: { 'better-tailwindcss': { entryPoint: 'src/routes/layout.css' } },
+		rules: {
+			'better-tailwindcss/no-unknown-classes': 'error',
+			'better-tailwindcss/no-conflicting-classes': 'error',
+			'better-tailwindcss/no-duplicate-classes': 'error'
+		}
+	},
+	{
+		// Design rules, part 2: outside the component folder, use tokens and components only.
+		// See the "Design rules" section of AGENTS.md.
+		files: ['src/**/*.svelte'],
+		ignores: ['src/lib/components/ui/**'],
+		rules: {
+			'better-tailwindcss/no-restricted-classes': [
+				'error',
+				{
+					restrict: [
+						{
+							pattern: '^.*\\[.+\\].*$',
+							message:
+								'Arbitrary value "$0" bypasses the design tokens. Use a theme class, or add a token to src/routes/layout.css.'
+						}
+					]
+				}
+			],
+			'svelte/no-inline-styles': ['error', { allowTransitions: true }],
+			'svelte/no-restricted-html-elements': [
+				'error',
+				{
+					elements: ['button'],
+					message: 'Use Button from #lib/components/ui/button instead of a raw <button>.'
+				},
+				{
+					elements: ['input', 'textarea'],
+					message:
+						'Use Input from #lib/components/ui/input (add a component with the shadcn-svelte CLI if none fits).'
+				},
+				{
+					elements: ['label'],
+					message: 'Use Label from #lib/components/ui/label instead of a raw <label>.'
+				},
+				{
+					elements: ['select', 'option'],
+					message: 'Use Select from #lib/components/ui/select instead of a raw <select>.'
+				},
+				{
+					elements: ['dialog'],
+					message: 'Use Dialog from #lib/components/ui/dialog instead of a raw <dialog>.'
+				}
+			],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'SvelteStyleElement',
+					message:
+						'Do not write <style> blocks outside src/lib/components/ui. Style with theme classes instead.'
+				}
+			]
 		}
 	},
 	{
