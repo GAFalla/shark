@@ -33,9 +33,22 @@ pnpm dev
 | `pnpm db:studio`     | Open Drizzle Studio                                      |
 | `pnpm auth:schema`   | Regenerate `src/lib/server/db/auth.schema.ts`            |
 
+## UI
+
+Components come from [shadcn-svelte](https://shadcn-svelte.com) and live in `src/lib/components/ui/` as source you own. Design tokens (colours, radius, font) are CSS variables in `src/routes/layout.css`.
+
+```sh
+pnpm dlx shadcn-svelte@latest add <name>   # add a component
+pnpm storybook                             # browse components and the design rules
+```
+
+Each component has a story in `src/stories/`, and the stories run as tests under `pnpm test:unit`. `pnpm lint` enforces the design rules; they are written out in `AGENTS.md` and on the "Design rules" page in Storybook.
+
 ## Layout
 
 - `src/routes/` — pages and layouts
+- `src/lib/components/ui/` — UI components
+- `src/stories/` — component stories and design docs
 - `src/lib/server/` — server-only code: database (`db/`) and auth (`auth.ts`)
 - `src/env.ts` — declared environment variables
 - `messages/` — translation messages, compiled by Paraglide into `src/lib/paraglide/`

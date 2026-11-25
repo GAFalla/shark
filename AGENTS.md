@@ -29,3 +29,18 @@ You MUST use this tool whenever writing Svelte code before sending it to the use
 
 Generates a Svelte Playground link with the provided code.
 After completing the code, ask the user if they want a playground link. Only call this tool after user confirmation and NEVER if code was written to files in their project.
+
+---
+
+## Design rules
+
+The UI is built from shadcn-svelte components in `src/lib/components/ui/` and design tokens in `src/routes/layout.css`. These rules are hard requirements, and `pnpm lint` enforces most of them.
+
+1. **Token names only.** Style with theme classes such as `bg-primary`, `text-muted-foreground` and `border-border`. Tailwind's default colour palette is removed, so `bg-blue-600` does not exist. Never use arbitrary values (`p-[13px]`, `text-[#333]`), inline `style` attributes or `<style>` blocks outside `src/lib/components/ui/`.
+2. **Never hand-roll a component.** Do not write raw `<button>`, `<input>`, `<textarea>`, `<label>`, `<select>` or `<dialog>` elements outside `src/lib/components/ui/`, and do not build a look-alike from `<div>`s. Use the existing component.
+3. **If no component fits, stop and ask.** The usual answer is to add one with `pnpm dlx shadcn-svelte@latest add <name>`, not to build one. New tokens are added in `src/routes/layout.css`, and only when asked.
+4. **Every component has a story.** When a component is added or its variants change, add or update `src/stories/<Name>.stories.svelte` so every variant is shown. Stories run as tests, and accessibility violations fail them.
+5. **Light mode only.** Do not add `dark:` classes in pages. The components carry them, but no dark theme is defined yet.
+6. **Escape hatch.** If a rule truly cannot be followed, use an `eslint-disable-next-line <rule>` comment with a reason after `--`. Never disable a rule for a whole file.
+
+Import components with the `#lib` alias, for example `import { Button } from '#lib/components/ui/button/index.js'`. `$lib` does not exist in this project.
