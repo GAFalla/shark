@@ -95,7 +95,11 @@ export default defineConfig({
 		]
 	},
 	devtools: {
-		apply: 'serve',
-		clientAuth: true
+		// `pnpm build:analyze` also enables DevTools for the build, so the Rolldown panel can
+		// analyse it. That build keeps running to serve DevTools, so it is opt-in.
+		apply: process.env.DEVTOOLS_BUILD ? 'all' : 'serve',
+		clientAuth: true,
+		// Oxc tooling isn't used here; hide its panel and install prompt.
+		builtinDevTools: { integrations: { oxc: false } }
 	}
 });

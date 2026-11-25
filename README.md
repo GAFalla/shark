@@ -16,21 +16,22 @@ pnpm dev
 
 ## Scripts
 
-| Command            | What it does                                             |
-| ------------------ | -------------------------------------------------------- |
-| `pnpm dev`         | Start the dev server                                     |
-| `pnpm build`       | Production build (Node adapter), output in `build/`      |
-| `pnpm preview`     | Serve the production build                               |
-| `pnpm check`       | Type-check with `svelte-check`                           |
-| `pnpm lint`        | Prettier and ESLint                                      |
-| `pnpm format`      | Format with Prettier                                     |
-| `pnpm test:unit`   | Vitest (server, browser component, and Storybook tests)  |
-| `pnpm test:e2e`    | Playwright end-to-end tests against the production build |
-| `pnpm storybook`   | Storybook on http://localhost:6006                       |
-| `pnpm db:generate` | Generate SQL migrations from the Drizzle schema          |
-| `pnpm db:migrate`  | Run migrations                                           |
-| `pnpm db:studio`   | Open Drizzle Studio                                      |
-| `pnpm auth:schema` | Regenerate `src/lib/server/db/auth.schema.ts`            |
+| Command              | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `pnpm dev`           | Start the dev server                                     |
+| `pnpm build`         | Production build (Node adapter), output in `build/`      |
+| `pnpm build:analyze` | Build, then serve Vite DevTools to inspect the bundle    |
+| `pnpm preview`       | Serve the production build                               |
+| `pnpm check`         | Type-check with `svelte-check`                           |
+| `pnpm lint`          | Prettier and ESLint                                      |
+| `pnpm format`        | Format with Prettier                                     |
+| `pnpm test:unit`     | Vitest (server, browser component, and Storybook tests)  |
+| `pnpm test:e2e`      | Playwright end-to-end tests against the production build |
+| `pnpm storybook`     | Storybook on http://localhost:6006                       |
+| `pnpm db:generate`   | Generate SQL migrations from the Drizzle schema          |
+| `pnpm db:migrate`    | Run migrations                                           |
+| `pnpm db:studio`     | Open Drizzle Studio                                      |
+| `pnpm auth:schema`   | Regenerate `src/lib/server/db/auth.schema.ts`            |
 
 ## Layout
 
