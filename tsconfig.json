@@ -6,6 +6,8 @@
 	},
 	"include": [
 		"src",
+		".storybook/*.ts",
+		"vitest.shims.d.ts",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",

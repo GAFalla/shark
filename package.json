@@ -2,6 +2,10 @@
 	"name": "shark",
 	"version": "0.0.1",
 	"private": true,
+	"packageManager": "pnpm@11.25.0",
+	"engines": {
+		"node": ">=22"
+	},
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -17,7 +21,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run && npm run test:e2e",
+		"test": "pnpm run test:unit --run && pnpm run test:e2e",
 		"test:e2e": "playwright install && playwright test",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
@@ -26,16 +30,16 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
-		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
+		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes && prettier --write src/lib/server/db/auth.schema.ts"
 	},
 	"devDependencies": {
-		"@chromatic-com/storybook": "latest",
+		"@chromatic-com/storybook": "^5.6.0",
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^3.2.2",
 		"@playwright/test": "^1.65.1",
 		"@storybook/addon-a11y": "10.6.8",
 		"@storybook/addon-docs": "10.6.8",
-		"@storybook/addon-svelte-csf": "latest",
+		"@storybook/addon-svelte-csf": "^5.1.6",
 		"@storybook/addon-vitest": "10.6.8",
 		"@storybook/sveltekit": "10.6.8",
 		"@sveltejs/adapter-node": "^6.0.2",

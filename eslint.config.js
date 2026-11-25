@@ -16,6 +16,7 @@ export default defineConfig(
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,
+	/** @type {import('eslint').Linter.Config[]} */ (storybook.configs['flat/recommended']),
 	prettier,
 	svelte.configs.prettier,
 	{
