@@ -44,3 +44,16 @@ The UI is built from shadcn-svelte components in `src/lib/components/ui/` and de
 6. **Escape hatch.** If a rule truly cannot be followed, use an `eslint-disable-next-line <rule>` comment with a reason after `--`. Never disable a rule for a whole file.
 
 Import components with the `#lib` alias, for example `import { Button } from '#lib/components/ui/button/index.js'`. `$lib` does not exist in this project.
+
+### Where components live
+
+| Level                | Location                              | Contents                                                                                    |
+| -------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Primitives           | `src/lib/components/ui/`              | Generic building blocks that know nothing about the app. Added with the shadcn-svelte CLI.  |
+| Shared compositions  | `src/lib/components/<area>/`          | App-specific components built from primitives and used on more than one page, e.g. `auth/`. |
+| Page-specific pieces | next to the route in `src/routes/...` | Components used by a single page.                                                           |
+
+- Dependencies point one way: pages use compositions and primitives, compositions use primitives, primitives use nothing from the app.
+- A new component starts next to its route and moves to `src/lib/components/<area>/` when a second page needs it.
+- Shared compositions get a story in `src/stories/`. Page-specific pieces usually do not need one.
+- A primitive that does not come from shadcn-svelte may be added to `ui/` only when the user explicitly approves it. It must be generic, use token classes only, have a story with every variant, and use a name the shadcn-svelte CLI does not.
