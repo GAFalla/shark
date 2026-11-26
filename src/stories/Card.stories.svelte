@@ -18,7 +18,7 @@
 				<Card.Description>Manage how this project is shared.</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<p class="text-sm">Anyone with the link can view this project.</p>
+				<p class="text-body">Anyone with the link can view this project.</p>
 			</Card.Content>
 			<Card.Footer class="gap-2">
 				<Button>Save</Button>
@@ -39,7 +39,7 @@
 				</Card.Action>
 			</Card.Header>
 			<Card.Content>
-				<p class="text-sm text-muted-foreground">Invitations expire after seven days.</p>
+				<p class="text-body text-muted-foreground">Invitations expire after seven days.</p>
 			</Card.Content>
 		</Card.Root>
 	{/snippet}

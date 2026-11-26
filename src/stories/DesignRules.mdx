@@ -9,6 +9,7 @@ The first two rules are enforced by `pnpm lint`. The guidance below them is a st
 ## Enforced
 
 - **Token names only.** Colours, radii and fonts come from the theme in `src/routes/layout.css`. Raw palette classes, arbitrary values, inline styles and `<style>` blocks are lint errors outside `src/lib/components/ui/`.
+- **Roles, not raw steps.** Text sizes, shadows, stacking layers and durations have role names, shown on the "Design tokens" pages. Outside `src/lib/components/ui/`, raw steps such as `text-sm`, `shadow-md`, `z-50` and `duration-200` are lint errors, and spacing is limited to a short scale plus the layout tokens.
 - **Never hand-roll.** Buttons, inputs, labels, selects and dialogs come from `src/lib/components/ui/`. If nothing fits, add a component with the shadcn-svelte CLI rather than building one.
 - **Accessible by default.** Every story is checked for accessibility, including colour contrast and form labels, and a violation fails the test run.
 

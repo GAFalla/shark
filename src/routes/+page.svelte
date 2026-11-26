@@ -11,10 +11,10 @@
 	<title>shark</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-screen max-w-md items-center p-6">
+<main class="mx-auto flex min-h-screen max-w-md items-center p-gutter">
 	<Card.Root class="w-full">
 		<Card.Header>
-			<h1 class="text-2xl font-semibold">shark</h1>
+			<h1 class="text-heading">shark</h1>
 			<Card.Description>
 				{#if user}
 					Signed in as {user.name} ({user.email}).

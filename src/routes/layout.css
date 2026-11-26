@@ -110,6 +110,109 @@
 	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Role tokens for pages and compositions.
+ *
+ * How to read this block: each role points at one of Tailwind's built-in steps instead of
+ * holding its own value. The shadcn components in src/lib/components/ui are generated code;
+ * they use those built-in steps directly (text-sm, shadow-xs, z-50, duration-100) and do not
+ * know these role names. Pointing a role at the step the components already use keeps pages
+ * and components visually in step.
+ *
+ * Consequences:
+ * - Changing what a role points at here affects only code that uses the role name. The
+ *   components do not change.
+ * - To restyle pages and components together, override the underlying step instead, for
+ *   example `--shadow-xs: ...` in a plain `@theme { }` block.
+ * - Outside src/lib/components/ui, `pnpm lint` requires the role names and rejects the raw
+ *   steps (see eslint.config.js).
+ */
+@theme inline {
+	/*
+	 * Typography. Each role sets size, line height and weight together.
+	 * `body` is text-sm because that is the text size of the components (Button, Input,
+	 * Label, Card description), so body copy next to them matches. `caption` is text-xs,
+	 * the size the components use for their smallest text.
+	 */
+	--text-display: var(--text-4xl);
+	--text-display--line-height: var(--text-4xl--line-height);
+	--text-display--font-weight: var(--font-weight-semibold);
+	--text-heading: var(--text-2xl);
+	--text-heading--line-height: var(--text-2xl--line-height);
+	--text-heading--font-weight: var(--font-weight-semibold);
+	--text-subheading: var(--text-lg);
+	--text-subheading--line-height: var(--text-lg--line-height);
+	--text-subheading--font-weight: var(--font-weight-medium);
+	--text-body: var(--text-sm);
+	--text-body--line-height: var(--text-sm--line-height);
+	--text-caption: var(--text-xs);
+	--text-caption--line-height: var(--text-xs--line-height);
+
+	/*
+	 * Elevation.
+	 * `raised` is shadow-xs, used by Button, Input, Card and the Select trigger.
+	 * `overlay` is shadow-md, used by the Select popup.
+	 * `modal` is shadow-lg. No component uses it yet; Dialog draws a ring instead of a shadow.
+	 */
+	--shadow-raised: var(--shadow-xs);
+	--shadow-overlay: var(--shadow-md);
+	--shadow-modal: var(--shadow-lg);
+
+	/*
+	 * Stacking layers. These numbers are fixed by the components, not chosen freely:
+	 * Dialog and the Select popup sit at z-50, so `overlay` must stay 50, anything that
+	 * should appear above an open dialog (`toast`) must be higher, and page furniture
+	 * (`sticky`) must be lower. `raised` is z-10, which the components use to lift one
+	 * element above its siblings.
+	 */
+	--z-index-raised: 10;
+	--z-index-sticky: 20;
+	--z-index-overlay: 50;
+	--z-index-toast: 60;
+
+	/*
+	 * Easing. `standard` is Tailwind's ease-out: quick start, gentle stop.
+	 */
+	--ease-standard: var(--ease-out);
+
+	/*
+	 * Layout spacing. Named distances that should be identical on every page. They are
+	 * multiples of Tailwind's 4px spacing unit, so they scale with `--spacing`.
+	 * Use as p-gutter, px-gutter, gap-stack, py-section and so on.
+	 * For everything else use the numeric steps; lint allows 0, 1, 2, 3, 4, 6, 8, 12 and 16
+	 * outside src/lib/components/ui.
+	 */
+	--spacing-stack: calc(var(--spacing) * 4); /* between fields or items in a group */
+	--spacing-gutter: calc(var(--spacing) * 6); /* page edge and card padding */
+	--spacing-section: calc(var(--spacing) * 12); /* between major page sections */
+}
+
+/*
+ * Motion durations. Tailwind has no theme group for durations, so these are plain variables
+ * with a utility class each. `fast` is 100ms, the speed of the components' own open and
+ * close animations (duration-100 in Dialog and Select).
+ */
+:root {
+	--duration-fast: 100ms;
+	--duration-base: 200ms;
+	--duration-slow: 300ms;
+}
+
+@utility duration-fast {
+	--tw-duration: var(--duration-fast);
+	transition-duration: var(--duration-fast);
+}
+
+@utility duration-base {
+	--tw-duration: var(--duration-base);
+	transition-duration: var(--duration-base);
+}
+
+@utility duration-slow {
+	--tw-duration: var(--duration-slow);
+	transition-duration: var(--duration-slow);
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;

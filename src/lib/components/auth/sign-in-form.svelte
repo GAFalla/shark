@@ -18,16 +18,16 @@
 		<Card.Description>Enter your email and password to continue.</Card.Description>
 	</Card.Header>
 	<form {...signIn.preflight(signInSchema)} novalidate>
-		<Card.Content class="grid gap-4">
+		<Card.Content class="grid gap-stack">
 			{#each formIssues as issue (issue.message)}
-				<p class="text-sm text-destructive" role="alert">{issue.message}</p>
+				<p class="text-body text-destructive" role="alert">{issue.message}</p>
 			{/each}
 
 			<div class="grid gap-2">
 				<Label for="sign-in-email">Email</Label>
 				<Input id="sign-in-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
-					<p class="text-sm text-destructive">{issue.message}</p>
+					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
@@ -39,7 +39,7 @@
 					{..._password.as('password')}
 				/>
 				{#each _password.issues() as issue (issue.message)}
-					<p class="text-sm text-destructive">{issue.message}</p>
+					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 		</Card.Content>
@@ -47,7 +47,7 @@
 			<Button type="submit" disabled={!!signIn.pending}>
 				{signIn.pending ? 'Signing in…' : 'Sign in'}
 			</Button>
-			<p class="text-center text-sm text-muted-foreground">
+			<p class="text-center text-body text-muted-foreground">
 				No account?
 				<Button variant="link" size="sm" href={resolve('/sign-up')}>Create one</Button>
 			</p>

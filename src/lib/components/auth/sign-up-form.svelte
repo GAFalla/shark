@@ -18,16 +18,16 @@
 		<Card.Description>Enter your details to get started.</Card.Description>
 	</Card.Header>
 	<form {...signUp.preflight(signUpSchema)} novalidate>
-		<Card.Content class="grid gap-4">
+		<Card.Content class="grid gap-stack">
 			{#each formIssues as issue (issue.message)}
-				<p class="text-sm text-destructive" role="alert">{issue.message}</p>
+				<p class="text-body text-destructive" role="alert">{issue.message}</p>
 			{/each}
 
 			<div class="grid gap-2">
 				<Label for="sign-up-name">Name</Label>
 				<Input id="sign-up-name" autocomplete="name" {...name.as('text')} />
 				{#each name.issues() as issue (issue.message)}
-					<p class="text-sm text-destructive">{issue.message}</p>
+					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
@@ -35,7 +35,7 @@
 				<Label for="sign-up-email">Email</Label>
 				<Input id="sign-up-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
-					<p class="text-sm text-destructive">{issue.message}</p>
+					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
@@ -43,9 +43,9 @@
 				<Label for="sign-up-password">Password</Label>
 				<Input id="sign-up-password" autocomplete="new-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
-					<p class="text-sm text-destructive">{issue.message}</p>
+					<p class="text-body text-destructive">{issue.message}</p>
 				{:else}
-					<p class="text-sm text-muted-foreground">At least 8 characters.</p>
+					<p class="text-body text-muted-foreground">At least 8 characters.</p>
 				{/each}
 			</div>
 		</Card.Content>
@@ -53,7 +53,7 @@
 			<Button type="submit" disabled={!!signUp.pending}>
 				{signUp.pending ? 'Creating account…' : 'Create account'}
 			</Button>
-			<p class="text-center text-sm text-muted-foreground">
+			<p class="text-center text-body text-muted-foreground">
 				Already have an account?
 				<Button variant="link" size="sm" href={resolve('/sign-in')}>Sign in</Button>
 			</p>

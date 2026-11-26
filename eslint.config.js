@@ -67,6 +67,32 @@ export default defineConfig(
 							pattern: '^.*\\[.+\\].*$',
 							message:
 								'Arbitrary value "$0" bypasses the design tokens. Use a theme class, or add a token to src/routes/layout.css.'
+						},
+						{
+							pattern: '^(?:\\S*:)?text-(?:xs|sm|base|lg|[2-9]?xl)$',
+							message:
+								'Use a text role instead of "$0": text-display, text-heading, text-subheading, text-body or text-caption.'
+						},
+						{
+							pattern: '^(?:\\S*:)?shadow-(?:2xs|xs|sm|md|lg|xl|2xl)$',
+							message:
+								'Use an elevation role instead of "$0": shadow-raised, shadow-overlay or shadow-modal.'
+						},
+						{
+							pattern: '^(?:\\S*:)?-?z-\\d+$',
+							message:
+								'Use a stacking layer instead of "$0": z-raised, z-sticky, z-overlay or z-toast.'
+						},
+						{
+							pattern: '^(?:\\S*:)?duration-\\d+$',
+							message:
+								'Use a motion role instead of "$0": duration-fast, duration-base or duration-slow.'
+						},
+						{
+							pattern:
+								'^(?:\\S*:)?-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy])-(?!(?:0|px|1|2|3|4|6|8|12|16|auto|stack|gutter|section)$)[\\w.]+$',
+							message:
+								'Spacing "$0" is off the scale. Use step 0, 1, 2, 3, 4, 6, 8, 12 or 16, or a layout token (stack, gutter, section).'
 						}
 					]
 				}

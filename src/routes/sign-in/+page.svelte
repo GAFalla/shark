@@ -6,7 +6,7 @@
 	<title>Sign in · shark</title>
 </svelte:head>
 
-<main class="flex min-h-screen items-center justify-center p-6">
+<main class="flex min-h-screen items-center justify-center p-gutter">
 	<h1 class="sr-only">Sign in</h1>
 	<SignInForm />
 </main>
