@@ -49,6 +49,8 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/routes/` — pages and layouts
 - `src/lib/components/ui/` — UI components
 - `src/stories/` — component stories and design docs
+- `src/lib/components/auth/` — sign-in and sign-up forms
+- `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
 - `src/lib/server/` — server-only code: database (`db/`) and auth (`auth.ts`)
 - `src/env.ts` — declared environment variables
 - `messages/` — translation messages, compiled by Paraglide into `src/lib/paraglide/`

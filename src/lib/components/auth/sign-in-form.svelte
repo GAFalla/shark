@@ -1,0 +1,56 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { signIn } from '#lib/auth.remote.ts';
+	import { signInSchema } from '#lib/auth.schema.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+
+	const { email, _password } = signIn.fields;
+	// Issues that belong to the form as a whole, such as a wrong password.
+	const formIssues = $derived(signIn.fields.allIssues()?.filter((issue) => !issue.path.length));
+</script>
+
+<Card.Root class="w-full max-w-sm">
+	<Card.Header>
+		<Card.Title>Sign in</Card.Title>
+		<Card.Description>Enter your email and password to continue.</Card.Description>
+	</Card.Header>
+	<form {...signIn.preflight(signInSchema)} novalidate>
+		<Card.Content class="grid gap-4">
+			{#each formIssues as issue (issue.message)}
+				<p class="text-sm text-destructive" role="alert">{issue.message}</p>
+			{/each}
+
+			<div class="grid gap-2">
+				<Label for="sign-in-email">Email</Label>
+				<Input id="sign-in-email" autocomplete="email" {...email.as('email')} />
+				{#each email.issues() as issue (issue.message)}
+					<p class="text-sm text-destructive">{issue.message}</p>
+				{/each}
+			</div>
+
+			<div class="grid gap-2">
+				<Label for="sign-in-password">Password</Label>
+				<Input
+					id="sign-in-password"
+					autocomplete="current-password"
+					{..._password.as('password')}
+				/>
+				{#each _password.issues() as issue (issue.message)}
+					<p class="text-sm text-destructive">{issue.message}</p>
+				{/each}
+			</div>
+		</Card.Content>
+		<Card.Footer class="mt-6 grid gap-3">
+			<Button type="submit" disabled={!!signIn.pending}>
+				{signIn.pending ? 'Signing in…' : 'Sign in'}
+			</Button>
+			<p class="text-center text-sm text-muted-foreground">
+				No account?
+				<Button variant="link" size="sm" href={resolve('/sign-up')}>Create one</Button>
+			</p>
+		</Card.Footer>
+	</form>
+</Card.Root>

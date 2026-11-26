@@ -1,0 +1,22 @@
+import * as v from 'valibot';
+
+// Shared by the server handlers in auth.remote.ts and the forms' client-side checks.
+// Password fields start with an underscore so SvelteKit never sends them back to the browser.
+
+const email = v.pipe(
+	v.string(),
+	v.trim(),
+	v.nonEmpty('Enter your email address.'),
+	v.email('Enter a valid email address.')
+);
+
+export const signInSchema = v.object({
+	email,
+	_password: v.pipe(v.string(), v.nonEmpty('Enter your password.'))
+});
+
+export const signUpSchema = v.object({
+	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter your name.')),
+	email,
+	_password: v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'))
+});
