@@ -178,13 +178,22 @@
 	/*
 	 * Layout spacing. Named distances that should be identical on every page. They are
 	 * multiples of Tailwind's 4px spacing unit, so they scale with `--spacing`.
-	 * Use as p-gutter, px-gutter, gap-stack, py-section and so on.
+	 * Use them with any spacing class: gap-field, gap-stack, p-gutter, py-section.
 	 * For everything else use the numeric steps; lint allows 0, 1, 2, 3, 4, 6, 8, 12 and 16
 	 * outside src/lib/components/ui.
+	 *
+	 * `field` (8px): between a label, its control and its help or error text.
+	 * `stack` (16px): between fields, or between items in a group.
+	 * `gutter` (24px): page edge padding, and the gap between blocks inside a Card. It is
+	 *   24px because that is the Card component's own internal spacing (`--card-spacing`,
+	 *   set to `--spacing(6)` in ui/card/card.svelte). The two are not linked: if you change
+	 *   one, change the other so content you place inside a Card stays aligned with it.
+	 * `section` (48px): between major page sections. Not used by any page yet.
 	 */
-	--spacing-stack: calc(var(--spacing) * 4); /* between fields or items in a group */
-	--spacing-gutter: calc(var(--spacing) * 6); /* page edge and card padding */
-	--spacing-section: calc(var(--spacing) * 12); /* between major page sections */
+	--spacing-field: calc(var(--spacing) * 2);
+	--spacing-stack: calc(var(--spacing) * 4);
+	--spacing-gutter: calc(var(--spacing) * 6);
+	--spacing-section: calc(var(--spacing) * 12);
 }
 
 /*

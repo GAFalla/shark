@@ -32,8 +32,9 @@
 		{ name: '16', bar: 'w-16' }
 	];
 	const layout = [
+		{ name: 'field', bar: 'w-field', use: 'Between a label, its control and its help text' },
 		{ name: 'stack', bar: 'w-stack', use: 'Between fields or items in a group' },
-		{ name: 'gutter', bar: 'w-gutter', use: 'Page edge and card padding' },
+		{ name: 'gutter', bar: 'w-gutter', use: 'Page edge, and between blocks inside a Card' },
 		{ name: 'section', bar: 'w-section', use: 'Between major page sections' }
 	];
 

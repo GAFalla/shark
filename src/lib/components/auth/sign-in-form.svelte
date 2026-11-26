@@ -17,13 +17,13 @@
 		<Card.Title>Sign in</Card.Title>
 		<Card.Description>Enter your email and password to continue.</Card.Description>
 	</Card.Header>
-	<form {...signIn.preflight(signInSchema)} novalidate>
+	<form {...signIn.preflight(signInSchema)} novalidate class="flex flex-col gap-gutter">
 		<Card.Content class="grid gap-stack">
 			{#each formIssues as issue (issue.message)}
 				<p class="text-body text-destructive" role="alert">{issue.message}</p>
 			{/each}
 
-			<div class="grid gap-2">
+			<div class="grid gap-field">
 				<Label for="sign-in-email">Email</Label>
 				<Input id="sign-in-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
@@ -31,7 +31,7 @@
 				{/each}
 			</div>
 
-			<div class="grid gap-2">
+			<div class="grid gap-field">
 				<Label for="sign-in-password">Password</Label>
 				<Input
 					id="sign-in-password"
@@ -43,7 +43,7 @@
 				{/each}
 			</div>
 		</Card.Content>
-		<Card.Footer class="mt-6 grid gap-3">
+		<Card.Footer class="grid gap-3">
 			<Button type="submit" disabled={!!signIn.pending}>
 				{signIn.pending ? 'Signing in…' : 'Sign in'}
 			</Button>

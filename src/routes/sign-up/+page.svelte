@@ -6,7 +6,7 @@
 	<title>Create an account · shark</title>
 </svelte:head>
 
-<main class="flex min-h-screen items-center justify-center p-gutter">
+<main class="flex min-h-dvh items-center justify-center p-gutter">
 	<h1 class="sr-only">Create an account</h1>
 	<SignUpForm />
 </main>

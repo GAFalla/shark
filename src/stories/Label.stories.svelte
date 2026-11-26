@@ -12,7 +12,7 @@
 
 <Story name="Default">
 	{#snippet template()}
-		<div class="grid w-72 gap-2">
+		<div class="grid w-72 gap-field">
 			<Label for="name">Full name</Label>
 			<Input id="name" />
 		</div>

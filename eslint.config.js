@@ -90,9 +90,9 @@ export default defineConfig(
 						},
 						{
 							pattern:
-								'^(?:\\S*:)?-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy])-(?!(?:0|px|1|2|3|4|6|8|12|16|auto|stack|gutter|section)$)[\\w.]+$',
+								'^(?:\\S*:)?-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy])-(?!(?:0|px|1|2|3|4|6|8|12|16|auto|field|stack|gutter|section)$)[\\w.]+$',
 							message:
-								'Spacing "$0" is off the scale. Use step 0, 1, 2, 3, 4, 6, 8, 12 or 16, or a layout token (stack, gutter, section).'
+								'Spacing "$0" is off the scale. Use step 0, 1, 2, 3, 4, 6, 8, 12 or 16, or a layout token (field, stack, gutter, section).'
 						}
 					]
 				}

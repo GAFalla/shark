@@ -17,7 +17,7 @@ export const cn = createCn({
 			ease: [{ ease: ['standard'] }]
 		},
 		theme: {
-			spacing: ['stack', 'gutter', 'section']
+			spacing: ['field', 'stack', 'gutter', 'section']
 		}
 	}
 });

@@ -20,7 +20,7 @@
 	}}
 >
 	{#snippet template()}
-		<div class="grid w-72 gap-2">
+		<div class="grid w-72 gap-field">
 			<Label for="email">Email</Label>
 			<Input id="email" type="email" placeholder="you@example.com" />
 		</div>
@@ -29,7 +29,7 @@
 
 <Story name="Disabled">
 	{#snippet template()}
-		<div class="grid w-72 gap-2">
+		<div class="grid w-72 gap-field">
 			<Label for="disabled">Email</Label>
 			<Input id="disabled" type="email" value="ada@example.com" disabled />
 		</div>
@@ -38,7 +38,7 @@
 
 <Story name="Invalid">
 	{#snippet template()}
-		<div class="grid w-72 gap-2">
+		<div class="grid w-72 gap-field">
 			<Label for="invalid">Email</Label>
 			<Input id="invalid" type="email" value="not-an-email" aria-invalid="true" />
 			<p class="text-body text-destructive">Enter a valid email address.</p>
@@ -48,7 +48,7 @@
 
 <Story name="File">
 	{#snippet template()}
-		<div class="grid w-72 gap-2">
+		<div class="grid w-72 gap-field">
 			<Label for="file">Attachment</Label>
 			<Input id="file" type="file" />
 		</div>

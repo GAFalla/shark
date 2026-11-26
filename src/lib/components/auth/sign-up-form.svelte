@@ -17,13 +17,13 @@
 		<Card.Title>Create an account</Card.Title>
 		<Card.Description>Enter your details to get started.</Card.Description>
 	</Card.Header>
-	<form {...signUp.preflight(signUpSchema)} novalidate>
+	<form {...signUp.preflight(signUpSchema)} novalidate class="flex flex-col gap-gutter">
 		<Card.Content class="grid gap-stack">
 			{#each formIssues as issue (issue.message)}
 				<p class="text-body text-destructive" role="alert">{issue.message}</p>
 			{/each}
 
-			<div class="grid gap-2">
+			<div class="grid gap-field">
 				<Label for="sign-up-name">Name</Label>
 				<Input id="sign-up-name" autocomplete="name" {...name.as('text')} />
 				{#each name.issues() as issue (issue.message)}
@@ -31,7 +31,7 @@
 				{/each}
 			</div>
 
-			<div class="grid gap-2">
+			<div class="grid gap-field">
 				<Label for="sign-up-email">Email</Label>
 				<Input id="sign-up-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
@@ -39,7 +39,7 @@
 				{/each}
 			</div>
 
-			<div class="grid gap-2">
+			<div class="grid gap-field">
 				<Label for="sign-up-password">Password</Label>
 				<Input id="sign-up-password" autocomplete="new-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
@@ -49,7 +49,7 @@
 				{/each}
 			</div>
 		</Card.Content>
-		<Card.Footer class="mt-6 grid gap-3">
+		<Card.Footer class="grid gap-3">
 			<Button type="submit" disabled={!!signUp.pending}>
 				{signUp.pending ? 'Creating account…' : 'Create account'}
 			</Button>

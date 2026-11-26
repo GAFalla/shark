@@ -11,7 +11,7 @@
 	<title>shark</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-screen max-w-md items-center p-gutter">
+<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
 	<Card.Root class="w-full">
 		<Card.Header>
 			<h1 class="text-heading">shark</h1>
