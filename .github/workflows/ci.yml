@@ -13,14 +13,59 @@ concurrency:
 permissions:
   contents: read
 
+# Actions are pinned to a commit, with the release it belongs to in a comment. Update both together.
+
+env:
+  # Throwaway values for these runs only. The database exists only inside the e2e job.
+  DATABASE_URL: postgres://root:mysecretpassword@localhost:5432/local
+  ORIGIN: http://localhost:4173
+  BETTER_AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
+
 jobs:
-  ci:
-    name: Lint, type-check and test
+  static:
+    name: Lint and type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Installs pnpm (version from package.json), Node, and the dependencies from the lockfile.
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+
+      # Build first: it generates src/lib/paraglide, which lint and type-check need.
+      - run: pnpm build
+
+      - run: pnpm lint
+
+      - run: pnpm check
+
+  unit:
+    name: Unit, component and story tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+
+      - name: Install the browser for the tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm test:unit --run
+
+  e2e:
+    name: End-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     services:
-      # Same image and credentials as compose.yaml. The database lives only for this run.
+      # Same image and credentials as compose.yaml.
       db:
         image: postgres:19
         env:
@@ -36,51 +81,30 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Reads the pnpm version from "packageManager" in package.json.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      # The app, Drizzle and the e2e tests all read .env. The secret is made up for this run.
-      - name: Create .env
-        run: |
-          cat > .env <<ENV
-          DATABASE_URL="postgres://root:mysecretpassword@localhost:5432/local"
-          ORIGIN="http://localhost:4173"
-          BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
-          ENV
-
-      # Build first: it generates src/lib/paraglide, which lint and type-check need.
-      - run: pnpm build
-
-      - run: pnpm lint
-
-      - run: pnpm check
+          runtime: node@24
+          cache: true
 
       - name: Install the browser for the tests
         run: pnpm exec playwright install --with-deps chromium
-
-      - name: Unit, component and story tests
-        run: pnpm test:unit --run
 
       # --force answers the confirmation that drizzle.config.ts otherwise asks for.
       - name: Apply the schema to the database
         run: pnpm exec drizzle-kit push --force
 
-      - name: End-to-end tests
-        run: pnpm exec playwright test
+      # Builds the app, then runs the tests against it. See playwright.config.ts.
+      - run: pnpm exec playwright test
 
-      - name: Upload the end-to-end test results
-        if: failure()
-        uses: actions/upload-artifact@v7
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results
-          path: test-results/
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
           if-no-files-found: ignore

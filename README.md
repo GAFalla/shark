@@ -35,7 +35,20 @@ pnpm dev
 
 ## CI
 
-Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: build, `pnpm lint`, `pnpm check`, the Vitest tests, and the Playwright tests against a throwaway Postgres database.
+Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions, as three jobs in parallel:
+
+- **Lint and type-check**: build, `pnpm lint`, `pnpm check`
+- **Unit, component and story tests**: `pnpm test:unit`
+- **End-to-end tests**: Playwright against a throwaway Postgres database, with the report uploaded as an artifact
+
+## End-to-end tests
+
+`pnpm test:e2e` builds the app and runs the `*.e2e.ts` files against the production server. It needs the database running.
+
+- **Import `test` and `expect` from `playwright/fixtures.ts`**, not from `@playwright/test`. That gives each test its own client address, so the sign-in rate limit never carries over from one test to another.
+- **Tests start signed in** as a shared account that `playwright/auth.setup.ts` creates once per run. Do not sign that account out or change it; a test that needs to do either creates its own.
+- **For a signed-out visitor**, add `test.use({ storageState: signedOut })`.
+- **Tests must not depend on each other.** They run in parallel and in any order.
 
 ## UI
 
@@ -59,6 +72,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`) and the access wrappers for remote functions (`access.ts`)
 - `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
+- `playwright/` — shared setup for the end-to-end tests; the tests themselves sit next to the routes as `*.e2e.ts`
 - `messages/` — translation messages, compiled by Paraglide into `src/lib/paraglide/`
 
 ## Access and sign-in

@@ -1,11 +1,48 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
+import { authFile, CLIENT_ADDRESS_HEADER } from './playwright/fixtures.ts';
+
+const ci = !!process.env.CI;
+const port = 4173;
+const origin = `http://localhost:${port}`;
 
 export default defineConfig({
+	// Tests must not depend on each other or on running order.
+	fullyParallel: true,
+	// A stray `test.only` would silently skip the rest of the suite.
+	forbidOnly: ci,
+	retries: ci ? 2 : 0,
+	// One worker per CI machine keeps runs stable. To go faster there, shard across machines.
+	workers: ci ? 1 : undefined,
+	// Fail the whole run in time for the reporters to still write a report.
+	globalTimeout: ci ? 15 * 60 * 1000 : undefined,
+	reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
+	use: {
+		baseURL: origin,
+		trace: 'on-first-retry'
+	},
+	projects: [
+		{ name: 'setup', testMatch: 'playwright/*.setup.ts', teardown: 'teardown' },
+		{ name: 'teardown', testMatch: 'playwright/*.teardown.ts' },
+		{
+			name: 'chromium',
+			testMatch: '**/*.e2e.{ts,js}',
+			dependencies: ['setup'],
+			// Tests start signed in as the shared account. See playwright/fixtures.ts.
+			use: { ...devices['Desktop Chrome'], storageState: authFile }
+		}
+	],
 	webServer: {
-		command: 'pnpm run build && pnpm run preview',
-		port: 4173,
+		// The real production server (adapter-node), started the way it runs behind a proxy.
+		command: 'pnpm run build && node --env-file-if-exists=.env build',
+		env: {
+			PORT: String(port),
+			ORIGIN: origin,
+			ADDRESS_HEADER: CLIENT_ADDRESS_HEADER
+		},
+		url: `${origin}/sign-in`,
+		// Always a fresh build: a server left running would be stale and lack the settings above.
+		reuseExistingServer: false,
 		// The production build can take most of the default 60s on its own.
 		timeout: 180_000
-	},
-	testMatch: '**/*.e2e.{ts,js}'
+	}
 });
