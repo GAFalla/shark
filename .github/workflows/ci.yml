@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, type-check and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      # Same image and credentials as compose.yaml. The database lives only for this run.
+      db:
+        image: postgres:19
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: mysecretpassword
+          POSTGRES_DB: local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The app, Drizzle and the e2e tests all read .env. The secret is made up for this run.
+      - name: Create .env
+        run: |
+          cat > .env <<ENV
+          DATABASE_URL="postgres://root:mysecretpassword@localhost:5432/local"
+          ORIGIN="http://localhost:4173"
+          BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          ENV
+
+      # Build first: it generates src/lib/paraglide, which lint and type-check need.
+      - run: pnpm build
+
+      - run: pnpm lint
+
+      - run: pnpm check
+
+      - name: Install the browser for the tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Unit, component and story tests
+        run: pnpm test:unit --run
+
+      # --force answers the confirmation that drizzle.config.ts otherwise asks for.
+      - name: Apply the schema to the database
+        run: pnpm exec drizzle-kit push --force
+
+      - name: End-to-end tests
+        run: pnpm exec playwright test
+
+      - name: Upload the end-to-end test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore

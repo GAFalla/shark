@@ -33,6 +33,10 @@ pnpm dev
 | `pnpm db:studio`     | Open Drizzle Studio                                      |
 | `pnpm auth:schema`   | Regenerate `src/lib/server/db/auth.schema.ts`            |
 
+## CI
+
+Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: build, `pnpm lint`, `pnpm check`, the Vitest tests, and the Playwright tests against a throwaway Postgres database.
+
 ## UI
 
 Components come from [shadcn-svelte](https://shadcn-svelte.com) and live in `src/lib/components/ui/` as source you own. Design tokens (colours, radius, font) are CSS variables in `src/routes/layout.css`.
