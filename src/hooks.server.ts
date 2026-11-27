@@ -1,6 +1,5 @@
-import { building } from '$app/env';
+import { redirect } from '@sveltejs/kit';
 import { auth } from '#lib/server/auth.ts';
-import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { type Handle, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -18,7 +17,11 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 		);
 	});
 
-const handleBetterAuth: Handle = async ({ event, resolve }) => {
+// The one session lookup per request. Everything else reads `event.locals.user`.
+//
+// Better Auth's own HTTP endpoints (`/api/auth/*`) are deliberately not mounted: the app talks
+// to Better Auth on the server only, through src/lib/auth.remote.ts.
+const handleSession: Handle = async ({ event, resolve }) => {
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {
@@ -26,7 +29,29 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 		event.locals.user = session.user;
 	}
 
-	return svelteKitHandler({ event, resolve, auth, building });
+	return resolve(event);
 };
 
-export const handle: Handle = sequence(handleParaglide, handleBetterAuth);
+// Every route is private unless it sits in the `(public)` route group.
+//
+// This covers pages, load functions and `+server.ts` endpoints. It does not cover remote
+// functions, and must not try to: a remote call reports the page it came from in a header the
+// client controls. Remote functions are guarded one by one with `authed` instead
+// (src/lib/server/access.ts).
+const handleRouteGuard: Handle = ({ event, resolve }) => {
+	const routeId = event.route.id;
+
+	// Unknown URLs fall through to the normal 404.
+	if (event.isRemoteRequest || routeId === null) return resolve(event);
+
+	const isPublic = routeId.startsWith('/(public)');
+	const isSignedIn = !!event.locals.user;
+
+	if (!isPublic && !isSignedIn) redirect(303, '/sign-in');
+	// The public pages are only useful to visitors who are signed out.
+	if (isPublic && isSignedIn) redirect(303, '/');
+
+	return resolve(event);
+};
+
+export const handle: Handle = sequence(handleParaglide, handleSession, handleRouteGuard);

@@ -50,10 +50,20 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/lib/components/ui/` — UI components
 - `src/stories/` — component stories and design docs
 - `src/lib/components/auth/` — sign-in and sign-up forms
+- `src/routes/(public)/` — the only pages a signed-out visitor can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
-- `src/lib/server/` — server-only code: database (`db/`) and auth (`auth.ts`)
+- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`) and the access wrappers for remote functions (`access.ts`)
+- `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
 - `messages/` — translation messages, compiled by Paraglide into `src/lib/paraglide/`
+
+## Access and sign-in
+
+The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, and every server function declares whether it is private or public. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
+
+Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
+
+**Behind a reverse proxy, set `ADDRESS_HEADER`** (and `XFF_DEPTH` where it applies) as described in the [Node adapter docs](https://svelte.dev/docs/kit/adapter-node#Environment-variables). Without it, every visitor appears to come from the proxy's address and shares one limit, so a few failed sign-ins lock everyone out for a minute.
 
 ## Recreating the scaffold
 

@@ -55,7 +55,7 @@
 			</Button>
 			<p class="text-center text-body text-muted-foreground">
 				Already have an account?
-				<Button variant="link" size="sm" href={resolve('/sign-in')}>Sign in</Button>
+				<Button variant="link" size="sm" href={resolve('/(public)/sign-in')}>Sign in</Button>
 			</p>
 		</Card.Footer>
 	</form>

@@ -49,7 +49,7 @@
 			</Button>
 			<p class="text-center text-body text-muted-foreground">
 				No account?
-				<Button variant="link" size="sm" href={resolve('/sign-up')}>Create one</Button>
+				<Button variant="link" size="sm" href={resolve('/(public)/sign-up')}>Create one</Button>
 			</p>
 		</Card.Footer>
 	</form>

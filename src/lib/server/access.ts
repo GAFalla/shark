@@ -1,0 +1,33 @@
+import { error } from '@sveltejs/kit';
+import { getRequestEvent } from '$app/server';
+import type { User } from 'better-auth';
+
+// Every export of a `*.remote.ts` file must wrap its handler in one of these two functions, so
+// each remote function states who may call it. `pnpm lint` enforces this (see eslint.config.js).
+//
+// This is the only check that protects a remote function. The route guard in hooks.server.ts
+// cannot do it: remote calls report the page they came from in a header the client controls.
+
+/**
+ * Marks a remote function as private. Callers without a session get a 401, and the handler
+ * receives the signed-in user as its first argument.
+ *
+ * This only proves who the caller is. A handler that reads or changes something owned by a
+ * user must still check that this user may do so.
+ */
+export function authed<Args extends unknown[], Out>(
+	handler: (user: User, ...args: Args) => Out
+): (...args: Args) => Out {
+	return (...args) => {
+		const { user } = getRequestEvent().locals;
+		if (!user) error(401, 'Sign in to continue.');
+		return handler(user, ...args);
+	};
+}
+
+/** Marks a remote function as public on purpose: anyone can call it, signed in or not. */
+export function anonymous<Args extends unknown[], Out>(
+	handler: (...args: Args) => Out
+): (...args: Args) => Out {
+	return handler;
+}

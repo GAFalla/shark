@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test('has expected h1', async ({ page }) => {
+test('sends a signed-out visitor to the sign-in page', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('h1')).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in$/);
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeAttached();
 });

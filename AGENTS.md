@@ -32,6 +32,18 @@ After completing the code, ask the user if they want a playground link. Only cal
 
 ---
 
+## Access rules
+
+The app is private by default. Two checks enforce this, and each covers what the other cannot. These are hard requirements, and `pnpm lint` enforces the first.
+
+1. **Every remote function states who may call it.** In a `*.remote.ts` file, every export has the form `export const name = query|form|command(…, authed(handler))` or `…anonymous(handler)`, with both wrappers imported from `#lib/server/access.ts`. `authed` refuses callers without a session with a 401 and passes the signed-in user to the handler as its first argument. `anonymous` marks a function as public on purpose. Never use an `eslint-disable` comment to skip this rule: `anonymous` is the escape hatch.
+2. **Every route is private unless it is in `src/routes/(public)/`.** The route guard in `src/hooks.server.ts` redirects signed-out visitors to `/sign-in` and signed-in visitors away from the public pages. It covers pages, load functions and `+server.ts` endpoints. It does not cover remote functions, because a remote call reports its page in a header the client controls. Never prerender a private route: prerendered pages skip the guard.
+3. **`authed` only proves who the caller is.** A handler that reads or changes something a user owns must also check that this user may do so.
+4. **Read the user from `event.locals.user`.** The session is looked up once per request in `src/hooks.server.ts`. Do not call `auth.api.getSession` anywhere else.
+5. **Anything a signed-out visitor can trigger goes through `callAuth`** in `src/lib/server/auth.ts`, not `auth.api.*`. Better Auth only rate-limits requests that pass through its handler. Its HTTP endpoints (`/api/auth/*`) are deliberately not mounted, and `callAuth` relies on that to trust the client address it sends. Ask before mounting them.
+
+---
+
 ## Design rules
 
 The UI is built from shadcn-svelte components in `src/lib/components/ui/` and design tokens in `src/routes/layout.css`. These rules are hard requirements, and `pnpm lint` enforces most of them.
