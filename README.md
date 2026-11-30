@@ -16,23 +16,24 @@ pnpm dev
 
 ## Scripts
 
-| Command              | What it does                                             |
-| -------------------- | -------------------------------------------------------- |
-| `pnpm dev`           | Start the dev server                                     |
-| `pnpm build`         | Production build (Node adapter), output in `build/`      |
-| `pnpm build:analyze` | Build, then serve Vite DevTools to inspect the bundle    |
-| `pnpm preview`       | Serve the production build                               |
-| `pnpm check`         | Type-check with `svelte-check`                           |
-| `pnpm lint`          | Prettier and ESLint                                      |
-| `pnpm format`        | Format with Prettier                                     |
-| `pnpm test:unit`     | Vitest (server, browser component, and Storybook tests)  |
-| `pnpm test:e2e`      | Playwright end-to-end tests against the production build |
-| `pnpm storybook`     | Storybook on http://localhost:6006                       |
-| `pnpm db:generate`   | Generate SQL migrations from the Drizzle schema          |
-| `pnpm db:migrate`    | Run migrations                                           |
-| `pnpm db:studio`     | Open Drizzle Studio                                      |
-| `pnpm auth:schema`   | Regenerate `src/lib/server/db/auth.schema.ts`            |
-| `pnpm ui:catalog`    | Refresh the shadcn-svelte component list in `AGENTS.md`  |
+| Command                        | What it does                                             |
+| ------------------------------ | -------------------------------------------------------- |
+| `pnpm dev`                     | Start the dev server                                     |
+| `pnpm build`                   | Production build (Node adapter), output in `build/`      |
+| `pnpm build:analyze`           | Build, then serve Vite DevTools to inspect the bundle    |
+| `pnpm preview`                 | Serve the production build                               |
+| `pnpm check`                   | Type-check with `svelte-check`                           |
+| `pnpm lint`                    | Prettier and ESLint                                      |
+| `pnpm format`                  | Format with Prettier                                     |
+| `pnpm test:unit`               | Vitest (server, browser component, and Storybook tests)  |
+| `pnpm test:e2e`                | Playwright end-to-end tests against the production build |
+| `pnpm storybook`               | Storybook on http://localhost:6006                       |
+| `pnpm db:generate`             | Generate SQL migrations from the Drizzle schema          |
+| `pnpm db:migrate`              | Run migrations                                           |
+| `pnpm db:studio`               | Open Drizzle Studio                                      |
+| `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
+| `pnpm auth:make-admin <email>` | Give an existing account the admin role                  |
+| `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |
 
 ## CI
 
@@ -69,8 +70,9 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/stories/` — component stories and design docs
 - `src/lib/components/auth/` — sign-in and sign-up forms
 - `src/routes/(public)/` — the only pages a signed-out visitor can open
+- `src/routes/(admin)/` — pages only admins can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
-- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`) and the access wrappers for remote functions (`access.ts`)
+- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), the access wrappers for remote functions (`access.ts`) and the data functions that own the queries (`notes.ts`)
 - `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
 - `playwright/` — shared setup for the end-to-end tests; the tests themselves sit next to the routes as `*.e2e.ts`
@@ -78,7 +80,11 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 
 ## Access and sign-in
 
-The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, and every server function declares whether it is private or public. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
+The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, pages in `src/routes/(admin)/` are for admins only, and every server function declares whether it is public, private or admin-only. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
+
+Users have a role, `user` or `admin`, from Better Auth's admin plugin. Nobody can promote themselves, so make the first admin with `pnpm auth:make-admin <email>` after that person has signed up.
+
+The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a user and of an admin-only view. Copy the pattern from `src/lib/server/notes.ts`, then delete the example: that file, `src/routes/notes/`, `src/routes/(admin)/admin/`, and the `note` table in `src/lib/server/db/app.schema.ts`.
 
 Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
 

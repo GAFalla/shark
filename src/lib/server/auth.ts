@@ -3,6 +3,7 @@ import { dev } from '$app/env';
 import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
+import { admin } from 'better-auth/plugins/admin';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
@@ -31,9 +32,16 @@ export const auth = betterAuth({
 		ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] }
 	},
 	plugins: [
+		// Adds a role to each user ("user" or "admin"), bans and impersonation. Its operations are
+		// only reachable from server code that calls them: see "Access rules" in AGENTS.md.
+		admin(),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });
+
+/** A signed-in user, including the `role` that the admin plugin adds. */
+export type User = typeof auth.$Infer.Session.user;
+export type Session = typeof auth.$Infer.Session.session;
 
 /**
  * Sends a request through Better Auth's HTTP handler from inside the current request.

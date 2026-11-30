@@ -1,4 +1,5 @@
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { asAdmin } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { type Handle, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
@@ -32,11 +33,12 @@ const handleSession: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-// Every route is private unless it sits in the `(public)` route group.
+// Every route is private unless it sits in the `(public)` route group, and routes in the
+// `(admin)` group are for admins only.
 //
 // This covers pages, load functions and `+server.ts` endpoints. It does not cover remote
 // functions, and must not try to: a remote call reports the page it came from in a header the
-// client controls. Remote functions are guarded one by one with `authed` instead
+// client controls. Remote functions are guarded one by one with `authed` or `admin` instead
 // (src/lib/server/access.ts).
 const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const routeId = event.route.id;
@@ -50,6 +52,10 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	if (!isPublic && !isSignedIn) redirect(303, '/sign-in');
 	// The public pages are only useful to visitors who are signed out.
 	if (isPublic && isSignedIn) redirect(303, '/');
+
+	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.user)) {
+		error(403, 'You do not have access to this page.');
+	}
 
 	return resolve(event);
 };

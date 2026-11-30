@@ -2,7 +2,7 @@ import { error, invalid, redirect } from '@sveltejs/kit';
 import { form, getRequestEvent, query } from '$app/server';
 import { signInSchema, signUpSchema } from '#lib/auth.schema.ts';
 import { auth, callAuth } from '#lib/server/auth.ts';
-import { anonymous, authed } from '#lib/server/access.ts';
+import { anonymous, asAdmin, authed } from '#lib/server/access.ts';
 
 type AuthResult = Awaited<ReturnType<typeof callAuth>>;
 
@@ -17,7 +17,9 @@ function rejectIfRateLimited({ status, retryAfter }: AuthResult) {
 }
 
 /** The signed-in user. Set on every request in hooks.server.ts. */
-export const getUser = query(authed((user) => ({ name: user.name, email: user.email })));
+export const getUser = query(
+	authed((user) => ({ name: user.name, email: user.email, isAdmin: !!asAdmin(user) }))
+);
 
 export const signIn = form(
 	signInSchema,

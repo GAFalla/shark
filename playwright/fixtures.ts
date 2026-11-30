@@ -13,6 +13,9 @@ export const CLIENT_ADDRESS_HEADER = 'x-e2e-client-address';
 /** Where auth.setup.ts saves the shared account's session. Not committed. */
 export const authFile = 'playwright/.auth/user.json';
 
+/** Where auth.setup.ts saves the admin account's session. Not committed. */
+export const adminFile = 'playwright/.auth/admin.json';
+
 /** Pass to `test.use({ storageState: signedOut })` for tests about signed-out visitors. */
 export const signedOut = { cookies: [], origins: [] };
 
@@ -23,6 +26,13 @@ export const signedOut = { cookies: [], origins: [] };
 export const sharedUser = {
 	name: 'Shared Tester',
 	email: 'e2e-shared@example.com',
+	password: 'correct-horse-battery'
+};
+
+/** An admin. Use it with `test.use({ storageState: adminFile })`. The same rules apply. */
+export const adminUser = {
+	name: 'Admin Tester',
+	email: 'e2e-admin@example.com',
 	password: 'correct-horse-battery'
 };
 
@@ -39,8 +49,7 @@ export const test = base.extend({
 	}
 });
 
-/** Removes an account. Its sessions and credentials cascade. */
-export async function deleteUser(email: string) {
+async function withDatabase<Result>(run: (sql: postgres.Sql) => Promise<Result>) {
 	// Locally the connection string is in .env. In CI it is already in the environment.
 	try {
 		process.loadEnvFile();
@@ -50,8 +59,18 @@ export async function deleteUser(email: string) {
 
 	const sql = postgres(process.env.DATABASE_URL!);
 	try {
-		await sql`delete from "user" where email = ${email}`;
+		return await run(sql);
 	} finally {
 		await sql.end();
 	}
+}
+
+/** Removes an account. Its sessions, credentials and notes cascade. */
+export async function deleteUser(email: string) {
+	await withDatabase((sql) => sql`delete from "user" where email = ${email}`);
+}
+
+/** Gives an account the admin role, as `pnpm auth:make-admin` does. */
+export async function makeAdmin(email: string) {
+	await withDatabase((sql) => sql`update "user" set role = 'admin' where email = ${email}`);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { getUser, signOut } from '#lib/auth.remote.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -17,6 +18,10 @@
 			<Card.Description>Signed in as {user.name} ({user.email}).</Card.Description>
 		</Card.Header>
 		<Card.Footer class="gap-2">
+			<Button href={resolve('/notes')}>Notes</Button>
+			{#if user.isAdmin}
+				<Button href={resolve('/(admin)/admin')} variant="outline">Admin</Button>
+			{/if}
 			<form {...signOut}>
 				<Button type="submit" variant="outline" disabled={!!signOut.pending}>Sign out</Button>
 			</form>

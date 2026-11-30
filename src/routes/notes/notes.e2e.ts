@@ -1,0 +1,65 @@
+import type { Page } from '@playwright/test';
+import { adminFile, expect, test } from '../../../playwright/fixtures.ts';
+
+// Each test writes notes with a text of its own, so tests can share the account and run in
+// parallel. Each removes what it wrote.
+
+const uniqueText = (label: string) => `${label} ${crypto.randomUUID()}`;
+
+async function addNote(page: Page, text: string) {
+	await page.goto('/notes');
+	await page.getByLabel('New note').fill(text);
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await expect(page.getByText(text)).toBeVisible();
+}
+
+test('a user adds and deletes their own note', async ({ page }) => {
+	const text = uniqueText('My note');
+	await addNote(page, text);
+
+	await page.getByRole('button', { name: `Delete note: ${text}` }).click();
+	await expect(page.getByText(text)).toBeHidden();
+});
+
+test('shows an error for an empty note without calling the server', async ({ page }) => {
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await expect(page.getByText('Write something first.')).toBeVisible();
+});
+
+test("another user can neither see nor delete someone's note", async ({ page, browser }) => {
+	const text = uniqueText('Private note');
+	await addNote(page, text);
+
+	// The delete form as the owner's page renders it: where it posts, and the note's id.
+	const form = page.locator('li', { hasText: text }).locator('form');
+	await expect(form).toHaveAttribute('action', /remote=/);
+	const action = (await form.getAttribute('action'))!;
+	const id = form.locator('input[type=hidden]');
+	const request = {
+		form: { [(await id.getAttribute('name'))!]: await id.inputValue() },
+		// What a browser sends when the form is submitted without JavaScript.
+		headers: { origin: new URL(page.url()).origin, accept: 'text/html' }
+	};
+	const url = new URL(`/notes${action}`, page.url()).href;
+
+	// Someone else, here the admin account acting as an ordinary user of the notes page.
+	const other = await browser.newContext({ storageState: adminFile });
+	const otherPage = await other.newPage();
+	await otherPage.goto('/notes');
+	await expect(otherPage.getByRole('heading', { name: 'Notes' })).toBeVisible();
+	await expect(otherPage.getByText(text)).toBeHidden();
+
+	// They send the owner's delete form themselves. The note survives.
+	await other.request.post(url, request);
+	await other.close();
+	await page.reload();
+	await expect(page.getByText(text)).toBeVisible();
+
+	// The same request from the owner does delete it, which shows the attempt above was a valid
+	// request that was refused, not a malformed one.
+	await page.request.post(url, request);
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+	await expect(page.getByText(text)).toBeHidden();
+});

@@ -1,4 +1,4 @@
-import type { User, Session } from 'better-auth';
+import type { User, Session } from '#lib/server/auth.ts';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces

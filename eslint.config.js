@@ -12,6 +12,37 @@ import ts from 'typescript-eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+/**
+ * The `no-restricted-syntax` entries for `*.remote.ts` files.
+ * @param {string} wrappers The wrapper names a handler may use, separated by `|`.
+ */
+function remoteFunctionRules(wrappers) {
+	const allowed = wrappers.split('|').map((name) => `${name}(…)`);
+	return [
+		{
+			selector: `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :not(CallExpression:has(> CallExpression[callee.name=/^(${wrappers})$/].arguments:last-child)).init`,
+			message: `Wrap the handler in ${allowed.join(' or ')} from #lib/server/access.ts, as the last argument, so the function states who may call it.`
+		},
+		{
+			selector:
+				':matches(ExportNamedDeclaration:not(:has(> VariableDeclaration)), ExportDefaultDeclaration, ExportAllDeclaration)',
+			message:
+				'Export remote functions as `export const name = …` only, so the access check above can see them.'
+		},
+		{
+			selector:
+				'ImportDeclaration[source.value="$app/server"] > ImportSpecifier[imported.name="prerender"]',
+			message:
+				'Prerendered remote functions are public and cannot see the user. Use query(…) with a wrapper from #lib/server/access.ts instead.'
+		},
+		{
+			selector:
+				':matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(authed|anonymous|admin)$/]',
+			message: 'Import the wrappers from #lib/server/access.ts. Do not redefine them.'
+		}
+	];
+}
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
@@ -28,7 +59,9 @@ export default defineConfig(
 		rules: {
 			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
 			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
-			'no-undef': 'off'
+			'no-undef': 'off',
+			// A leading underscore marks an argument that is there for its type only.
+			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
 		}
 	},
 	{
@@ -134,36 +167,38 @@ export default defineConfig(
 	},
 	{
 		// Access rules: every remote function states who may call it.
-		// Each export must be `export const name = query|form|command(…, authed|anonymous(handler))`,
-		// with the wrappers from src/lib/server/access.ts. See "Access rules" in AGENTS.md.
+		// Each export must be `export const name = query|form|command(…, wrapper(handler))`, with a
+		// wrapper from src/lib/server/access.ts. See "Access rules" in AGENTS.md.
 		files: ['src/**/*.remote.ts'],
 		rules: {
-			'no-restricted-syntax': [
+			'no-restricted-syntax': ['error', ...remoteFunctionRules('authed|anonymous|admin')],
+			// Queries belong in the data layer (src/lib/server/<area>.ts), where the functions take
+			// the caller as an argument and decide what that caller may touch.
+			'no-restricted-imports': [
 				'error',
 				{
-					selector:
-						'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :not(CallExpression:has(> CallExpression[callee.name=/^(authed|anonymous)$/].arguments:last-child)).init',
-					message:
-						'Wrap the handler in authed(…) or anonymous(…) from #lib/server/access.ts, as the last argument, so the function states who may call it.'
-				},
-				{
-					selector:
-						':matches(ExportNamedDeclaration:not(:has(> VariableDeclaration)), ExportDefaultDeclaration, ExportAllDeclaration)',
-					message:
-						'Export remote functions as `export const name = …` only, so the access check above can see them.'
-				},
-				{
-					selector:
-						'ImportDeclaration[source.value="$app/server"] > ImportSpecifier[imported.name="prerender"]',
-					message:
-						'Prerendered remote functions are public and cannot see the user. Use query(…) with authed or anonymous instead.'
-				},
-				{
-					selector:
-						':matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(authed|anonymous)$/]',
-					message: 'Import authed and anonymous from #lib/server/access.ts. Do not redefine them.'
+					patterns: [
+						{
+							group: [
+								'#lib/server/db/*',
+								'**/server/db/*',
+								'drizzle-orm',
+								'drizzle-orm/*',
+								'postgres'
+							],
+							message:
+								'Remote functions must not query the database themselves. Call a function from src/lib/server/ that takes the user as an argument.'
+						}
+					]
 				}
 			]
+		}
+	},
+	{
+		// Remote functions that live in the (admin) route group are for admins only.
+		files: ['src/routes/\\(admin\\)/**/*.remote.ts'],
+		rules: {
+			'no-restricted-syntax': ['error', ...remoteFunctionRules('admin')]
 		}
 	},
 	{
