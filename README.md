@@ -54,6 +54,10 @@ Every push to `main` and every pull request runs `.github/workflows/ci.yml` on G
 - **Unit, component and story tests**: `pnpm test:unit`
 - **End-to-end tests**: Playwright against a throwaway Postgres database, with the report uploaded as an artifact
 
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens pull requests every Monday: one for the GitHub Actions used in CI, one grouping the minor and patch updates to npm packages, and one for each major update. CI runs on each, so merge the ones that pass and read the release notes for the majors.
+
 ## End-to-end tests
 
 `pnpm test:e2e` builds the app and runs the `*.e2e.ts` files against the production server. It needs the database running.
