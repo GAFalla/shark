@@ -25,6 +25,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # These types must match the Node version the app runs on, not the newest Node. Raise
+      # them by hand when the Node version in package.json and CI goes up.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         applies-to: version-updates
