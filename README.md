@@ -32,6 +32,7 @@ pnpm dev
 | `pnpm db:migrate`    | Run migrations                                           |
 | `pnpm db:studio`     | Open Drizzle Studio                                      |
 | `pnpm auth:schema`   | Regenerate `src/lib/server/db/auth.schema.ts`            |
+| `pnpm ui:catalog`    | Refresh the shadcn-svelte component list in `AGENTS.md`  |
 
 ## CI
 

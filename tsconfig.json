@@ -13,6 +13,7 @@
 		"eslint.config.js",
 		"playwright.config.ts",
 		"playwright/**/*.ts",
+		"scripts/*.ts",
 		"drizzle.config.ts"
 	]
 }
