@@ -27,7 +27,6 @@
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
 		"db:start": "docker compose up",
-		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",

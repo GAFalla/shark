@@ -57,6 +57,8 @@ test.describe('as an admin', () => {
 test('an ordinary user cannot open the admin page and is not offered it', async ({ page }) => {
 	const response = await page.goto('/admin');
 	expect(response?.status()).toBe(403);
+	// The route guard refuses before the app renders, so this is SvelteKit's built-in error page,
+	// not src/routes/+error.svelte.
 	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
 
 	await page.goto('/');

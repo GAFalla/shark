@@ -51,6 +51,12 @@ The app is private by default. Two checks enforce this, and each covers what the
 7. **Anything a signed-out visitor can trigger goes through `callAuth`** in `src/lib/server/auth.ts`, not `auth.api.*`. Better Auth only rate-limits requests that pass through its handler. Its HTTP endpoints (`/api/auth/*`) are deliberately not mounted, and `callAuth` relies on that to trust the client address it sends. Ask before mounting them.
 8. **Better Auth's admin operations** (set a role, ban, impersonate and so on) are reachable only from server code that calls `auth.api.*` behind the `admin` wrapper. Ask before exposing impersonation.
 
+## Database rules
+
+1. **Change the database only through migrations.** After editing the schema (`src/lib/server/db/app.schema.ts`, or `pnpm auth:schema` for Better Auth's tables), run `pnpm db:generate`, read the SQL it wrote to `drizzle/`, apply it with `pnpm db:migrate`, and commit the schema and the migration together. CI fails if they disagree.
+2. **Never edit or delete a migration that has been committed.** Write a new one. Never run `drizzle-kit push`: it changes a database without recording how.
+3. **Stop and ask before a migration that drops or rewrites data**, such as removing a column or table, or changing a column's type.
+
 ---
 
 ## Design rules

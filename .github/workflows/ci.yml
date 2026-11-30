@@ -40,6 +40,12 @@ jobs:
 
       - run: pnpm lint
 
+      # Fails if the schema changed without a new migration being generated and committed.
+      - name: Check the migrations match the schema
+        run: |
+          pnpm db:generate
+          test -z "$(git status --porcelain drizzle)" || { git status --short drizzle; exit 1; }
+
       - run: pnpm check
 
   unit:
@@ -91,9 +97,9 @@ jobs:
       - name: Install the browser for the tests
         run: pnpm exec playwright install --with-deps chromium
 
-      # --force answers the confirmation that drizzle.config.ts otherwise asks for.
-      - name: Apply the schema to the database
-        run: pnpm exec drizzle-kit push --force
+      # Builds the database from the committed migrations, as a deployment would.
+      - name: Apply the migrations to the database
+        run: pnpm db:migrate
 
       # Builds the app, then runs the tests against it. See playwright.config.ts.
       - run: pnpm exec playwright test
