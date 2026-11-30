@@ -51,6 +51,12 @@ The app is private by default. Two checks enforce this, and each covers what the
 7. **Anything a signed-out visitor can trigger goes through `callAuth`** in `src/lib/server/auth.ts`, not `auth.api.*`. Better Auth only rate-limits requests that pass through its handler. Its HTTP endpoints (`/api/auth/*`) are deliberately not mounted, and `callAuth` relies on that to trust the client address it sends. Ask before mounting them.
 8. **Better Auth's admin operations** (set a role, ban, impersonate and so on) are reachable only from server code that calls `auth.api.*` behind the `admin` wrapper. Ask before exposing impersonation.
 
+## Email rules
+
+1. **Send email only through `sendEmail`** in `src/lib/server/email.ts`. It does not make the caller wait, so a request takes the same time whether or not an email goes out.
+2. **A link in an email points at one of this app's pages**, never at `/api/auth/*`, which is not served. The page or endpoint then calls Better Auth on the server. `src/routes/(public)/verify-email/+server.ts` is the example.
+3. **A form that takes an email address answers the same way whether or not the address has an account.** Sign-up and "forgot password" both do. Do not add a message that tells the two cases apart.
+
 ## Database rules
 
 1. **Change the database only through migrations.** After editing the schema (`src/lib/server/db/app.schema.ts`, or `pnpm auth:schema` for Better Auth's tables), run `pnpm db:generate`, read the SQL it wrote to `drizzle/`, apply it with `pnpm db:migrate`, and commit the schema and the migration together. CI fails if they disagree.

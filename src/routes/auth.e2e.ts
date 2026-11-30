@@ -1,4 +1,20 @@
-import { deleteUser, expect, signedOut, test } from '../../playwright/fixtures.ts';
+import {
+	countEmails,
+	deleteUser,
+	expect,
+	linkFromEmail,
+	sharedUser,
+	signedOut,
+	signUpAndConfirm,
+	test
+} from '../../playwright/fixtures.ts';
+
+/** An account for one test, for flows that the shared account must not go through. */
+const newAccount = (label: string) => ({
+	name: 'Ada Tester',
+	email: `e2e-${label}-${crypto.randomUUID()}@example.com`,
+	password: 'correct-horse-battery'
+});
 
 test.describe('signed in', () => {
 	test('the public pages send the visitor back to the app', async ({ page }) => {
@@ -41,34 +57,120 @@ test.describe('signed in', () => {
 test.describe('signed out', () => {
 	test.use({ storageState: signedOut });
 
-	test('sign up, sign out, then sign in again', async ({ page }) => {
+	test('sign up, confirm the email, sign out, then sign in again', async ({ page }) => {
 		// This test signs out, so it uses an account of its own, not the shared one.
-		const email = `e2e-${Date.now()}@example.com`;
-		const password = 'correct-horse-battery';
+		const account = newAccount('flow');
 
 		try {
 			await page.goto('/sign-up');
-			await page.getByLabel('Name').fill('Ada Tester');
-			await page.getByLabel('Email').fill(email);
-			await page.getByLabel('Password').fill(password);
+			await page.getByLabel('Name').fill(account.name);
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Create account' }).click();
-			await expect(page.getByText(`Signed in as Ada Tester (${email}).`)).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+			// Until the address is confirmed, even the right password is refused.
+			await page.goto('/sign-in');
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByLabel('Password').fill(account.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page.getByText('Confirm your email address before signing in.')).toBeVisible();
+
+			// Following the link in the email confirms the address and signs the person in.
+			await page.goto(await linkFromEmail(account.email, 'Confirm your email address'));
+			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
 
 			await page.getByRole('button', { name: 'Account Ada Tester' }).click();
 			await page.getByRole('menuitem', { name: 'Sign out' }).click();
 			await expect(page).toHaveURL(/\/sign-in$/);
 
-			await page.getByLabel('Email').fill(email);
+			await page.getByLabel('Email').fill(account.email);
 			await page.getByLabel('Password').fill('not-the-password');
 			await page.getByRole('button', { name: 'Sign in' }).click();
 			await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
 
-			await page.getByLabel('Password').fill(password);
+			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText(`Signed in as Ada Tester (${email}).`)).toBeVisible();
+			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
 		} finally {
-			await deleteUser(email);
+			await deleteUser(account.email);
 		}
+	});
+
+	test('signing up with a taken address looks the same and tells its owner', async ({ page }) => {
+		const subject = 'You already have an account';
+		const before = await countEmails(sharedUser.email, subject);
+
+		await page.goto('/sign-up');
+		await page.getByLabel('Name').fill('Someone Else');
+		await page.getByLabel('Email').fill(sharedUser.email);
+		await page.getByLabel('Password').fill('another-password');
+		await page.getByRole('button', { name: 'Create account' }).click();
+
+		// The same page a new address gets, so the form does not reveal who has an account.
+		await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+		await expect.poll(() => countEmails(sharedUser.email, subject)).toBe(before + 1);
+	});
+
+	test('a used or broken confirmation link leads to the sign-in page', async ({ page }) => {
+		await page.goto('/verify-email?token=not-a-real-token');
+		await expect(page).toHaveURL(/\/sign-in\?notice=link-expired$/);
+		await expect(page.getByText('That link has expired or has already been used.')).toBeVisible();
+	});
+
+	test('reset a forgotten password', async ({ page }) => {
+		const account = newAccount('reset');
+		const newPassword = 'a-brand-new-password';
+
+		try {
+			await signUpAndConfirm(page, account);
+			await page.getByRole('button', { name: 'Account Ada Tester' }).click();
+			await page.getByRole('menuitem', { name: 'Sign out' }).click();
+
+			await page.getByRole('link', { name: 'Forgot password?' }).click();
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByRole('button', { name: 'Send the link' }).click();
+			await expect(
+				page.getByText('If that address has an account, a link is on its way.')
+			).toBeVisible();
+
+			await page.goto(await linkFromEmail(account.email, 'Reset your password'));
+			await page.getByLabel('New password').fill(newPassword);
+			await page.getByRole('button', { name: 'Set password' }).click();
+			await expect(page.getByText('Your password has been changed.')).toBeVisible();
+
+			// The old password no longer works; the new one does.
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByLabel('Password').fill(account.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+
+			await page.getByLabel('Password').fill(newPassword);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
+		} finally {
+			await deleteUser(account.email);
+		}
+	});
+
+	test('asking to reset an unknown address looks the same and sends nothing', async ({ page }) => {
+		const stranger = `e2e-nobody-${crypto.randomUUID()}@example.com`;
+
+		await page.goto('/forgot-password');
+		await page.getByLabel('Email').fill(stranger);
+		await page.getByRole('button', { name: 'Send the link' }).click();
+		await expect(
+			page.getByText('If that address has an account, a link is on its way.')
+		).toBeVisible();
+
+		expect(await countEmails(stranger, 'Reset your password')).toBe(0);
+	});
+
+	test('a reset link that is not valid is refused', async ({ page }) => {
+		await page.goto('/reset-password?token=not-a-real-token');
+		await page.getByLabel('New password').fill('a-brand-new-password');
+		await page.getByRole('button', { name: 'Set password' }).click();
+		await expect(page.getByText('This link has expired or has already been used.')).toBeVisible();
 	});
 
 	test('shows field errors without calling the server', async ({ page }) => {

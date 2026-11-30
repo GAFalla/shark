@@ -37,7 +37,10 @@ export default defineConfig({
 		env: {
 			PORT: String(port),
 			ORIGIN: origin,
-			ADDRESS_HEADER: CLIENT_ADDRESS_HEADER
+			ADDRESS_HEADER: CLIENT_ADDRESS_HEADER,
+			// The mail catcher from compose.yaml. The tests read the emails back from it.
+			SMTP_URL: 'smtp://localhost:1025',
+			EMAIL_FROM: 'shark <no-reply@localhost>'
 		},
 		url: `${origin}/sign-in`,
 		// Always a fresh build: a server left running would be stale and lack the settings above.

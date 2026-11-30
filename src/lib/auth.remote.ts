@@ -1,8 +1,13 @@
 import { error, invalid, redirect } from '@sveltejs/kit';
 import { form, getRequestEvent, query } from '$app/server';
-import { signInSchema, signUpSchema } from '#lib/auth.schema.ts';
-import { auth, callAuth } from '#lib/server/auth.ts';
+import {
+	forgotPasswordSchema,
+	resetPasswordSchema,
+	signInSchema,
+	signUpSchema
+} from '#lib/auth.schema.ts';
 import { anonymous, asAdmin, authed } from '#lib/server/access.ts';
+import { auth, callAuth } from '#lib/server/auth.ts';
 
 type AuthResult = Awaited<ReturnType<typeof callAuth>>;
 
@@ -29,6 +34,10 @@ export const signIn = form(
 		if (!result.ok) {
 			rejectIfRateLimited(result);
 			if (result.status >= 500) error(500, 'Could not sign in. Try again.');
+			// Only reached with the right password, so this does not reveal anything to a stranger.
+			if (result.code === 'EMAIL_NOT_VERIFIED') {
+				invalid('Confirm your email address before signing in. We have sent you a new link.');
+			}
 			// Better Auth rejects unknown emails and wrong passwords the same way, on purpose.
 			invalid('Email or password is incorrect.');
 		}
@@ -39,19 +48,48 @@ export const signIn = form(
 
 export const signUp = form(
 	signUpSchema,
-	anonymous(async ({ name, email, _password }, issue) => {
+	anonymous(async ({ name, email, _password }) => {
 		const result = await callAuth('/sign-up/email', { name, email, password: _password });
 
 		if (!result.ok) {
 			rejectIfRateLimited(result);
 			if (result.status >= 500) error(500, 'Could not create the account. Try again.');
-			if (result.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') {
-				invalid(issue.email('An account with this email already exists.'));
-			}
 			invalid(result.message ?? 'Could not create the account. Try again.');
 		}
 
-		redirect(303, '/');
+		// The same page whether the address was new or already had an account: either way an
+		// email is on its way to its owner, and the form gives nothing away.
+		redirect(303, '/check-email');
+	})
+);
+
+export const requestPasswordReset = form(
+	forgotPasswordSchema,
+	anonymous(async ({ email }) => {
+		const result = await callAuth('/request-password-reset', { email });
+
+		if (!result.ok) {
+			rejectIfRateLimited(result);
+			error(500, 'Could not send the email. Try again.');
+		}
+
+		// The same answer whether or not the address has an account.
+		return { sent: true };
+	})
+);
+
+export const resetPassword = form(
+	resetPasswordSchema,
+	anonymous(async ({ token, _password }) => {
+		const result = await callAuth('/reset-password', { token, newPassword: _password });
+
+		if (!result.ok) {
+			rejectIfRateLimited(result);
+			if (result.status >= 500) error(500, 'Could not change the password. Try again.');
+			invalid('This link has expired or has already been used. Ask for a new one.');
+		}
+
+		redirect(303, '/sign-in?notice=password-changed');
 	})
 );
 

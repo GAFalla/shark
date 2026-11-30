@@ -53,6 +53,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^22",
+		"@types/nodemailer": "^8.0.2",
 		"@vitejs/devtools": "^0.8.3",
 		"@vitejs/devtools-rolldown": "^0.8.3",
 		"@vitejs/devtools-vite": "^0.8.3",
@@ -92,5 +93,8 @@
 		"vite": "^8.3.8",
 		"vitest": "^5.1.0",
 		"vitest-browser-svelte": "^3.1.0"
+	},
+	"dependencies": {
+		"nodemailer": "^10.6.1"
 	}
 }

@@ -32,7 +32,12 @@
 			</div>
 
 			<div class="grid gap-field">
-				<Label for="sign-in-password">Password</Label>
+				<div class="flex items-center justify-between">
+					<Label for="sign-in-password">Password</Label>
+					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
+						Forgot password?
+					</Button>
+				</div>
 				<Input
 					id="sign-in-password"
 					autocomplete="current-password"

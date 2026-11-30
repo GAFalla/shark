@@ -7,15 +7,63 @@ import { admin } from 'better-auth/plugins/admin';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
+import { sendEmail } from '#lib/server/email.ts';
 
 /** Header that carries the client address on the internal requests made by `callAuth`. */
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
+
+/** A link to one of this app's pages, carrying the token from an email. */
+function appUrl(path: `/${string}`, token?: string) {
+	const url = new URL(path, ORIGIN);
+	if (token) url.searchParams.set('token', token);
+	return url.href;
+}
 
 export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg' }),
-	emailAndPassword: { enabled: true },
+	// The links in these emails point at this app's own pages, which then call Better Auth on the
+	// server. Better Auth's default links point at its HTTP endpoints, which are not mounted.
+	emailAndPassword: {
+		enabled: true,
+		// Nobody can sign in until they have followed the link sent to their address.
+		requireEmailVerification: true,
+		// A reset is often a reaction to a stolen password, so it ends every existing session.
+		revokeSessionsOnPasswordReset: true,
+		sendResetPassword: ({ user, token }) =>
+			Promise.resolve(
+				sendEmail({
+					to: user.email,
+					subject: 'Reset your password',
+					text: `Hello ${user.name},\n\nSet a new password here:\n\n${appUrl('/reset-password', token)}\n\nThe link works for one hour. If you did not ask for this, you can ignore this email.`
+				})
+			),
+		// Signing up with an address that already has an account looks the same as a new sign-up,
+		// so the form cannot be used to find out who has an account. The owner is told instead.
+		onExistingUserSignUp: ({ user }) =>
+			Promise.resolve(
+				sendEmail({
+					to: user.email,
+					subject: 'You already have an account',
+					text: `Hello ${user.name},\n\nSomeone tried to create an account with this email address, but you already have one. Sign in here:\n\n${appUrl('/sign-in')}\n\nIf you have forgotten your password, you can reset it from that page. If this was not you, you can ignore this email.`
+				})
+			)
+	},
+	emailVerification: {
+		sendVerificationEmail: ({ user, token }) =>
+			Promise.resolve(
+				sendEmail({
+					to: user.email,
+					subject: 'Confirm your email address',
+					text: `Hello ${user.name},\n\nConfirm your email address to finish creating your account:\n\n${appUrl('/verify-email', token)}\n\nIf you did not create an account, you can ignore this email.`
+				})
+			),
+		// Someone who tries to sign in before confirming is sent a fresh link.
+		sendOnSignIn: true,
+		// Following the link signs the person in, so they do not have to type the password again.
+		autoSignInAfterVerification: true
+	},
 	rateLimit: {
 		// Off in `pnpm dev` only. The production build always limits, including under e2e tests.
 		enabled: !dev,
@@ -23,7 +71,10 @@ export const auth = betterAuth({
 		// and are not shared between processes.
 		customRules: {
 			'/sign-in/email': { window: 60, max: 5 },
-			'/sign-up/email': { window: 60, max: 5 }
+			'/sign-up/email': { window: 60, max: 5 },
+			// Each of these sends an email, so they are tighter.
+			'/request-password-reset': { window: 60, max: 3 },
+			'/reset-password': { window: 60, max: 5 }
 		}
 	},
 	advanced: {
@@ -49,21 +100,30 @@ export type Session = typeof auth.$Infer.Session.session;
  * Use this instead of `auth.api.*` for anything an anonymous visitor can trigger: Better Auth
  * only rate-limits requests that pass through its handler. Cookies it sets are copied onto the
  * SvelteKit response.
+ *
+ * Pass a body for Better Auth's POST endpoints, or `null` and a query for its GET endpoints.
  */
-export async function callAuth(path: `/${string}`, body: Record<string, unknown>) {
+export async function callAuth(
+	path: `/${string}`,
+	body: Record<string, unknown> | null,
+	query: Record<string, string> = {}
+) {
 	const event = getRequestEvent();
 
+	const url = new URL(`/api/auth${path}`, ORIGIN);
+	for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+
 	const response = await auth.handler(
-		new Request(new URL(`/api/auth${path}`, ORIGIN), {
-			method: 'POST',
+		new Request(url, {
+			method: body ? 'POST' : 'GET',
 			headers: {
-				'content-type': 'application/json',
+				...(body && { 'content-type': 'application/json' }),
 				origin: new URL(ORIGIN).origin,
 				cookie: event.request.headers.get('cookie') ?? '',
 				'user-agent': event.request.headers.get('user-agent') ?? '',
 				[CLIENT_ADDRESS_HEADER]: event.getClientAddress()
 			},
-			body: JSON.stringify(body)
+			body: body && JSON.stringify(body)
 		})
 	);
 

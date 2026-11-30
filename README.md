@@ -9,7 +9,7 @@ Requires Node 22+ and pnpm.
 ```sh
 pnpm install
 cp .env.example .env   # then fill in ORIGIN and BETTER_AUTH_SECRET
-pnpm db:start          # Postgres in Docker, on 127.0.0.1:5432
+pnpm db:start          # Postgres and a local mail catcher, in Docker
 pnpm db:migrate        # build the local database from the migrations
 pnpm dev
 ```
@@ -34,6 +34,13 @@ pnpm dev
 | `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
 | `pnpm auth:make-admin <email>` | Give an existing account the admin role                  |
 | `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |
+
+## Email
+
+The app sends email over SMTP, set by `SMTP_URL` and `EMAIL_FROM`. `src/lib/server/email.ts` is the one place that sends.
+
+- **Locally**, `pnpm db:start` also runs a mail catcher. Nothing leaves your machine: read every email the app sends at http://localhost:8125. The end-to-end tests read them from there too.
+- **In production**, point `SMTP_URL` at your email provider (`smtp://user:password@host:587`) and set `EMAIL_FROM` to an address on a domain you have verified with them. Any provider that offers SMTP works, and changing provider needs no code change.
 
 ## Database changes
 
@@ -60,11 +67,12 @@ Dependabot (`.github/dependabot.yml`) opens pull requests every Monday: one for 
 
 ## End-to-end tests
 
-`pnpm test:e2e` builds the app and runs the `*.e2e.ts` files against the production server. It needs the database running.
+`pnpm test:e2e` builds the app and runs the `*.e2e.ts` files against the production server. It needs the database and mail catcher running (`pnpm db:start`).
 
 - **Import `test` and `expect` from `playwright/fixtures.ts`**, not from `@playwright/test`. That gives each test its own client address, so the sign-in rate limit never carries over from one test to another.
 - **Tests start signed in** as a shared account that `playwright/auth.setup.ts` creates once per run. Do not sign that account out or change it; a test that needs to do either creates its own.
 - **For a signed-out visitor**, add `test.use({ storageState: signedOut })`.
+- **To create an account in a test**, use `signUpAndConfirm`, which follows the link in the confirmation email. `linkFromEmail` reads the link from any other email.
 - **Tests must not depend on each other.** They run in parallel and in any order.
 
 ## UI
@@ -89,7 +97,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/routes/(app)/` — signed-in pages, shown inside the app shell
 - `src/routes/(admin)/` — pages only admins can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
-- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), the access wrappers for remote functions (`access.ts`) and the data functions that own the queries (`notes.ts`)
+- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`) and the data functions that own the queries (`notes.ts`)
 - `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
 - `playwright/` — shared setup for the end-to-end tests; the tests themselves sit next to the routes as `*.e2e.ts`
@@ -100,6 +108,8 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 ## Access and sign-in
 
 The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, pages in `src/routes/(admin)/` are for admins only, and every server function declares whether it is public, private or admin-only. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
+
+New accounts must confirm their email address before they can sign in: sign-up sends a link, and following it confirms the address and signs the person in. "Forgot password?" on the sign-in page sends a link to set a new one, which also ends that account's other sessions. Neither form reveals whether an address has an account.
 
 Users have a role, `user` or `admin`, from Better Auth's admin plugin. Nobody can promote themselves, so make the first admin with `pnpm auth:make-admin <email>` after that person has signed up.
 

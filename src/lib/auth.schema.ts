@@ -10,6 +10,8 @@ const email = v.pipe(
 	v.email('Enter a valid email address.')
 );
 
+const newPassword = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'));
+
 export const signInSchema = v.object({
 	email,
 	_password: v.pipe(v.string(), v.nonEmpty('Enter your password.'))
@@ -18,5 +20,13 @@ export const signInSchema = v.object({
 export const signUpSchema = v.object({
 	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter your name.')),
 	email,
-	_password: v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'))
+	_password: newPassword
+});
+
+export const forgotPasswordSchema = v.object({ email });
+
+export const resetPasswordSchema = v.object({
+	// From the link in the email.
+	token: v.pipe(v.string(), v.nonEmpty()),
+	_password: newPassword
 });
