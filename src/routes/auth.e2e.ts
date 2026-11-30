@@ -128,6 +128,8 @@ test.describe('signed out', () => {
 			await page.getByRole('menuitem', { name: 'Sign out' }).click();
 
 			await page.getByRole('link', { name: 'Forgot password?' }).click();
+			// The sign-in page has an Email field too, so wait for the new page before typing.
+			await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
 			await page.getByLabel('Email').fill(account.email);
 			await page.getByRole('button', { name: 'Send the link' }).click();
 			await expect(
