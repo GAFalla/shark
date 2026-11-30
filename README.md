@@ -84,7 +84,9 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/lib/components/ui/` — UI components
 - `src/stories/` — component stories and design docs
 - `src/lib/components/auth/` — sign-in and sign-up forms
+- `src/lib/components/app/` — the app shell: sidebar, account menu and page frame
 - `src/routes/(public)/` — the only pages a signed-out visitor can open
+- `src/routes/(app)/` — signed-in pages, shown inside the app shell
 - `src/routes/(admin)/` — pages only admins can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
 - `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), the access wrappers for remote functions (`access.ts`) and the data functions that own the queries (`notes.ts`)
@@ -101,7 +103,7 @@ The app is private by default: every page needs a session unless it is in `src/r
 
 Users have a role, `user` or `admin`, from Better Auth's admin plugin. Nobody can promote themselves, so make the first admin with `pnpm auth:make-admin <email>` after that person has signed up.
 
-The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a user and of an admin-only view. Copy the pattern from `src/lib/server/notes.ts`, then delete the example: that file, `src/routes/notes/`, `src/routes/(admin)/admin/`, and the `note` table in `src/lib/server/db/app.schema.ts`.
+The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a user and of an admin-only view. Copy the pattern from `src/lib/server/notes.ts`, then delete the example: that file, `src/routes/(app)/notes/`, `src/routes/(admin)/admin/`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
 
 Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
 

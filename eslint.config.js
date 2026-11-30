@@ -207,7 +207,11 @@ export default defineConfig(
 		files: ['src/lib/components/ui/**'],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off',
-			'@typescript-eslint/no-unsafe-assignment': 'off'
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'better-tailwindcss/no-duplicate-classes': 'off',
+			// Marker classes the components use as hooks, not Tailwind utilities.
+			'better-tailwindcss/no-unknown-classes': ['error', { ignore: ['cn-rtl-flip', 'toaster'] }]
 		}
 	}
 );

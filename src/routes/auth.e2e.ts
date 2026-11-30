@@ -54,7 +54,8 @@ test.describe('signed out', () => {
 			await page.getByRole('button', { name: 'Create account' }).click();
 			await expect(page.getByText(`Signed in as Ada Tester (${email}).`)).toBeVisible();
 
-			await page.getByRole('button', { name: 'Sign out' }).click();
+			await page.getByRole('button', { name: 'Account Ada Tester' }).click();
+			await page.getByRole('menuitem', { name: 'Sign out' }).click();
 			await expect(page).toHaveURL(/\/sign-in$/);
 
 			await page.getByLabel('Email').fill(email);

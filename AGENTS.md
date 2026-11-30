@@ -73,6 +73,16 @@ The UI is built from shadcn-svelte components in `src/lib/components/ui/` and de
 
 Import components with the `#lib` alias, for example `import { Button } from '#lib/components/ui/button/index.js'`. `$lib` does not exist in this project.
 
+### App shell
+
+Signed-in pages share one layout: a sidebar with the page links and the account menu, from `src/lib/components/app/app-shell.svelte`.
+
+- **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(admin)/` for admins). The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell.
+- **A page renders its content only.** Start with a `<header>` holding an `<h1 class="text-heading">`. Do not add a `<main>`, a full-height wrapper or a centred Card: the shell provides the landmark, width and padding.
+- **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte`.
+- **Report the result of an action with a toast**: `toast.success(…)` or `toast.error(…)` from `svelte-sonner`, inside the form's `enhance` callback. `src/routes/(app)/notes/+page.svelte` is the example. Validation messages stay next to their field.
+- **Do not wrap page content in a `<svelte:boundary>` with a `pending` snippet.** The server would render only the placeholder. The shell already shows a loading indicator while the next page loads its data.
+
 ### Component catalogue
 
 Every component the shadcn-svelte CLI can add. The ones already in the project are the folders in `src/lib/components/ui/`. Each has a docs page at `https://shadcn-svelte.com/docs/components/<name>.md`; read it before proposing a component you have not used.

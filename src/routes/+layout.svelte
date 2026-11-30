@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 	import './layout.css';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
@@ -15,6 +16,8 @@
 </svelte:head>
 
 {@render children()}
+
+<Toaster />
 
 <div class="hidden">
 	{#each locales as locale (locale)}

@@ -33,7 +33,7 @@
 				<!-- A full page load, so the server sees the missing session and shows the form. -->
 				<Button href={resolve('/(public)/sign-in')} data-sveltekit-reload>Sign in</Button>
 			{:else}
-				<Button href={resolve('/')} data-sveltekit-reload>Go to the home page</Button>
+				<Button href={resolve('/(app)')} data-sveltekit-reload>Go to the home page</Button>
 			{/if}
 		</Card.Footer>
 	</Card.Root>

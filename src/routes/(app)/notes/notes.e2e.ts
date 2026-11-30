@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { adminFile, expect, test } from '../../../playwright/fixtures.ts';
+import { adminFile, expect, test } from '../../../../playwright/fixtures.ts';
 
 // Each test writes notes with a text of its own, so tests can share the account and run in
 // parallel. Each removes what it wrote.
@@ -17,8 +17,13 @@ test('a user adds and deletes their own note', async ({ page }) => {
 	const text = uniqueText('My note');
 	await addNote(page, text);
 
+	await expect(page.getByText('Note added')).toBeVisible();
+	// The form clears itself, ready for the next note.
+	await expect(page.getByLabel('New note')).toHaveValue('');
+
 	await page.getByRole('button', { name: `Delete note: ${text}` }).click();
 	await expect(page.getByText(text)).toBeHidden();
+	await expect(page.getByText('Note deleted')).toBeVisible();
 });
 
 test('shows an error for an empty note without calling the server', async ({ page }) => {
