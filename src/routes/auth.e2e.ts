@@ -22,6 +22,11 @@ test.describe('signed in', () => {
 		await expect(page).toHaveURL(/\/$/);
 		await page.goto('/sign-up');
 		await expect(page).toHaveURL(/\/$/);
+		// Or to the page named in the address, if it is on this app.
+		await page.goto('/sign-in?redirectTo=%2Fnotes');
+		await expect(page).toHaveURL(/\/notes$/);
+		await page.goto(`/sign-in?redirectTo=${encodeURIComponent('//evil.example/')}`);
+		await expect(page).toHaveURL(/^http:\/\/localhost:4173\/$/);
 	});
 
 	test('a private remote function answers the user and refuses anyone else', async ({
@@ -110,6 +115,28 @@ test.describe('signed out', () => {
 		// The same page a new address gets, so the form does not reveal who has an account.
 		await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 		await expect.poll(() => countEmails(sharedUser.email, subject)).toBe(before + 1);
+	});
+
+	test('signing in returns to the page the visitor asked for', async ({ page }) => {
+		await page.goto('/notes?from=link');
+		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fnotes%3Ffrom%3Dlink$/);
+
+		await page.getByLabel('Email').fill(sharedUser.email);
+		await page.getByLabel('Password').fill(sharedUser.password);
+		await page.getByRole('button', { name: 'Sign in' }).click();
+		await expect(page).toHaveURL(/\/notes\?from=link$/);
+		await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+	});
+
+	test('signing in never follows a link to another site', async ({ page }) => {
+		for (const target of ['https://evil.example/', '//evil.example/', '/\\evil.example/']) {
+			await page.context().clearCookies();
+			await page.goto(`/sign-in?redirectTo=${encodeURIComponent(target)}`);
+			await page.getByLabel('Email').fill(sharedUser.email);
+			await page.getByLabel('Password').fill(sharedUser.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page, target).toHaveURL(/^http:\/\/localhost:4173\/$/);
+		}
 	});
 
 	test('a used or broken confirmation link leads to the sign-in page', async ({ page }) => {

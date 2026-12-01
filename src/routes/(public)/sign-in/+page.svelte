@@ -19,5 +19,5 @@
 	{#if notice}
 		<p class="w-full max-w-sm text-body" role="status">{notice}</p>
 	{/if}
-	<SignInForm />
+	<SignInForm returnTo={page.url.searchParams.get('redirectTo') ?? ''} />
 </main>

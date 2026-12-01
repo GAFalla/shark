@@ -14,6 +14,8 @@ const newPassword = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters
 
 export const signInSchema = v.object({
 	email,
+	// The page to go back to afterwards, from the sign-in address. Checked on the server.
+	redirectTo: v.optional(v.string()),
 	_password: v.pipe(v.string(), v.nonEmpty('Enter your password.'))
 });
 

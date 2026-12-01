@@ -71,6 +71,6 @@ test.describe('signed out', () => {
 
 	test('the admin page sends the visitor to the sign-in page', async ({ page }) => {
 		await page.goto('/admin');
-		await expect(page).toHaveURL(/\/sign-in$/);
+		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fadmin$/);
 	});
 });
