@@ -56,6 +56,29 @@ The database is only ever changed through migrations, the SQL files in `drizzle/
 
 Never edit a migration that has been merged; write a new one. CI fails if the schema and the migrations disagree. A deployment must run `pnpm db:migrate` before the new version starts.
 
+## Deploying
+
+Where and how an app built on this is hosted is decided per project. Whatever the host, the build is a Node server: `pnpm build` writes it to `build/`, and `node build` starts it.
+
+**What the server does for you**
+
+- **Applies migrations when it starts**, before it answers any request, so new code never runs against an old schema. Several instances starting at once take turns. The migrations are read from `drizzle/` in the folder the server starts in, so ship `drizzle/` beside `build/`.
+- **Answers `GET /health`** with 200 when it and its database are up, and 503 when the database cannot be reached. Point the host's health check at it.
+- **Shuts down cleanly** when the host sends SIGTERM: it finishes the requests in progress, closes its database connections and exits.
+
+**What each deployment must supply**
+
+| Setting                       | Notes                                                                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | The production database. Back it up; nothing here does.                                                                                               |
+| `ORIGIN`                      | The public address, such as `https://app.example.com`. Links in emails and the origin checks use it.                                                  |
+| `BETTER_AUTH_SECRET`          | A new random value of at least 32 characters, never the one from your `.env`. Changing it signs everyone out.                                         |
+| `SMTP_URL`, `EMAIL_FROM`      | Your email provider's SMTP details, and a sender on a domain you have verified with them. See Email.                                                  |
+| `ADDRESS_HEADER`, `XFF_DEPTH` | Only behind a reverse proxy or load balancer, which most hosts use. Without them every visitor shares one sign-in rate limit. See Access and sign-in. |
+| `PORT`, `HOST`                | Where the server listens. Many hosts set `PORT` themselves.                                                                                           |
+
+Then make the first admin: sign up through the app, and run `pnpm auth:make-admin <email>` with `DATABASE_URL` pointing at production.
+
 ## CI
 
 Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions, as three jobs in parallel:
