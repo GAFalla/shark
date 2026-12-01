@@ -59,7 +59,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 
 ## Database rules
 
-1. **Change the database only through migrations.** After editing the schema (`src/lib/server/db/app.schema.ts`, or `pnpm auth:schema` for Better Auth's tables), run `pnpm db:generate`, read the SQL it wrote to `drizzle/`, apply it with `pnpm db:migrate`, and commit the schema and the migration together. CI fails if they disagree.
+1. **Change the database only through migrations.** After editing the schema (`src/lib/server/db/app.schema.ts`, or `pnpm auth:schema` for Better Auth's tables), run `pnpm db:generate`, read the SQL it wrote to `drizzle/`, apply it with `pnpm db:migrate`, and commit the schema and the migration together. CI fails if they disagree. The server also applies any migrations it has not had when it starts, so a deployment's migrations run automatically.
 2. **Never edit or delete a migration that has been committed.** Write a new one. Never run `drizzle-kit push`: it changes a database without recording how.
 3. **Stop and ask before a migration that drops or rewrites data**, such as removing a column or table, or changing a column's type.
 

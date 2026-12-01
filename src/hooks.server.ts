@@ -1,9 +1,17 @@
 import { error, redirect } from '@sveltejs/kit';
+import { building } from '$app/env';
 import { asAdmin } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
-import { type Handle, sequence } from '@sveltejs/kit/hooks';
+import { applyMigrations } from '#lib/server/db/migrate.ts';
+import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+
+// Runs once when the server starts, before it answers any request. Not during `pnpm build`,
+// which starts the server to prerender and must work without a database.
+export const init: ServerInit = async () => {
+	if (!building) await applyMigrations();
+};
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) => {

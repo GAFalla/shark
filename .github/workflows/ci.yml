@@ -107,11 +107,9 @@ jobs:
       - name: Install the browser for the tests
         run: pnpm exec playwright install --with-deps chromium
 
-      # Builds the database from the committed migrations, as a deployment would.
-      - name: Apply the migrations to the database
-        run: pnpm db:migrate
-
       # Builds the app, then runs the tests against it. See playwright.config.ts.
+      # The database starts empty: the server applies the migrations when it starts, as it does
+      # in a deployment, so this also tests that.
       - run: pnpm exec playwright test
 
       - name: Upload the test report
