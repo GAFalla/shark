@@ -8,6 +8,7 @@ import {
 } from '#lib/auth.schema.ts';
 import { anonymous, asAdmin, authed } from '#lib/server/access.ts';
 import { auth, callAuth } from '#lib/server/auth.ts';
+import { safeReturnTo } from '#lib/server/return-to.ts';
 
 type AuthResult = Awaited<ReturnType<typeof callAuth>>;
 
@@ -28,7 +29,7 @@ export const getUser = query(
 
 export const signIn = form(
 	signInSchema,
-	anonymous(async ({ email, _password }) => {
+	anonymous(async ({ email, _password, redirectTo }) => {
 		const result = await callAuth('/sign-in/email', { email, password: _password });
 
 		if (!result.ok) {
@@ -42,7 +43,7 @@ export const signIn = form(
 			invalid('Email or password is incorrect.');
 		}
 
-		redirect(303, '/');
+		redirect(303, safeReturnTo(redirectTo) ?? '/');
 	})
 );
 

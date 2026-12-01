@@ -3,6 +3,7 @@ import { building } from '$app/env';
 import { asAdmin } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
+import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -57,9 +58,12 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const isPublic = routeId.startsWith('/(public)');
 	const isSignedIn = !!event.locals.user;
 
-	if (!isPublic && !isSignedIn) redirect(303, '/sign-in');
+	// After signing in, the visitor comes back to the page they asked for.
+	if (!isPublic && !isSignedIn) redirect(303, signInReturningTo(event.url));
 	// The public pages are only useful to visitors who are signed out.
-	if (isPublic && isSignedIn) redirect(303, '/');
+	if (isPublic && isSignedIn) {
+		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
+	}
 
 	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.user)) {
 		error(403, 'You do not have access to this page.');
