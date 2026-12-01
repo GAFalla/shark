@@ -64,6 +64,7 @@ Where and how an app built on this is hosted is decided per project. Whatever th
 
 - **Applies migrations when it starts**, before it answers any request, so new code never runs against an old schema. Several instances starting at once take turns. The migrations are read from `drizzle/` in the folder the server starts in, so ship `drizzle/` beside `build/`.
 - **Answers `GET /health`** with 200 when it and its database are up, and 503 when the database cannot be reached. Point the host's health check at it.
+- **Sends security headers** on every response, including a Content Security Policy that only lets pages load scripts, styles, fonts and images from the app itself. Over HTTPS it also tells browsers to refuse plain HTTP for the host. The policy is set in `vite.config.ts`, the other headers in `src/lib/server/security-headers.ts`.
 - **Shuts down cleanly** when the host sends SIGTERM: it finishes the requests in progress, closes its database connections and exits.
 
 **What each deployment must supply**
