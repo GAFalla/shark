@@ -38,9 +38,6 @@ jobs:
           runtime: node@24
           cache: true
 
-      # Build first: it generates src/lib/paraglide, which lint and type-check need.
-      - run: pnpm build
-
       - run: pnpm lint
 
       # Fails if the schema changed without a new migration being generated and committed.

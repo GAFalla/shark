@@ -4,20 +4,21 @@ A SvelteKit app (Svelte 5, TypeScript) with Tailwind CSS, Drizzle ORM on Postgre
 
 ## Setup
 
-Requires Node 22+ and pnpm.
+Requires Node 22+, pnpm, and Docker for the database and mail catcher.
 
 ```sh
-pnpm install
-cp .env.example .env   # then fill in ORIGIN and BETTER_AUTH_SECRET
-pnpm db:start          # Postgres and a local mail catcher, in Docker
-pnpm db:migrate        # build the local database from the migrations
+pnpm install     # also generates the files lint and type-check need
+pnpm bootstrap   # creates .env, starts Postgres and the mail catcher, applies migrations
 pnpm dev
 ```
+
+`pnpm bootstrap` is safe to run again. It keeps an existing `.env` and lists any settings it lacks that `.env.example` has, which is how you find out about a setting added since you last pulled.
 
 ## Scripts
 
 | Command                        | What it does                                             |
 | ------------------------------ | -------------------------------------------------------- |
+| `pnpm bootstrap`               | Get a fresh clone ready to run (see Setup)               |
 | `pnpm dev`                     | Start the dev server                                     |
 | `pnpm build`                   | Production build (Node adapter), output in `build/`      |
 | `pnpm build:analyze`           | Build, then serve Vite DevTools to inspect the bundle    |
@@ -28,6 +29,8 @@ pnpm dev
 | `pnpm test:unit`               | Vitest (server, browser component, and Storybook tests)  |
 | `pnpm test:e2e`                | Playwright end-to-end tests against the production build |
 | `pnpm storybook`               | Storybook on http://localhost:6006                       |
+| `pnpm db:start`                | Start Postgres and the mail catcher in the background    |
+| `pnpm db:stop`                 | Stop them; the data is kept                              |
 | `pnpm db:generate`             | Write a migration for changes made to the schema         |
 | `pnpm db:migrate`              | Apply migrations that the database has not had yet       |
 | `pnpm db:studio`               | Open Drizzle Studio                                      |
