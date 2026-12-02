@@ -7,7 +7,10 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 
-	const { email, _password } = signIn.fields;
+	/** The page to go back to after signing in, from the sign-in address. */
+	let { returnTo = '' }: { returnTo?: string } = $props();
+
+	const { email, _password, redirectTo } = signIn.fields;
 	// Issues that belong to the form as a whole, such as a wrong password.
 	const formIssues = $derived(signIn.fields.allIssues()?.filter((issue) => !issue.path.length));
 </script>
@@ -19,6 +22,7 @@
 	</Card.Header>
 	<form {...signIn.preflight(signInSchema)} novalidate class="flex flex-col gap-gutter">
 		<Card.Content class="grid gap-stack">
+			<Input {...redirectTo.as('hidden', returnTo)} />
 			{#each formIssues as issue (issue.message)}
 				<p class="text-body text-destructive" role="alert">{issue.message}</p>
 			{/each}

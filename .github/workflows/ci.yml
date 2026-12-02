@@ -32,10 +32,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Installs pnpm (version from package.json), Node, and the dependencies from the lockfile.
+      # Installs pnpm (version from package.json), Node (version from .nvmrc), and the
+      # dependencies from the lockfile.
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@24
           cache: true
 
       - run: pnpm lint
@@ -57,7 +57,6 @@ jobs:
 
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@24
           cache: true
 
       - name: Install the browser for the tests
@@ -98,7 +97,6 @@ jobs:
 
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@24
           cache: true
 
       - name: Install the browser for the tests

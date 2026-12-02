@@ -30,8 +30,16 @@
 		</Card.Header>
 		<Card.Footer class="gap-2">
 			{#if page.status === 401}
-				<!-- A full page load, so the server sees the missing session and shows the form. -->
-				<Button href={resolve('/(public)/sign-in')} data-sveltekit-reload>Sign in</Button>
+				<!-- A full page load, so the server sees the missing session and shows the form. Signing in
+					there comes back to this page. -->
+				<Button
+					href={resolve(
+						`/(public)/sign-in?redirectTo=${encodeURIComponent(page.url.pathname + page.url.search)}`
+					)}
+					data-sveltekit-reload
+				>
+					Sign in
+				</Button>
 			{:else}
 				<Button href={resolve('/(app)')} data-sveltekit-reload>Go to the home page</Button>
 			{/if}

@@ -1,4 +1,4 @@
-import { expect, test } from '../../playwright/fixtures.ts';
+import { expect, sharedUser, test } from '../../playwright/fixtures.ts';
 
 test('an unknown address shows the error page with a way back', async ({ page }) => {
 	const response = await page.goto('/no-such-page');
@@ -9,7 +9,10 @@ test('an unknown address shows the error page with a way back', async ({ page })
 	await expect(page.getByText('Signed in as')).toBeVisible();
 });
 
-test('a session that ends mid-visit leads back to the sign-in page', async ({ page, context }) => {
+test('a session that ends mid-visit leads to sign-in and back to the page', async ({
+	page,
+	context
+}) => {
 	await page.goto('/');
 	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
 
@@ -21,6 +24,12 @@ test('a session that ends mid-visit leads back to the sign-in page', async ({ pa
 	await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Sign in' }).click();
-	await expect(page).toHaveURL(/\/sign-in$/);
-	await expect(page.getByLabel('Email')).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fnotes$/);
+
+	// Signing in again returns to the page the visitor was on.
+	await page.getByLabel('Email').fill(sharedUser.email);
+	await page.getByLabel('Password').fill(sharedUser.password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/notes$/);
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 });
