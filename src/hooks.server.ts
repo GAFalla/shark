@@ -4,6 +4,7 @@ import { asAdmin } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
+import { securityHeaders } from '#lib/server/security-headers.ts';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -12,6 +13,16 @@ import { paraglideMiddleware } from '#lib/paraglide/server.js';
 // which starts the server to prerender and must work without a database.
 export const init: ServerInit = async () => {
 	if (!building) await applyMigrations();
+};
+
+// Adds the headers from src/lib/server/security-headers.ts to every response, unless a route
+// has set its own value for one of them.
+const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	for (const [name, value] of Object.entries(securityHeaders(event.url))) {
+		if (!response.headers.has(name)) response.headers.set(name, value);
+	}
+	return response;
 };
 
 const handleParaglide: Handle = ({ event, resolve }) =>
@@ -72,4 +83,9 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = sequence(handleParaglide, handleSession, handleRouteGuard);
+export const handle: Handle = sequence(
+	handleSecurityHeaders,
+	handleParaglide,
+	handleSession,
+	handleRouteGuard
+);
