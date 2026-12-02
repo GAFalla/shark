@@ -4,7 +4,7 @@ A SvelteKit app (Svelte 5, TypeScript) with Tailwind CSS, Drizzle ORM on Postgre
 
 ## Setup
 
-Requires Node 22+, pnpm, and Docker for the database and mail catcher.
+Requires Node 24, pnpm, and Docker for the database and mail catcher. The Node version is set in `.nvmrc`, which CI also reads; with nvm, run `nvm use` in the project folder. To move to a newer Node, change `.nvmrc`, the `engines` entry in `package.json` and the major version of `@types/node` together.
 
 ```sh
 pnpm install     # also generates the files lint and type-check need
