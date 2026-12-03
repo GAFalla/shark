@@ -1,7 +1,11 @@
 import type { Actor } from '#lib/server/shared/actor.ts';
-import type { NoteStore } from '../ports.ts';
+import type { NoteReadModel } from '../ports/note-read-model.ts';
 
 /** The actor's own notes, newest first. Nobody else's. */
-export function makeListMyNotes({ notes }: { notes: Pick<NoteStore, 'listOwnedBy'> }) {
-	return (actor: Actor) => notes.listOwnedBy(actor.id);
+export function makeListMyNotes({
+	noteReadModel
+}: {
+	noteReadModel: Pick<NoteReadModel, 'listOwnedBy'>;
+}) {
+	return (actor: Actor) => noteReadModel.listOwnedBy(actor.id);
 }

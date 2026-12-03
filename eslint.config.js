@@ -112,6 +112,13 @@ const featureInternals = {
 		'Import a feature through its index.ts (#lib/server/<feature>/index.ts). Inside a feature, use relative imports.'
 };
 
+/** Use cases reaching an adapter instead of the port it implements. */
+const adapters = {
+	group: ['**/infrastructure/**'],
+	message:
+		'Use cases depend on ports (application/ports/), not on adapters. index.ts plugs the adapter in.'
+};
+
 /** What the inner layers (domain, application, shared) must not depend on. */
 const outsideWorld = [
 	{
@@ -122,7 +129,7 @@ const outsideWorld = [
 	{
 		group: ['\\#lib/server/db/*', 'drizzle-orm', 'drizzle-orm/*', 'postgres'],
 		message:
-			'Only infrastructure/ talks to the database. Add a method to the port in application/ports.ts and implement it there.'
+			'Only infrastructure/ talks to the database. Add a method to a port in application/ports/ and implement it there.'
 	},
 	{
 		group: [
@@ -135,7 +142,7 @@ const outsideWorld = [
 			'\\#lib/server/http.ts'
 		],
 		message:
-			'Only adapters use outside services. Describe what you need as a port in application/ports.ts.'
+			'Only adapters use outside services. Describe what you need as a port in application/ports/.'
 	},
 	{
 		group: ['\\#lib/paraglide/*'],
@@ -205,15 +212,43 @@ export default defineConfig(
 		// Architecture: use cases depend on the domain and on ports, never on adapters.
 		files: ['src/lib/server/*/application/**/*.ts'],
 		rules: {
+			'no-restricted-imports': ['error', { patterns: [...outsideWorld, adapters] }]
+		}
+	},
+	{
+		// Architecture: commands change data through repositories only, never a read model.
+		files: ['src/lib/server/*/application/commands/**/*.ts'],
+		rules: {
 			'no-restricted-imports': [
 				'error',
 				{
 					patterns: [
 						...outsideWorld,
+						adapters,
 						{
-							group: ['**/infrastructure/**'],
+							group: ['**/ports/*-read-model*'],
 							message:
-								'Use cases depend on ports (application/ports.ts), not on adapters. index.ts plugs the adapter in.'
+								'Commands read what they decide on through their repository, inside their transaction. A read model may be out of date and is shaped for screens.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// Architecture: queries read through read models only, and never change data.
+		files: ['src/lib/server/*/application/queries/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...outsideWorld,
+						adapters,
+						{
+							group: ['**/ports/*-repository*'],
+							message:
+								'Queries read through a read model and never change data. Use a command to change something.'
 						}
 					]
 				}

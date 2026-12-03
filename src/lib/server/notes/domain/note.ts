@@ -6,6 +6,3 @@ export type Note = {
 	readonly id: string;
 	readonly text: string;
 };
-
-/** A note with the email address of the user it belongs to, for the admin view. */
-export type NoteWithOwner = Note & { readonly owner: string };
