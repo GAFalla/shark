@@ -44,8 +44,8 @@
 	novalidate
 	class="grid gap-field"
 >
-	<Label for={`${uid}-text`}>New note</Label>
-	<Input id={`${uid}-text`} autocomplete="off" {...text.as('text')} />
+	<Label for="{uid}-text">New note</Label>
+	<Input id="{uid}-text" autocomplete="off" {...text.as('text')} />
 	{#each text.issues() as issue (issue.message)}
 		<p class="text-body text-destructive">{issue.message}</p>
 	{/each}
@@ -79,7 +79,7 @@
 						variant="outline"
 						size="sm"
 						disabled={!!remove.pending}
-						aria-label={`Delete note: ${note.text}`}
+						aria-label="Delete note: {note.text}"
 					>
 						Delete
 					</Button>

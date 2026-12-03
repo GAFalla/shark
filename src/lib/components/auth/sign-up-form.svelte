@@ -26,24 +26,24 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for={`${uid}-name`}>Name</Label>
-				<Input id={`${uid}-name`} autocomplete="name" {...name.as('text')} />
+				<Label for="{uid}-name">Name</Label>
+				<Input id="{uid}-name" autocomplete="name" {...name.as('text')} />
 				{#each name.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
 			<div class="grid gap-field">
-				<Label for={`${uid}-email`}>Email</Label>
-				<Input id={`${uid}-email`} autocomplete="email" {...email.as('email')} />
+				<Label for="{uid}-email">Email</Label>
+				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
 			<div class="grid gap-field">
-				<Label for={`${uid}-password`}>Password</Label>
-				<Input id={`${uid}-password`} autocomplete="new-password" {..._password.as('password')} />
+				<Label for="{uid}-password">Password</Label>
+				<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{:else}
