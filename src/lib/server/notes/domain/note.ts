@@ -1,6 +1,6 @@
 import type { Brand } from '#lib/server/shared/brand.ts';
 import { ValidationError } from '#lib/server/shared/errors.ts';
-import { isUuid } from '#lib/server/shared/ids.ts';
+import { isUuid, type UserId, type WorkspaceId } from '#lib/server/shared/ids.ts';
 
 // The notes feature is the worked example of the architecture: see "Architecture" in AGENTS.md.
 // Copy its shape for a new feature (`pnpm make:feature`), then delete it.
@@ -10,9 +10,11 @@ export type NoteId = Brand<string, 'NoteId'>;
 /** Note text that keeps the rules below: trimmed, not empty, not too long. */
 export type NoteText = Brand<string, 'NoteText'>;
 
-/** A short note that belongs to one user. */
+/** A short note in a workspace. Everyone in the workspace can read it. */
 export type Note = {
 	readonly id: NoteId;
+	readonly workspaceId: WorkspaceId;
+	readonly authorId: UserId;
 	readonly text: NoteText;
 };
 

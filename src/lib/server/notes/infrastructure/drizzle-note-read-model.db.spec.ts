@@ -1,36 +1,49 @@
 import { describe, expect, test } from 'vitest';
-import { addTestUser, inRolledBackTransaction } from '#lib/server/db/testing.ts';
+import { addTestActor, inRolledBackTransaction } from '#lib/server/db/testing.ts';
+import type { Actor } from '#lib/server/shared/actor.ts';
 import { newUuid } from '#lib/server/uuid.ts';
-import { noteId, noteText } from '../domain/note.ts';
+import { noteId, noteText, type Note } from '../domain/note.ts';
 import { makeDrizzleNoteReadModel } from './drizzle-note-read-model.ts';
 import { makeDrizzleNoteRepository } from './drizzle-note-repository.ts';
 
 // Who may see which notes is decided in SQL, so it is tested against Postgres.
 
-const aNote = (text: string) => ({ id: noteId(newUuid()), text: noteText(text) });
+const aNote = (author: Actor, text: string): Note => ({
+	id: noteId(newUuid()),
+	workspaceId: author.workspace.id,
+	authorId: author.id,
+	text: noteText(text)
+});
 
 describe('the Drizzle note read model', () => {
-	test('lists only the notes that belong to the owner', () =>
+	test("lists the workspace's notes, with their authors, and nobody else's", () =>
 		inRolledBackTransaction(async (tx) => {
 			const repository = makeDrizzleNoteRepository(tx);
 			const readModel = makeDrizzleNoteReadModel(tx);
-			const ada = await addTestUser(tx, 'Ada');
-			const bob = await addTestUser(tx, 'Bob');
-			const adas = aNote('Ada’s note');
-			await repository.add(ada.id, adas);
-			await repository.add(bob.id, aNote('Bob’s note'));
+			const ada = await addTestActor(tx, 'Ada');
+			const bob = await addTestActor(tx, 'Bob', { workspace: ada.workspace });
+			const cid = await addTestActor(tx, 'Cid');
+			const bobs = aNote(bob, 'Bob’s note');
+			await repository.add(bobs);
+			await repository.add(aNote(cid, 'Cid’s note'));
 
-			expect(await readModel.listOwnedBy(ada.id)).toEqual([adas]);
+			expect(await readModel.listInWorkspace(ada.workspace.id)).toEqual([
+				{ ...bobs, authorName: 'Bob' }
+			]);
 		}));
 
-	test('lists every note with its owner for admins', () =>
+	test('lists every note with its owner for site admins', () =>
 		inRolledBackTransaction(async (tx) => {
 			const repository = makeDrizzleNoteRepository(tx);
 			const readModel = makeDrizzleNoteReadModel(tx);
-			const ada = await addTestUser(tx, 'Ada');
-			const adas = aNote('Ada’s note');
-			await repository.add(ada.id, adas);
+			const ada = await addTestActor(tx, 'Ada');
+			const adas = aNote(ada, 'Ada’s note');
+			await repository.add(adas);
 
-			expect(await readModel.listAllWithOwners()).toContainEqual({ ...adas, owner: ada.email });
+			expect(await readModel.listAllWithOwners()).toContainEqual({
+				id: adas.id,
+				text: adas.text,
+				owner: ada.email
+			});
 		}));
 });

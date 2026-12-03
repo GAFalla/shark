@@ -4,11 +4,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { getUser } from '#lib/auth.remote.ts';
 	import { addNote, getNotes, removeNote } from './notes.remote.ts';
 	import { noteSchema } from './notes.schema.ts';
 
 	const uid = $props.id();
 	const notes = $derived(await getNotes());
+	const user = $derived(await getUser());
 	const { text } = addNote.fields;
 </script>
 
@@ -18,7 +20,9 @@
 
 <header class="grid gap-1">
 	<h1 class="text-heading">{m.notes_heading()}</h1>
-	<p class="text-body text-muted-foreground">{m.notes_description()}</p>
+	<p class="text-body text-muted-foreground">
+		{m.notes_description({ workspace: user.workspace.name })}
+	</p>
 </header>
 
 <form
@@ -32,7 +36,11 @@
 					// cast stands in for the checks the domain makes on the server.
 					{
 						id: crypto.randomUUID(),
-						text: (form.fields.text.value() ?? '').trim()
+						text: (form.fields.text.value() ?? '').trim(),
+						author: user.name,
+						mine: true,
+						// Not deletable until it is saved: its id exists only in this browser.
+						canDelete: false
 					} as (typeof current)[number],
 					...current
 				])
@@ -63,33 +71,40 @@
 		{#each notes as note (note.id)}
 			{const remove = removeNote.for(note.id)}
 			<li class="flex items-center justify-between gap-4">
-				<span class="text-body">{note.text}</span>
-				<form
-					{...remove.enhance(async (form) => {
-						try {
-							// The note disappears straight away, and comes back if the server refuses.
-							await form
-								.submit()
-								.updates(
-									getNotes().withOverride((current) => current.filter(({ id }) => id !== note.id))
-								);
-							toast.success(m.notes_deleted());
-						} catch {
-							toast.error(m.notes_delete_failed());
-						}
-					})}
-				>
-					<Input {...remove.fields.id.as('hidden', note.id)} />
-					<Button
-						type="submit"
-						variant="outline"
-						size="sm"
-						disabled={!!remove.pending}
-						aria-label={m.notes_delete_label({ text: note.text })}
+				<span class="grid">
+					<span class="text-body">{note.text}</span>
+					<span class="text-caption text-muted-foreground">
+						{note.mine ? m.notes_author_you() : note.author}
+					</span>
+				</span>
+				{#if note.canDelete}
+					<form
+						{...remove.enhance(async (form) => {
+							try {
+								// The note disappears straight away, and comes back if the server refuses.
+								await form
+									.submit()
+									.updates(
+										getNotes().withOverride((current) => current.filter(({ id }) => id !== note.id))
+									);
+								toast.success(m.notes_deleted());
+							} catch {
+								toast.error(m.notes_delete_failed());
+							}
+						})}
 					>
-						{m.notes_delete()}
-					</Button>
-				</form>
+						<Input {...remove.fields.id.as('hidden', note.id)} />
+						<Button
+							type="submit"
+							variant="outline"
+							size="sm"
+							disabled={!!remove.pending}
+							aria-label={m.notes_delete_label({ text: note.text })}
+						>
+							{m.notes_delete()}
+						</Button>
+					</form>
+				{/if}
 			</li>
 		{/each}
 	</ul>

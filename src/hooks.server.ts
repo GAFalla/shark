@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
-import { asAdmin, toActor } from '#lib/server/access.ts';
+import { actorFor, asAdmin } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
@@ -49,7 +49,8 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 		);
 	});
 
-// The one session lookup per request. Everything else reads `event.locals.user`.
+// The one session lookup per request. Everything else reads `event.locals.actor`: the user and
+// the workspace they are working in.
 //
 // Better Auth's own HTTP endpoints (`/api/auth/*`) are deliberately not mounted: the app talks
 // to Better Auth on the server only, through src/lib/auth.remote.ts.
@@ -59,6 +60,7 @@ const handleSession: Handle = async ({ event, resolve }) => {
 	if (session) {
 		event.locals.session = session.session;
 		event.locals.user = session.user;
+		event.locals.actor = await actorFor(session.user, session.session.activeOrganizationId);
 	}
 
 	return resolve(event);
@@ -87,8 +89,7 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
 	}
 
-	const { user } = event.locals;
-	if (routeId.startsWith('/(admin)') && !(user && asAdmin(toActor(user)))) {
+	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.actor)) {
 		error(403, m.error_no_access_page());
 	}
 

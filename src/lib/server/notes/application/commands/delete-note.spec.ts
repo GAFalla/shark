@@ -1,25 +1,46 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { Actor } from '#lib/server/shared/actor.ts';
-import { NotFoundError } from '#lib/server/shared/errors.ts';
-import type { UserId } from '#lib/server/shared/ids.ts';
+import { ForbiddenError, NotFoundError } from '#lib/server/shared/errors.ts';
+import { testActor, workspaceA } from '#lib/server/shared/testing.ts';
+import type { Note } from '../../domain/note.ts';
 import { makeDeleteNote } from './delete-note.ts';
 
 // Use cases are tested with a fake repository: no database, so these run in milliseconds.
 
-const ada: Actor = { id: 'ada' as UserId, name: 'Ada', email: 'ada@example.com', roles: [] };
-const id = '01a23c2d-109a-74fb-bfeb-512607203180';
+const ada = testActor('Ada');
+const adasNote = {
+	id: '01a23c2d-109a-74fb-bfeb-512607203180',
+	workspaceId: workspaceA,
+	authorId: ada.id,
+	text: 'Hello'
+} as Note;
+
+function repositoryWith(note?: Note) {
+	return {
+		getInWorkspace: vi.fn(() => Promise.resolve(note)),
+		delete: vi.fn(() => Promise.resolve())
+	};
+}
 
 describe('deleting a note', () => {
-	test("deletes only from the actor's own notes", async () => {
-		const deleteOwnedBy = vi.fn(() => Promise.resolve(true));
-		await makeDeleteNote({ noteRepository: { deleteOwnedBy } })(ada, { id });
-		expect(deleteOwnedBy).toHaveBeenCalledWith('ada', id);
+	test('its author may', async () => {
+		const noteRepository = repositoryWith(adasNote);
+		await makeDeleteNote({ noteRepository })(ada, { id: adasNote.id });
+		expect(noteRepository.getInWorkspace).toHaveBeenCalledWith(workspaceA, adasNote.id);
+		expect(noteRepository.delete).toHaveBeenCalledWith(adasNote.id);
 	});
 
-	test('reports a note that is missing or not theirs as not found', async () => {
-		const deleteNote = makeDeleteNote({
-			noteRepository: { deleteOwnedBy: () => Promise.resolve(false) }
-		});
-		await expect(deleteNote(ada, { id })).rejects.toBeInstanceOf(NotFoundError);
+	test('another member may not', async () => {
+		const noteRepository = repositoryWith(adasNote);
+		await expect(
+			makeDeleteNote({ noteRepository })(testActor('Bob'), { id: adasNote.id })
+		).rejects.toBeInstanceOf(ForbiddenError);
+		expect(noteRepository.delete).not.toHaveBeenCalled();
+	});
+
+	test('a note that is missing or in another workspace is not found', async () => {
+		const noteRepository = repositoryWith(undefined);
+		await expect(
+			makeDeleteNote({ noteRepository })(ada, { id: adasNote.id })
+		).rejects.toBeInstanceOf(NotFoundError);
 	});
 });

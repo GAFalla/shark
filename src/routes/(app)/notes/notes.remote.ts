@@ -7,7 +7,7 @@ import { noteIdSchema, noteSchema } from './notes.schema.ts';
 // (the wrapper), calls a use case and refreshes what changed. The rules about whose notes are
 // whose live in src/lib/server/notes/, not here.
 
-export const getNotes = query(authed((actor) => notes.listMyNotes(actor)));
+export const getNotes = query(authed((actor) => notes.listWorkspaceNotes(actor)));
 
 export const addNote = form(
 	noteSchema,

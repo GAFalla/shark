@@ -68,9 +68,17 @@ async function withDatabase<Result>(run: (sql: postgres.Sql) => Promise<Result>)
 	}
 }
 
-/** Removes an account. Its sessions, credentials and notes cascade. */
+/**
+ * Removes an account. Its sessions, credentials and memberships cascade, and so do the
+ * workspaces it leaves empty, with their notes.
+ */
 export async function deleteUser(email: string) {
-	await withDatabase((sql) => sql`delete from "user" where email = ${email}`);
+	await withDatabase(async (sql) => {
+		await sql`delete from "user" where email = ${email}`;
+		await sql`delete from organization where not exists (
+			select 1 from member where member.organization_id = organization.id
+		)`;
+	});
 }
 
 /** Gives an account the admin role, as `pnpm auth:make-admin` does. */

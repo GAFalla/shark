@@ -85,6 +85,9 @@ export default defineConfig({
 			// The language a visitor picked (a cookie), else their browser's, else English. URLs
 			// carry no language, because most pages are private and not indexed.
 			strategy: ['cookie', 'preferredLanguage', 'baseLocale'],
+			// Real files rather than Vite-only virtual modules, so code that imports messages also
+			// loads outside Vite: Better Auth's schema generator reads src/lib/server/auth.ts.
+			outputStructure: 'message-modules',
 			emitTsDeclarations: true
 		})
 	],

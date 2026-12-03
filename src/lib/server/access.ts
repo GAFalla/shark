@@ -5,6 +5,7 @@ import type { User } from '#lib/server/auth.ts';
 import { withHttpErrors } from '#lib/server/http.ts';
 import type { Actor, AdminActor } from '#lib/server/shared/actor.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
+import { workspaces } from '#lib/server/workspaces/index.ts';
 
 // Every export of a `*.remote.ts` file must wrap its handler in one of these three functions,
 // so each remote function states who may call it. `pnpm lint` enforces this (see
@@ -16,24 +17,41 @@ import type { UserId } from '#lib/server/shared/ids.ts';
 // Each wrapper also turns the domain errors a use case throws into HTTP errors (see
 // src/lib/server/http.ts), so remote functions do not handle them one by one.
 
-/** The actor for a signed-in user, as the use cases see them. */
-export function toActor(user: User): Actor {
+/**
+ * The actor for a signed-in user, as the use cases see them: who they are, and the workspace
+ * they are working in. A user who has no workspace yet is given their own first. Called once per
+ * request, in src/hooks.server.ts.
+ */
+export async function actorFor(user: User, activeWorkspaceId: string | null | undefined) {
+	// The session is the one source of user ids, so this is the one place one gets its brand.
+	const id = user.id as UserId;
+
+	let membership = await workspaces.currentMembership({ id }, { activeWorkspaceId });
+	if (!membership) {
+		await workspaces.addFirstWorkspace(
+			{ id },
+			{ name: m.workspace_personal_name({ name: user.name }) }
+		);
+		membership = await workspaces.currentMembership({ id }, { activeWorkspaceId });
+	}
+	if (!membership) throw new Error(`User ${id} has no workspace`);
+
 	return {
-		// The session is the one source of user ids, so this is the one place one gets its brand.
-		id: user.id as UserId,
+		id,
 		name: user.name,
 		email: user.email,
 		// Better Auth stores several roles as a comma-separated list.
-		roles: user.role?.split(',').map((role) => role.trim()) ?? []
-	};
+		siteRoles: user.role?.split(',').map((role) => role.trim()) ?? [],
+		workspace: { ...membership.workspace, role: membership.role }
+	} satisfies Actor;
 }
 
 /**
- * Returns the actor as an `AdminActor` if they have the admin role, otherwise `undefined`. The
+ * Returns the actor as an `AdminActor` if they are a site admin, otherwise `undefined`. The
  * only place an `AdminActor` is made.
  */
 export function asAdmin(actor: Actor | undefined): AdminActor | undefined {
-	return actor?.roles.includes('admin') ? (actor as AdminActor) : undefined;
+	return actor?.siteRoles.includes('admin') ? (actor as AdminActor) : undefined;
 }
 
 /** Marks a remote function as public on purpose: anyone can call it, signed in or not. */
@@ -54,9 +72,9 @@ export function authed<Args extends unknown[], Out>(
 	handler: (actor: Actor, ...args: Args) => Out
 ): (...args: Args) => Out {
 	return withHttpErrors((...args) => {
-		const { user } = getRequestEvent().locals;
-		if (!user) error(401, m.error_sign_in_to_continue());
-		return handler(toActor(user), ...args);
+		const { actor } = getRequestEvent().locals;
+		if (!actor) error(401, m.error_sign_in_to_continue());
+		return handler(actor, ...args);
 	});
 }
 
@@ -68,9 +86,9 @@ export function admin<Args extends unknown[], Out>(
 	handler: (admin: AdminActor, ...args: Args) => Out
 ): (...args: Args) => Out {
 	return withHttpErrors((...args) => {
-		const { user } = getRequestEvent().locals;
-		if (!user) error(401, m.error_sign_in_to_continue());
-		const adminActor = asAdmin(toActor(user));
+		const { actor } = getRequestEvent().locals;
+		if (!actor) error(401, m.error_sign_in_to_continue());
+		const adminActor = asAdmin(actor);
 		if (!adminActor) error(403, m.error_no_access());
 		return handler(adminActor, ...args);
 	});

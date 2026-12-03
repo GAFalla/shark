@@ -1,17 +1,21 @@
 import type { Actor } from '#lib/server/shared/actor.ts';
-import { NotFoundError } from '#lib/server/shared/errors.ts';
+import { ForbiddenError, NotFoundError } from '#lib/server/shared/errors.ts';
 import { noteId } from '../../domain/note.ts';
+import { canDeleteNote } from '../../domain/note-policy.ts';
 import type { NoteRepository } from '../ports/note-repository.ts';
 
-/** Deletes one of the actor's own notes. */
+/** Deletes a note in the actor's workspace, if the policy lets them. */
 export function makeDeleteNote({
 	noteRepository
 }: {
-	noteRepository: Pick<NoteRepository, 'deleteOwnedBy'>;
+	noteRepository: Pick<NoteRepository, 'getInWorkspace' | 'delete'>;
 }) {
 	return async (actor: Actor, input: { id: string }) => {
-		const deleted = await noteRepository.deleteOwnedBy(actor.id, noteId(input.id));
-		// Someone else's note and one that does not exist look the same.
-		if (!deleted) throw new NotFoundError('Note');
+		// A note in another workspace and one that does not exist look the same.
+		const note = await noteRepository.getInWorkspace(actor.workspace.id, noteId(input.id));
+		if (!note) throw new NotFoundError('Note');
+		// Everyone in the workspace can see the note, so saying no reveals nothing.
+		if (!canDeleteNote(actor, note)) throw new ForbiddenError('Not allowed to delete this note');
+		await noteRepository.delete(note.id);
 	};
 }
