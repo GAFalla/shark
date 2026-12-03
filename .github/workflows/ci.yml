@@ -16,7 +16,7 @@ permissions:
 # Actions are pinned to a commit, with the release it belongs to in a comment. Update both together.
 
 env:
-  # Throwaway values for these runs only. The database exists only inside the e2e job.
+  # Throwaway values for these runs only. The database exists only inside the db and e2e jobs.
   DATABASE_URL: postgres://root:mysecretpassword@localhost:5432/local
   ORIGIN: http://localhost:4173
   BETTER_AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
@@ -63,6 +63,39 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - run: pnpm test:unit --run
+
+  db:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      # Same image and credentials as compose.yaml.
+      db:
+        image: postgres:19
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: mysecretpassword
+          POSTGRES_DB: local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+
+      - run: pnpm db:migrate
+
+      # The store adapters (`*.db.spec.ts`), each test in a transaction that is rolled back.
+      - run: pnpm test:db
 
   e2e:
     name: End-to-end tests

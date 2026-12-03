@@ -61,21 +61,47 @@ Text goes through Paraglide (`messages/`). The app ships in English only; a proj
 4. **The language is the visitor's choice (a cookie), else their browser's, else English.** URLs carry no language. Format numbers and dates with `Intl` and `getLocale()` from `#lib/paraglide/runtime.js`.
 5. **To add a language**, add it to `locales` in `project.inlang/settings.json` and add `messages/<locale>.json` with every key in `en.json`; `src/messages.spec.ts` fails if any is missing. A language menu appears in the account menu once there are two.
 
+## Architecture
+
+Server code follows a layered (hexagonal) architecture: each feature is a folder in `src/lib/server/`, and dependencies point inward. `src/lib/server/notes/` is the worked example. `pnpm lint` enforces rules 1 to 4.
+
+```
+src/lib/server/<feature>/
+  domain/            what things are: types, invariants, policies. Imports nothing outside itself.
+  application/
+    ports.ts         what the use cases need from outside, as types (e.g. NoteStore)
+    commands/        one file per use case that changes something (add-note.ts)
+    queries/         one file per use case that reads (list-my-notes.ts)
+  infrastructure/    adapters that implement the ports (drizzle-note-store.ts)
+  index.ts           plugs the adapters into the use cases; the feature's only public face
+src/lib/server/shared/   the actor and the domain errors, used by every feature
+```
+
+1. **Dependencies point inward.** `domain/` and `shared/` import nothing from outside themselves. `application/` imports the domain and its own ports, never `infrastructure/`. Only adapters, entry points and `index.ts` import SvelteKit, Drizzle, Better Auth, the mailer or `#lib/paraglide`.
+2. **Everything outside a feature imports it through its `index.ts`**, never a file inside it. Inside a feature, use relative imports.
+3. **Entry points stay thin.** Remote functions, `+server.ts` endpoints and hooks check the input (the Valibot schema), check who is calling (the access wrapper), call one use case and refresh what changed. No rules and no queries.
+4. **One use case per file.** It exports one factory, `makeAddNote({ notes })`, which takes the ports it needs (`Pick<NoteStore, 'add'>`, only the methods it calls) and returns a function whose first argument is the actor. Use functions and plain objects; no classes except errors, and no dependency injection container.
+5. **Name store methods after what a use case needs**, such as `listOwnedBy(ownerId)` or `deleteOwnedBy(ownerId, id)`, not a generic `findAll` or `save`. Who may see which rows is decided inside the adapter's query, not by filtering afterwards.
+6. **Throw domain errors, not HTTP errors.** Use cases throw errors from `src/lib/server/shared/errors.ts`, such as `NotFoundError` for something missing or not the actor's. `src/lib/server/http.ts` turns them into HTTP errors in one place, and the access wrappers apply it to every remote function. A new kind of domain error gets its mapping there.
+7. **Test each layer where it can fail.** Use cases get `*.spec.ts` tests with a fake store: an object with just the methods they pick. Store adapters get `*.db.spec.ts` tests against Postgres (`pnpm test:db`), in transactions that are rolled back (`src/lib/server/db/testing.ts`), because their rules are SQL.
+8. **Generate the files**, do not write the structure by hand: `pnpm make:feature <feature> <Entity>`, `pnpm make:command <feature> <name>`, `pnpm make:query <feature> <name>`. A command or query is plugged into `index.ts` for you, and lint reports its TODOs until they are done.
+9. **Full domain modelling only where there are real rules.** Rich domain types with behaviour belong where there are invariants, such as "an invoice cannot change after it is sent". For plain records, `domain/` is just the types. A store adapter takes a `Database` (`#lib/server/db/index.ts`), which can be a transaction, so a use case that must write several things together can run them in one.
+
 ## Access rules
 
 The app is private by default. Two checks enforce this, and each covers what the other cannot. These are hard requirements, and `pnpm lint` and `pnpm check` enforce rules 1, 3, 4 and 5.
 
 1. **Every remote function states who may call it.** In a `*.remote.ts` file, every export has the form `export const name = query|form|command(…, wrapper(handler))`, with the wrapper imported from `#lib/server/access.ts`:
    - `authed` refuses callers without a session (401) and passes the signed-in user to the handler as its first argument.
-   - `admin` also refuses users who are not admins (403) and passes an `AdminUser`.
+   - `admin` also refuses users who are not admins (403) and passes an `AdminActor`.
    - `anonymous` marks a function as public on purpose.
 
    Never use an `eslint-disable` comment to skip this rule: `anonymous` is the escape hatch.
 
 2. **Every route is private unless it is in `src/routes/(public)/`, and routes in `src/routes/(admin)/` are for admins only.** The route guard in `src/hooks.server.ts` redirects signed-out visitors to `/sign-in`, sends signed-in visitors away from the public pages, and answers 403 to non-admins in the admin group. It covers pages, load functions and `+server.ts` endpoints. It does not cover remote functions, because a remote call reports its page in a header the client controls. Never prerender a private route: prerendered pages skip the guard.
 3. **Remote functions in `src/routes/(admin)/` may only use `admin`.** A function written for an admin page lives in that folder. An admin page may still call ordinary `authed` functions that live elsewhere.
-4. **Remote functions never query the database.** They call data functions in `src/lib/server/<area>.ts`, and importing the database or Drizzle in a `*.remote.ts` file is a lint error. `src/lib/server/notes.ts` is the worked example.
-5. **Data functions take the caller as their first argument and decide what that caller may touch.** A function over rows that belong to a user takes a `User` and filters by owner inside the query. A function for admins only takes an `AdminUser`, so a handler wrapped in `authed` cannot call it: it fails type-check. Only `asAdmin` in `#lib/server/access.ts` produces an `AdminUser`; never cast to it.
+4. **Remote functions never query the database.** They call use cases from `#lib/server/<feature>/index.ts` (see "Architecture"), and importing the database or Drizzle in a `*.remote.ts` file is a lint error.
+5. **Use cases take the caller as their first argument and decide what that caller may touch.** The caller is an `Actor` (`src/lib/server/shared/actor.ts`); the signed-in user passed by `authed` is one. A use case over rows that belong to a user passes the actor's id to a store method that filters by owner inside the query. A use case for admins only takes an `AdminActor`, so a handler wrapped in `authed` cannot call it: it fails type-check. Only `asAdmin` in `#lib/server/access.ts` produces an `AdminActor`; never cast to it.
 6. **Read the user from `event.locals.user`.** The session is looked up once per request in `src/hooks.server.ts`. Do not call `auth.api.getSession` anywhere else.
 7. **Anything a signed-out visitor can trigger goes through `callAuth`** in `src/lib/server/auth.ts`, not `auth.api.*`. Better Auth only rate-limits requests that pass through its handler. Its HTTP endpoints (`/api/auth/*`) are deliberately not mounted, and `callAuth` relies on that to trust the client address it sends. Ask before mounting them.
 8. **Better Auth's admin operations** (set a role, ban, impersonate and so on) are reachable only from server code that calls `auth.api.*` behind the `admin` wrapper. Ask before exposing impersonation.

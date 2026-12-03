@@ -99,6 +99,7 @@
 	"error_sign_in_to_continue": "Sign in to continue.",
 	"error_no_access": "You do not have access to this.",
 	"error_no_access_page": "You do not have access to this page.",
+	"error_not_found_item": "That does not exist, or you do not have access to it.",
 	"email_reset_subject": "Reset your password",
 	"email_reset_body": "Hello {name},\n\nSet a new password here:\n\n{url}\n\nThe link works for one hour. If you did not ask for this, you can ignore this email.",
 	"email_existing_account_subject": "You already have an account",

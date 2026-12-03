@@ -1,0 +1,22 @@
+// Errors the inner layers throw. They know nothing about HTTP: src/lib/server/http.ts turns them
+// into responses, and the access wrappers apply it to every remote function.
+//
+// Errors are the one place the inner layers use classes, because callers tell them apart with
+// `instanceof`. Their messages are for logs; what a visitor reads comes from messages/.
+
+/** The base of every error a use case throws on purpose. */
+export class DomainError extends Error {
+	override name = 'DomainError';
+}
+
+/**
+ * What was asked for does not exist, or this actor may not know that it does. The two look the
+ * same from outside, so nobody can find out about other people's records by guessing ids.
+ */
+export class NotFoundError extends DomainError {
+	override name = 'NotFoundError';
+
+	constructor(what: string) {
+		super(`${what} not found`);
+	}
+}

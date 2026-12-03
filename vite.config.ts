@@ -2,6 +2,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import { enhancedImages } from '@sveltejs/enhanced-img';
 import tailwindcss from '@tailwindcss/vite';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-node';
@@ -116,7 +117,19 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.db.spec.ts']
+				}
+			},
+			{
+				// Store adapters against a real Postgres, in transactions that are rolled back.
+				// Needs the database running and migrated: `pnpm test:db`.
+				extends: './vite.config.ts',
+				test: {
+					name: 'db',
+					environment: 'node',
+					include: ['src/**/*.db.spec.ts'],
+					// DATABASE_URL from .env. In CI it is set on the job instead.
+					env: loadEnv('test', process.cwd(), 'DATABASE_URL')
 				}
 			},
 			// Every story runs twice, once per theme, so the accessibility checks cover the contrast
