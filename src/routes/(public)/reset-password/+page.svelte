@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
 	import { resetPassword } from '#lib/auth.remote.ts';
 	import { resetPasswordSchema } from '#lib/auth.schema.ts';
@@ -20,15 +21,15 @@
 </script>
 
 <svelte:head>
-	<title>Set a new password · shark</title>
+	<title>{m.page_title({ page: m.reset_password_heading() })}</title>
 </svelte:head>
 
 <main class="flex min-h-dvh items-center justify-center p-gutter">
 	<Card.Root class="w-full max-w-sm">
 		<Card.Header>
-			<h1 class="text-heading">Set a new password</h1>
+			<h1 class="text-heading">{m.reset_password_heading()}</h1>
 			<Card.Description>
-				You will be signed out everywhere and can then sign in with it.
+				{m.reset_password_description()}
 			</Card.Description>
 		</Card.Header>
 		<form
@@ -42,7 +43,7 @@
 				{/each}
 				{#each token.issues() as issue (issue.message)}
 					<p class="text-body text-destructive" role="alert">
-						This link is not complete. Open it again from the email.
+						{m.reset_password_link_incomplete()}
 						<span class="sr-only">{issue.message}</span>
 					</p>
 				{/each}
@@ -50,9 +51,9 @@
 				<Input {...token.as('hidden', linkToken)} />
 
 				<div class="grid gap-field">
-					<Label for="{uid}-password">New password</Label>
+					<Label for="{uid}-password">{m.field_new_password()}</Label>
 					<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
-					<p class="text-caption text-muted-foreground">At least 8 characters.</p>
+					<p class="text-caption text-muted-foreground">{m.password_hint()}</p>
 					{#each _password.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>
 					{/each}
@@ -60,12 +61,12 @@
 			</Card.Content>
 			<Card.Footer class="grid gap-3">
 				<Button type="submit" disabled={!!resetPassword.pending}>
-					{resetPassword.pending ? 'Saving…' : 'Set password'}
+					{resetPassword.pending ? m.reset_password_pending() : m.reset_password_submit()}
 				</Button>
 				<p class="text-center text-body text-muted-foreground">
-					Link not working?
+					{m.reset_password_link_broken()}
 					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
-						Ask for a new one
+						{m.reset_password_ask_again()}
 					</Button>
 				</p>
 			</Card.Footer>

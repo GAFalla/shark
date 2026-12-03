@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import { signIn } from '#lib/auth.remote.ts';
 	import { signInSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -19,8 +20,8 @@
 
 <Card.Root class="w-full max-w-sm">
 	<Card.Header>
-		<Card.Title>Sign in</Card.Title>
-		<Card.Description>Enter your email and password to continue.</Card.Description>
+		<Card.Title>{m.sign_in_heading()}</Card.Title>
+		<Card.Description>{m.sign_in_description()}</Card.Description>
 	</Card.Header>
 	<form {...signIn.preflight(signInSchema)} novalidate class="flex flex-col gap-gutter">
 		<Card.Content class="grid gap-stack">
@@ -30,7 +31,7 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for="{uid}-email">Email</Label>
+				<Label for="{uid}-email">{m.field_email()}</Label>
 				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
@@ -39,9 +40,9 @@
 
 			<div class="grid gap-field">
 				<div class="flex items-center justify-between">
-					<Label for="{uid}-password">Password</Label>
+					<Label for="{uid}-password">{m.field_password()}</Label>
 					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
-						Forgot password?
+						{m.sign_in_forgot_password()}
 					</Button>
 				</div>
 				<Input id="{uid}-password" autocomplete="current-password" {..._password.as('password')} />
@@ -52,11 +53,13 @@
 		</Card.Content>
 		<Card.Footer class="grid gap-3">
 			<Button type="submit" disabled={!!signIn.pending}>
-				{signIn.pending ? 'Signing in…' : 'Sign in'}
+				{signIn.pending ? m.sign_in_pending() : m.sign_in_submit()}
 			</Button>
 			<p class="text-center text-body text-muted-foreground">
-				No account?
-				<Button variant="link" size="sm" href={resolve('/(public)/sign-up')}>Create one</Button>
+				{m.sign_in_no_account()}
+				<Button variant="link" size="sm" href={resolve('/(public)/sign-up')}>
+					{m.sign_in_create_account()}
+				</Button>
 			</p>
 		</Card.Footer>
 	</form>

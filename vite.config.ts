@@ -81,6 +81,9 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
+			// The language a visitor picked (a cookie), else their browser's, else English. URLs
+			// carry no language, because most pages are private and not indexed.
+			strategy: ['cookie', 'preferredLanguage', 'baseLocale'],
 			emitTsDeclarations: true
 		})
 	],

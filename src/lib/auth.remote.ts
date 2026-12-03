@@ -9,17 +9,14 @@ import {
 import { anonymous, asAdmin, authed } from '#lib/server/access.ts';
 import { auth, callAuth } from '#lib/server/auth.ts';
 import { safeReturnTo } from '#lib/server/return-to.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 type AuthResult = Awaited<ReturnType<typeof callAuth>>;
 
 /** Stops with a form-level message when Better Auth's rate limit refused the request. */
 function rejectIfRateLimited({ status, retryAfter }: AuthResult) {
 	if (status !== 429) return;
-	invalid(
-		retryAfter
-			? `Too many attempts. Try again in ${retryAfter} seconds.`
-			: 'Too many attempts. Try again later.'
-	);
+	invalid(retryAfter ? m.too_many_attempts_wait({ seconds: retryAfter }) : m.too_many_attempts());
 }
 
 /** The signed-in user. Set on every request in hooks.server.ts. */
@@ -34,13 +31,13 @@ export const signIn = form(
 
 		if (!result.ok) {
 			rejectIfRateLimited(result);
-			if (result.status >= 500) error(500, 'Could not sign in. Try again.');
+			if (result.status >= 500) error(500, m.sign_in_failed());
 			// Only reached with the right password, so this does not reveal anything to a stranger.
 			if (result.code === 'EMAIL_NOT_VERIFIED') {
-				invalid('Confirm your email address before signing in. We have sent you a new link.');
+				invalid(m.sign_in_email_not_verified());
 			}
 			// Better Auth rejects unknown emails and wrong passwords the same way, on purpose.
-			invalid('Email or password is incorrect.');
+			invalid(m.sign_in_incorrect());
 		}
 
 		redirect(303, safeReturnTo(redirectTo) ?? '/');
@@ -54,8 +51,9 @@ export const signUp = form(
 
 		if (!result.ok) {
 			rejectIfRateLimited(result);
-			if (result.status >= 500) error(500, 'Could not create the account. Try again.');
-			invalid(result.message ?? 'Could not create the account. Try again.');
+			if (result.status >= 500) error(500, m.sign_up_failed());
+			// Better Auth's own message, such as a password that is too long, is in English.
+			invalid(result.message ?? m.sign_up_failed());
 		}
 
 		// The same page whether the address was new or already had an account: either way an
@@ -71,7 +69,7 @@ export const requestPasswordReset = form(
 
 		if (!result.ok) {
 			rejectIfRateLimited(result);
-			error(500, 'Could not send the email. Try again.');
+			error(500, m.forgot_password_failed());
 		}
 
 		// The same answer whether or not the address has an account.
@@ -86,8 +84,8 @@ export const resetPassword = form(
 
 		if (!result.ok) {
 			rejectIfRateLimited(result);
-			if (result.status >= 500) error(500, 'Could not change the password. Try again.');
-			invalid('This link has expired or has already been used. Ask for a new one.');
+			if (result.status >= 500) error(500, m.reset_password_failed());
+			invalid(m.reset_password_link_expired());
 		}
 
 		redirect(303, '/sign-in?notice=password-changed');

@@ -1,8 +1,4 @@
 <script lang="ts">
-	import type { Path } from '$app/types';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 	import './layout.css';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import favicon from '#lib/assets/favicon.svg';
@@ -21,9 +17,3 @@
 {@render children()}
 
 <Toaster {theme} />
-
-<div class="hidden">
-	{#each locales as locale (locale)}
-		<a href={resolve(localizeHref(page.url.pathname, { locale }) as Path)}>{locale}</a>
-	{/each}
-</div>
