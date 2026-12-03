@@ -30,8 +30,8 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for={`${uid}-email`}>Email</Label>
-				<Input id={`${uid}-email`} autocomplete="email" {...email.as('email')} />
+				<Label for="{uid}-email">Email</Label>
+				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
@@ -39,16 +39,12 @@
 
 			<div class="grid gap-field">
 				<div class="flex items-center justify-between">
-					<Label for={`${uid}-password`}>Password</Label>
+					<Label for="{uid}-password">Password</Label>
 					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
 						Forgot password?
 					</Button>
 				</div>
-				<Input
-					id={`${uid}-password`}
-					autocomplete="current-password"
-					{..._password.as('password')}
-				/>
+				<Input id="{uid}-password" autocomplete="current-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}

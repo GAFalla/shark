@@ -34,7 +34,7 @@ After completing the code, ask the user if they want a playground link. Only cal
 
 ## Svelte rules
 
-The project runs Svelte 5 with `experimental.async` and SvelteKit with remote functions. Write the current form of each feature, not the form older code or older training data uses. `pnpm lint` enforces rule 1.
+The project runs Svelte 5 with `experimental.async` and SvelteKit with remote functions. Write the current form of each feature, not the form older code or older training data uses. `pnpm lint` enforces rules 1 and 5, and `pnpm check` fails on any compiler warning.
 
 1. **Where Svelte has replaced a feature, use the replacement.**
    - `{const x = …}`, not `{@const x = …}`
@@ -46,9 +46,10 @@ The project runs Svelte 5 with `experimental.async` and SvelteKit with remote fu
 2. **Read data with a remote `query` awaited in the component**: `const notes = $derived(await getNotes())`. Do not add `load` functions for new pages.
 3. **Change data with a remote `form`**, or with a `command` when there is no form. In the handler, refresh the queries the change affects (`void getNotes().refresh()`), so the new data comes back in the same response.
 4. **When the result of a change is predictable, show it at once** with `withOverride`. `src/routes/(app)/notes/+page.svelte` adds and deletes notes this way.
-5. **Give elements ids from `$props.id()`**, never fixed strings, so a component can appear twice on a page.
+5. **Give elements ids from `$props.id()`**, never fixed strings, so a component can appear twice on a page: `const uid = $props.id()`, then `id="{uid}-email"` and `for="{uid}-email"`. Stories are exempt.
 6. **Compute values with `$derived`.** Use `$effect` only to sync with something outside Svelte, and never to set state.
 7. **Before using a feature for the first time, read its page** with the Svelte MCP tools above. The autofixer does not know every replacement: it did not flag `{@const}`.
+8. **Every rule `eslint-plugin-svelte` offers is switched on or off in `eslint.config.js`.** When an update brings a new rule, `src/lint-rules.spec.ts` fails and names it. Read the rule's docs, then add it to the Svelte rule blocks: on, or off with a comment saying why. Do not turn a rule off just to make the test pass.
 
 ## Access rules
 

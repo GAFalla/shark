@@ -50,8 +50,8 @@
 				<Input {...token.as('hidden', linkToken)} />
 
 				<div class="grid gap-field">
-					<Label for={`${uid}-password`}>New password</Label>
-					<Input id={`${uid}-password`} autocomplete="new-password" {..._password.as('password')} />
+					<Label for="{uid}-password">New password</Label>
+					<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
 					<p class="text-caption text-muted-foreground">At least 8 characters.</p>
 					{#each _password.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>
