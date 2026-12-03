@@ -32,6 +32,24 @@ After completing the code, ask the user if they want a playground link. Only cal
 
 ---
 
+## Svelte rules
+
+The project runs Svelte 5 with `experimental.async` and SvelteKit with remote functions. Write the current form of each feature, not the form older code or older training data uses. `pnpm lint` enforces rule 1.
+
+1. **Where Svelte has replaced a feature, use the replacement.**
+   - `{const x = …}`, not `{@const x = …}`
+   - `class={['base', { active }]}`, not `class:active`
+   - `{@attach …}`, not `use:`
+   - a class with `$state` fields in a `.svelte.ts` file, or `createContext`, not `svelte/store`, `setContext` or `getContext`
+   - `$app/state`, not `$app/stores`
+   - `<svelte:window>` or `on` from `svelte/events`, not `addEventListener`
+2. **Read data with a remote `query` awaited in the component**: `const notes = $derived(await getNotes())`. Do not add `load` functions for new pages.
+3. **Change data with a remote `form`**, or with a `command` when there is no form. In the handler, refresh the queries the change affects (`void getNotes().refresh()`), so the new data comes back in the same response.
+4. **When the result of a change is predictable, show it at once** with `withOverride`. `src/routes/(app)/notes/+page.svelte` adds and deletes notes this way.
+5. **Give elements ids from `$props.id()`**, never fixed strings, so a component can appear twice on a page.
+6. **Compute values with `$derived`.** Use `$effect` only to sync with something outside Svelte, and never to set state.
+7. **Before using a feature for the first time, read its page** with the Svelte MCP tools above. The autofixer does not know every replacement: it did not flag `{@const}`.
+
 ## Access rules
 
 The app is private by default. Two checks enforce this, and each covers what the other cannot. These are hard requirements, and `pnpm lint` and `pnpm check` enforce rules 1, 3, 4 and 5.

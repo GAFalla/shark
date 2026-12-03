@@ -8,6 +8,8 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 
+	// Unique on the page and the same on server and client, for linking labels to fields.
+	const uid = $props.id();
 	const { token, _password } = resetPassword.fields;
 	// The token arrives in the link from the email.
 	const linkToken = $derived(page.url.searchParams.get('token') ?? '');
@@ -48,12 +50,8 @@
 				<Input {...token.as('hidden', linkToken)} />
 
 				<div class="grid gap-field">
-					<Label for="reset-password-password">New password</Label>
-					<Input
-						id="reset-password-password"
-						autocomplete="new-password"
-						{..._password.as('password')}
-					/>
+					<Label for={`${uid}-password`}>New password</Label>
+					<Input id={`${uid}-password`} autocomplete="new-password" {..._password.as('password')} />
 					<p class="text-caption text-muted-foreground">At least 8 characters.</p>
 					{#each _password.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>

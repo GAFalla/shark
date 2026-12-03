@@ -26,7 +26,10 @@ export default defineConfig({
 			},
 			adapter: adapter(),
 			experimental: {
-				remoteFunctions: true
+				remoteFunctions: true,
+				// Preloading a page on hover also renders it ahead, so the data its components
+				// await is fetched too. Without this, only `load` functions are preloaded.
+				forkPreloads: true
 			}
 		}),
 		paraglideVitePlugin({

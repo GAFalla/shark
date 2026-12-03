@@ -75,6 +75,37 @@ export default defineConfig(
 		}
 	},
 	{
+		// Svelte rules: where Svelte has replaced a feature, use the current form. Most of these are
+		// not in the plugin's recommended set. See "Svelte rules" in AGENTS.md. The generated
+		// components in ui/ are left as the shadcn-svelte CLI writes them.
+		files: ['src/**/*.svelte', 'src/**/*.svelte.ts'],
+		ignores: ['src/lib/components/ui/**'],
+		rules: {
+			'svelte/no-at-const-tags': 'error',
+			'svelte/prefer-derived-over-derived-by': 'error',
+			'svelte/no-add-event-listener': 'error',
+			'svelte/no-top-level-browser-globals': 'error',
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'svelte/store',
+							message:
+								'Share state with a class that has $state fields, in a .svelte.ts file, or with createContext.'
+						},
+						{
+							name: 'svelte',
+							importNames: ['setContext', 'getContext', 'hasContext'],
+							message: 'Use createContext from svelte, which is type-safe.'
+						},
+						{ name: '$app/stores', message: 'Use $app/state.' }
+					]
+				}
+			]
+		}
+	},
+	{
 		// Design rules, part 1: Tailwind classes must exist in the theme (src/routes/layout.css).
 		// The default colour palette is removed there, so `bg-blue-600` is an unknown class.
 		files: ['src/**/*.svelte', 'src/**/*.ts'],
@@ -161,6 +192,16 @@ export default defineConfig(
 					selector: 'SvelteStyleElement',
 					message:
 						'Do not write <style> blocks outside src/lib/components/ui. Style with theme classes instead.'
+				},
+				// Svelte rules that share this rule's option list, so they live here.
+				{
+					selector: 'SvelteDirective[kind="Class"]',
+					message:
+						'Use an object or array in the class attribute, e.g. class={["base", { active }]}, instead of class:.'
+				},
+				{
+					selector: 'SvelteDirective[kind="Action"]',
+					message: 'Write an attachment ({@attach …}) instead of an action (use:).'
 				}
 			]
 		}

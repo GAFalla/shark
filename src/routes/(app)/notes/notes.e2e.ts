@@ -26,6 +26,36 @@ test('a user adds and deletes their own note', async ({ page }) => {
 	await expect(page.getByText('Note deleted')).toBeVisible();
 });
 
+test('a note shows before the server answers, and goes back if the server fails', async ({
+	page
+}) => {
+	const text = uniqueText('Optimistic note');
+	await page.goto('/notes');
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+
+	// Hold the submission until the note is already on screen, then make it fail.
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.pathname.startsWith('/_app/remote/'),
+		async (route) => {
+			if (route.request().method() !== 'POST') return route.continue();
+			await held;
+			await route.fulfill({ status: 500, body: 'Server down' });
+		}
+	);
+
+	await page.getByLabel('New note').fill(text);
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await expect(page.getByText(text)).toBeVisible();
+
+	release();
+	await expect(page.getByText('Could not add the note. Try again.')).toBeVisible();
+	await expect(page.getByText(text)).toBeHidden();
+	// What was typed is still there to try again.
+	await expect(page.getByLabel('New note')).toHaveValue(text);
+});
+
 test('shows an error for an empty note without calling the server', async ({ page }) => {
 	await page.goto('/notes');
 	await page.getByRole('button', { name: 'Add note' }).click();
