@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -12,12 +13,12 @@
 </script>
 
 <svelte:head>
-	<title>Notes · shark</title>
+	<title>{m.page_title({ page: m.notes_heading() })}</title>
 </svelte:head>
 
 <header class="grid gap-1">
-	<h1 class="text-heading">Notes</h1>
-	<p class="text-body text-muted-foreground">Only you can see these.</p>
+	<h1 class="text-heading">{m.notes_heading()}</h1>
+	<p class="text-body text-muted-foreground">{m.notes_description()}</p>
 </header>
 
 <form
@@ -35,21 +36,23 @@
 				);
 			if (added) {
 				form.element.reset();
-				toast.success('Note added');
+				toast.success(m.notes_added());
 			}
 		} catch {
-			toast.error('Could not add the note. Try again.');
+			toast.error(m.notes_add_failed());
 		}
 	})}
 	novalidate
 	class="grid gap-field"
 >
-	<Label for="{uid}-text">New note</Label>
+	<Label for="{uid}-text">{m.notes_new_label()}</Label>
 	<Input id="{uid}-text" autocomplete="off" {...text.as('text')} />
 	{#each text.issues() as issue (issue.message)}
 		<p class="text-body text-destructive">{issue.message}</p>
 	{/each}
-	<Button type="submit" class="justify-self-start" disabled={!!addNote.pending}>Add note</Button>
+	<Button type="submit" class="justify-self-start" disabled={!!addNote.pending}>
+		{m.notes_add()}
+	</Button>
 </form>
 
 {#if notes.length}
@@ -67,9 +70,9 @@
 								.updates(
 									getNotes().withOverride((current) => current.filter(({ id }) => id !== note.id))
 								);
-							toast.success('Note deleted');
+							toast.success(m.notes_deleted());
 						} catch {
-							toast.error('Could not delete the note. Try again.');
+							toast.error(m.notes_delete_failed());
 						}
 					})}
 				>
@@ -79,14 +82,14 @@
 						variant="outline"
 						size="sm"
 						disabled={!!remove.pending}
-						aria-label="Delete note: {note.text}"
+						aria-label={m.notes_delete_label({ text: note.text })}
 					>
-						Delete
+						{m.notes_delete()}
 					</Button>
 				</form>
 			</li>
 		{/each}
 	</ul>
 {:else}
-	<p class="text-body text-muted-foreground">No notes yet.</p>
+	<p class="text-body text-muted-foreground">{m.notes_empty()}</p>
 {/if}

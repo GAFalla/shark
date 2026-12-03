@@ -8,6 +8,7 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { sendEmail } from '#lib/server/email.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 /** Header that carries the client address on the internal requests made by `callAuth`. */
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
@@ -35,8 +36,8 @@ export const auth = betterAuth({
 			Promise.resolve(
 				sendEmail({
 					to: user.email,
-					subject: 'Reset your password',
-					text: `Hello ${user.name},\n\nSet a new password here:\n\n${appUrl('/reset-password', token)}\n\nThe link works for one hour. If you did not ask for this, you can ignore this email.`
+					subject: m.email_reset_subject(),
+					text: m.email_reset_body({ name: user.name, url: appUrl('/reset-password', token) })
 				})
 			),
 		// Signing up with an address that already has an account looks the same as a new sign-up,
@@ -45,8 +46,8 @@ export const auth = betterAuth({
 			Promise.resolve(
 				sendEmail({
 					to: user.email,
-					subject: 'You already have an account',
-					text: `Hello ${user.name},\n\nSomeone tried to create an account with this email address, but you already have one. Sign in here:\n\n${appUrl('/sign-in')}\n\nIf you have forgotten your password, you can reset it from that page. If this was not you, you can ignore this email.`
+					subject: m.email_existing_account_subject(),
+					text: m.email_existing_account_body({ name: user.name, url: appUrl('/sign-in') })
 				})
 			)
 	},
@@ -55,8 +56,8 @@ export const auth = betterAuth({
 			Promise.resolve(
 				sendEmail({
 					to: user.email,
-					subject: 'Confirm your email address',
-					text: `Hello ${user.name},\n\nConfirm your email address to finish creating your account:\n\n${appUrl('/verify-email', token)}\n\nIf you did not create an account, you can ignore this email.`
+					subject: m.email_verify_subject(),
+					text: m.email_verify_body({ name: user.name, url: appUrl('/verify-email', token) })
 				})
 			),
 		// Someone who tries to sign in before confirming is sent a fresh link.

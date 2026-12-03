@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import { requestPasswordReset } from '#lib/auth.remote.ts';
 	import { forgotPasswordSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -17,15 +18,15 @@
 </script>
 
 <svelte:head>
-	<title>Forgot password · shark</title>
+	<title>{m.page_title({ page: m.forgot_password_title() })}</title>
 </svelte:head>
 
 <main class="flex min-h-dvh items-center justify-center p-gutter">
 	<Card.Root class="w-full max-w-sm">
 		<Card.Header>
-			<h1 class="text-heading">Forgot your password?</h1>
+			<h1 class="text-heading">{m.forgot_password_heading()}</h1>
 			<Card.Description>
-				Enter your email and we will send you a link to set a new one.
+				{m.forgot_password_description()}
 			</Card.Description>
 		</Card.Header>
 		<form
@@ -39,12 +40,12 @@
 				{/each}
 				{#if requestPasswordReset.result?.sent}
 					<p class="text-body" role="status">
-						If that address has an account, a link is on its way. It works for one hour.
+						{m.forgot_password_sent()}
 					</p>
 				{/if}
 
 				<div class="grid gap-field">
-					<Label for="{uid}-email">Email</Label>
+					<Label for="{uid}-email">{m.field_email()}</Label>
 					<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
 					{#each email.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>
@@ -53,11 +54,13 @@
 			</Card.Content>
 			<Card.Footer class="grid gap-3">
 				<Button type="submit" disabled={!!requestPasswordReset.pending}>
-					{requestPasswordReset.pending ? 'Sending…' : 'Send the link'}
+					{requestPasswordReset.pending ? m.forgot_password_pending() : m.forgot_password_submit()}
 				</Button>
 				<p class="text-center text-body text-muted-foreground">
-					Remembered it?
-					<Button variant="link" size="sm" href={resolve('/(public)/sign-in')}>Sign in</Button>
+					{m.forgot_password_remembered()}
+					<Button variant="link" size="sm" href={resolve('/(public)/sign-in')}>
+						{m.forgot_password_sign_in()}
+					</Button>
 				</p>
 			</Card.Footer>
 		</form>

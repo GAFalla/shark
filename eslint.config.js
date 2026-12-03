@@ -73,6 +73,31 @@ const fixedIdRule = {
 		'Build ids from $props.id(), e.g. `const uid = $props.id()` and id="{uid}-email", instead of a fixed string.'
 };
 
+/**
+ * Text a visitor reads, written into the code instead of messages/en.json. See "Text and
+ * languages" in AGENTS.md.
+ */
+const untranslatedText =
+	'Put text a visitor reads in messages/en.json and use m.key() from #lib/paraglide/messages.js.';
+const untranslatedTextRules = [
+	{ selector: 'SvelteText[value=/[A-Za-z]/]', message: untranslatedText },
+	{
+		selector:
+			'SvelteAttribute[key.name=/^(aria-label|alt|placeholder|title)$/] > SvelteLiteral[value=/[A-Za-z]/]',
+		message: untranslatedText
+	},
+	{
+		selector:
+			'CallExpression[callee.object.name="toast"] > :matches(Literal[value=/[A-Za-z]/], TemplateLiteral)',
+		message: untranslatedText
+	},
+	{
+		selector:
+			'CallExpression[callee.name=/^(error|invalid)$/] > :matches(Literal[value=/[A-Za-z]/], TemplateLiteral)',
+		message: untranslatedText
+	}
+];
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
@@ -268,7 +293,7 @@ export default defineConfig(
 					message: 'Use Dialog from #lib/components/ui/dialog instead of a raw <dialog>.'
 				}
 			],
-			'no-restricted-syntax': ['error', ...appSyntaxRules, fixedIdRule]
+			'no-restricted-syntax': ['error', ...appSyntaxRules, fixedIdRule, ...untranslatedTextRules]
 		}
 	},
 	{
@@ -280,12 +305,25 @@ export default defineConfig(
 		}
 	},
 	{
+		// Text and languages: server code that answers a visitor uses messages too. The remote
+		// function blocks below repeat these rules, because a later block replaces this one's list.
+		files: ['src/**/*.ts'],
+		ignores: ['src/**/*.{spec,test,e2e}.ts', 'src/lib/paraglide/**'],
+		rules: {
+			'no-restricted-syntax': ['error', ...untranslatedTextRules]
+		}
+	},
+	{
 		// Access rules: every remote function states who may call it.
 		// Each export must be `export const name = query|form|command(…, wrapper(handler))`, with a
 		// wrapper from src/lib/server/access.ts. See "Access rules" in AGENTS.md.
 		files: ['src/**/*.remote.ts'],
 		rules: {
-			'no-restricted-syntax': ['error', ...remoteFunctionRules('authed|anonymous|admin')],
+			'no-restricted-syntax': [
+				'error',
+				...remoteFunctionRules('authed|anonymous|admin'),
+				...untranslatedTextRules
+			],
 			// Queries belong in the data layer (src/lib/server/<area>.ts), where the functions take
 			// the caller as an argument and decide what that caller may touch.
 			'no-restricted-imports': [
@@ -312,7 +350,7 @@ export default defineConfig(
 		// Remote functions that live in the (admin) route group are for admins only.
 		files: ['src/routes/\\(admin\\)/**/*.remote.ts'],
 		rules: {
-			'no-restricted-syntax': ['error', ...remoteFunctionRules('admin')]
+			'no-restricted-syntax': ['error', ...remoteFunctionRules('admin'), ...untranslatedTextRules]
 		}
 	},
 	{

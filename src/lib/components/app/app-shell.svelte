@@ -16,6 +16,8 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
 
@@ -32,9 +34,11 @@
 
 	// The pages in the sidebar. Add a page here when it should be reachable from everywhere.
 	const links = $derived([
-		{ href: resolve('/(app)'), label: 'Home', icon: HouseIcon },
-		{ href: resolve('/(app)/notes'), label: 'Notes', icon: StickyNoteIcon },
-		...(user.isAdmin ? [{ href: resolve('/(admin)/admin'), label: 'Admin', icon: ShieldIcon }] : [])
+		{ href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
+		{ href: resolve('/(app)/notes'), label: m.nav_notes(), icon: StickyNoteIcon },
+		...(user.isAdmin
+			? [{ href: resolve('/(admin)/admin'), label: m.nav_admin(), icon: ShieldIcon }]
+			: [])
 	]);
 
 	const initials = $derived(
@@ -49,10 +53,14 @@
 	let signOutForm = $state<HTMLFormElement>();
 
 	const themeOptions = [
-		{ value: 'light', label: 'Light', icon: SunIcon },
-		{ value: 'dark', label: 'Dark', icon: MoonIcon },
-		{ value: 'system', label: 'System', icon: MonitorIcon }
+		{ value: 'light', label: m.theme_light(), icon: SunIcon },
+		{ value: 'dark', label: m.theme_dark(), icon: MoonIcon },
+		{ value: 'system', label: m.theme_system(), icon: MonitorIcon }
 	] as const;
+
+	/** A language's name in that language, such as "Deutsch", so anyone can find their own. */
+	const languageName = (locale: Locale) =>
+		new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
 
 	async function chooseTheme(next: Theme) {
 		const previous = theme;
@@ -62,7 +70,7 @@
 			await setTheme(next).updates(getTheme().withOverride(() => next));
 		} catch {
 			showTheme(previous);
-			toast.error('Could not change the theme. Try again.');
+			toast.error(m.theme_change_failed());
 		}
 	}
 </script>
@@ -70,13 +78,13 @@
 <Sidebar.Provider>
 	<Sidebar.Root>
 		<Sidebar.Header>
-			<span class="px-2 text-subheading">shark</span>
+			<span class="px-2 text-subheading">{m.app_name()}</span>
 		</Sidebar.Header>
 
 		<Sidebar.Content>
 			<Sidebar.Group>
 				<Sidebar.GroupContent>
-					<nav aria-label="Main">
+					<nav aria-label={m.nav_main()}>
 						<Sidebar.Menu>
 							{#each links as link (link.href)}
 								<Sidebar.MenuItem>
@@ -108,7 +116,7 @@
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
 								<Sidebar.MenuButton size="lg" {...props}>
-									<span class="sr-only">Account</span>
+									<span class="sr-only">{m.account_menu()}</span>
 									<Avatar.Root class="size-8" aria-hidden="true">
 										<Avatar.Fallback>{initials}</Avatar.Fallback>
 									</Avatar.Root>
@@ -122,7 +130,7 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content side="top" align="start">
 							<DropdownMenu.Group>
-								<DropdownMenu.GroupHeading>Theme</DropdownMenu.GroupHeading>
+								<DropdownMenu.GroupHeading>{m.theme_heading()}</DropdownMenu.GroupHeading>
 								<DropdownMenu.RadioGroup
 									value={theme}
 									onValueChange={(value: string) => chooseTheme(parseTheme(value))}
@@ -136,9 +144,27 @@
 								</DropdownMenu.RadioGroup>
 							</DropdownMenu.Group>
 							<DropdownMenu.Separator />
+							<!-- Shown once messages/ has a second language. Choosing one saves it in a cookie and
+								reloads the page in that language. -->
+							{#if locales.length > 1}
+								<DropdownMenu.Group>
+									<DropdownMenu.GroupHeading>{m.language_heading()}</DropdownMenu.GroupHeading>
+									<DropdownMenu.RadioGroup
+										value={getLocale()}
+										onValueChange={(value: string) => setLocale(value as Locale)}
+									>
+										{#each locales as locale (locale)}
+											<DropdownMenu.RadioItem value={locale} lang={locale}>
+												{languageName(locale)}
+											</DropdownMenu.RadioItem>
+										{/each}
+									</DropdownMenu.RadioGroup>
+								</DropdownMenu.Group>
+								<DropdownMenu.Separator />
+							{/if}
 							<DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>
 								<LogOutIcon />
-								Sign out
+								{m.sign_out()}
 							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
@@ -160,7 +186,7 @@
 				<!-- The current page stays on screen until the next one has loaded its data. -->
 				<span role="status" class="flex items-center gap-2">
 					<Skeleton class="h-2 w-16" />
-					<span class="sr-only">Loading</span>
+					<span class="sr-only">{m.loading()}</span>
 				</span>
 			{/if}
 		</header>

@@ -51,6 +51,16 @@ The project runs Svelte 5 with `experimental.async` and SvelteKit with remote fu
 7. **Before using a feature for the first time, read its page** with the Svelte MCP tools above. The autofixer does not know every replacement: it did not flag `{@const}`.
 8. **Every rule `eslint-plugin-svelte` offers is switched on or off in `eslint.config.js`.** When an update brings a new rule, `src/lint-rules.spec.ts` fails and names it. Read the rule's docs, then add it to the Svelte rule blocks: on, or off with a comment saying why. Do not turn a rule off just to make the test pass.
 
+## Text and languages
+
+Text goes through Paraglide (`messages/`). The app ships in English only; a project adds languages. `pnpm lint` enforces rule 1 where it can see the text.
+
+1. **Every piece of text a visitor reads comes from `messages/en.json`.** Import `m` from `#lib/paraglide/messages.js` and write `{m.notes_heading()}`. That covers page titles (`m.page_title({ page: m.notes_heading() })`), `aria-label`s, toasts, validation messages, errors raised in server code and emails. Lint rejects text written into markup, label attributes, toasts and `error()` or `invalid()` calls. It cannot see text in other places, such as a label in a list of options, so check those yourself. Log messages stay in English.
+2. **Name a key by its area, then its purpose**: `notes_add_failed`, `sign_in_heading`. Put changing parts in as placeholders (`"Signed in as {name}."`), and never build a sentence by joining messages, because word order differs between languages.
+3. **Validation messages are functions**: `v.nonEmpty(() => m.name_required())`. A plain `m.name_required()` would be read once, in whatever language the module happened to load in.
+4. **The language is the visitor's choice (a cookie), else their browser's, else English.** URLs carry no language. Format numbers and dates with `Intl` and `getLocale()` from `#lib/paraglide/runtime.js`.
+5. **To add a language**, add it to `locales` in `project.inlang/settings.json` and add `messages/<locale>.json` with every key in `en.json`; `src/messages.spec.ts` fails if any is missing. A language menu appears in the account menu once there are two.
+
 ## Access rules
 
 The app is private by default. Two checks enforce this, and each covers what the other cannot. These are hard requirements, and `pnpm lint` and `pnpm check` enforce rules 1, 3, 4 and 5.

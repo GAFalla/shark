@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { m } from '#lib/paraglide/messages.js';
 	import { signUp } from '#lib/auth.remote.ts';
 	import { signUpSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,8 +17,8 @@
 
 <Card.Root class="w-full max-w-sm">
 	<Card.Header>
-		<Card.Title>Create an account</Card.Title>
-		<Card.Description>Enter your details to get started.</Card.Description>
+		<Card.Title>{m.sign_up_heading()}</Card.Title>
+		<Card.Description>{m.sign_up_description()}</Card.Description>
 	</Card.Header>
 	<form {...signUp.preflight(signUpSchema)} novalidate class="flex flex-col gap-gutter">
 		<Card.Content class="grid gap-stack">
@@ -26,7 +27,7 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for="{uid}-name">Name</Label>
+				<Label for="{uid}-name">{m.field_name()}</Label>
 				<Input id="{uid}-name" autocomplete="name" {...name.as('text')} />
 				{#each name.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
@@ -34,7 +35,7 @@
 			</div>
 
 			<div class="grid gap-field">
-				<Label for="{uid}-email">Email</Label>
+				<Label for="{uid}-email">{m.field_email()}</Label>
 				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
@@ -42,22 +43,24 @@
 			</div>
 
 			<div class="grid gap-field">
-				<Label for="{uid}-password">Password</Label>
+				<Label for="{uid}-password">{m.field_password()}</Label>
 				<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{:else}
-					<p class="text-body text-muted-foreground">At least 8 characters.</p>
+					<p class="text-body text-muted-foreground">{m.password_hint()}</p>
 				{/each}
 			</div>
 		</Card.Content>
 		<Card.Footer class="grid gap-3">
 			<Button type="submit" disabled={!!signUp.pending}>
-				{signUp.pending ? 'Creating account…' : 'Create account'}
+				{signUp.pending ? m.sign_up_pending() : m.sign_up_submit()}
 			</Button>
 			<p class="text-center text-body text-muted-foreground">
-				Already have an account?
-				<Button variant="link" size="sm" href={resolve('/(public)/sign-in')}>Sign in</Button>
+				{m.sign_up_have_account()}
+				<Button variant="link" size="sm" href={resolve('/(public)/sign-in')}>
+					{m.sign_up_sign_in()}
+				</Button>
 			</p>
 		</Card.Footer>
 	</form>

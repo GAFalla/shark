@@ -6,6 +6,7 @@ import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
 import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -87,7 +88,7 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	}
 
 	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.user)) {
-		error(403, 'You do not have access to this page.');
+		error(403, m.error_no_access_page());
 	}
 
 	return resolve(event);

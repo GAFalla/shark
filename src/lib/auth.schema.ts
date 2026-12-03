@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { m } from '#lib/paraglide/messages.js';
 
 // Shared by the server handlers in auth.remote.ts and the forms' client-side checks.
 // Password fields start with an underscore so SvelteKit never sends them back to the browser.
@@ -6,21 +7,31 @@ import * as v from 'valibot';
 const email = v.pipe(
 	v.string(),
 	v.trim(),
-	v.nonEmpty('Enter your email address.'),
-	v.email('Enter a valid email address.')
+	v.nonEmpty(() => m.email_required()),
+	v.email(() => m.email_invalid())
 );
 
-const newPassword = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'));
+const newPassword = v.pipe(
+	v.string(),
+	v.minLength(8, () => m.password_too_short())
+);
 
 export const signInSchema = v.object({
 	email,
 	// The page to go back to afterwards, from the sign-in address. Checked on the server.
 	redirectTo: v.optional(v.string()),
-	_password: v.pipe(v.string(), v.nonEmpty('Enter your password.'))
+	_password: v.pipe(
+		v.string(),
+		v.nonEmpty(() => m.password_required())
+	)
 });
 
 export const signUpSchema = v.object({
-	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter your name.')),
+	name: v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty(() => m.name_required())
+	),
 	email,
 	_password: newPassword
 });

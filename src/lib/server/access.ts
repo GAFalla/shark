@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import type { User } from '#lib/server/auth.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 // Every export of a `*.remote.ts` file must wrap its handler in one of these three functions,
 // so each remote function states who may call it. `pnpm lint` enforces this (see
@@ -46,7 +47,7 @@ export function authed<Args extends unknown[], Out>(
 ): (...args: Args) => Out {
 	return (...args) => {
 		const { user } = getRequestEvent().locals;
-		if (!user) error(401, 'Sign in to continue.');
+		if (!user) error(401, m.error_sign_in_to_continue());
 		return handler(user, ...args);
 	};
 }
@@ -60,9 +61,9 @@ export function admin<Args extends unknown[], Out>(
 ): (...args: Args) => Out {
 	return (...args) => {
 		const { user } = getRequestEvent().locals;
-		if (!user) error(401, 'Sign in to continue.');
+		if (!user) error(401, m.error_sign_in_to_continue());
 		const adminUser = asAdmin(user);
-		if (!adminUser) error(403, 'You do not have access to this.');
+		if (!adminUser) error(403, m.error_no_access());
 		return handler(adminUser, ...args);
 	};
 }

@@ -1,16 +1,17 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { getAllNotes } from './admin.remote.ts';
 
 	const notes = $derived(await getAllNotes());
 </script>
 
 <svelte:head>
-	<title>Admin · shark</title>
+	<title>{m.page_title({ page: m.admin_heading() })}</title>
 </svelte:head>
 
 <header class="grid gap-1">
-	<h1 class="text-heading">Admin</h1>
-	<p class="text-body text-muted-foreground">Every user's notes. Only admins can open this page.</p>
+	<h1 class="text-heading">{m.admin_heading()}</h1>
+	<p class="text-body text-muted-foreground">{m.admin_description()}</p>
 </header>
 
 {#if notes.length}
@@ -23,5 +24,5 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="text-body text-muted-foreground">Nobody has written a note yet.</p>
+	<p class="text-body text-muted-foreground">{m.admin_empty()}</p>
 {/if}
