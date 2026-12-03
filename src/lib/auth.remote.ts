@@ -6,7 +6,7 @@ import {
 	signInSchema,
 	signUpSchema
 } from '#lib/auth.schema.ts';
-import { anonymous, asAdmin, authed } from '#lib/server/access.ts';
+import { anonymous, asStaff, authed } from '#lib/server/access.ts';
 import { auth, callAuth } from '#lib/server/auth.ts';
 import { safeReturnTo } from '#lib/server/return-to.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -24,7 +24,7 @@ export const getUser = query(
 	authed((actor) => ({
 		name: actor.name,
 		email: actor.email,
-		isAdmin: !!asAdmin(actor),
+		isStaff: !!asStaff(actor),
 		workspace: { name: actor.workspace.name }
 	}))
 );

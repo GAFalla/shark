@@ -16,8 +16,8 @@ const MAIL_API = 'http://localhost:8125/api/v1';
 /** Where auth.setup.ts saves the shared account's session. Not committed. */
 export const authFile = 'playwright/.auth/user.json';
 
-/** Where auth.setup.ts saves the admin account's session. Not committed. */
-export const adminFile = 'playwright/.auth/admin.json';
+/** Where auth.setup.ts saves the staff account's session. Not committed. */
+export const staffFile = 'playwright/.auth/staff.json';
 
 /** Pass to `test.use({ storageState: signedOut })` for tests about signed-out visitors. */
 export const signedOut = { cookies: [], origins: [] };
@@ -32,10 +32,10 @@ export const sharedUser = {
 	password: 'correct-horse-battery'
 };
 
-/** An admin. Use it with `test.use({ storageState: adminFile })`. The same rules apply. */
-export const adminUser = {
-	name: 'Admin Tester',
-	email: 'e2e-admin@example.com',
+/** A staff member. Use it with `test.use({ storageState: staffFile })`. The same rules apply. */
+export const staffUser = {
+	name: 'Staff Tester',
+	email: 'e2e-staff@example.com',
 	password: 'correct-horse-battery'
 };
 
@@ -81,8 +81,8 @@ export async function deleteUser(email: string) {
 	});
 }
 
-/** Gives an account the admin role, as `pnpm auth:make-admin` does. */
-export async function makeAdmin(email: string) {
+/** Makes an account staff, as `pnpm auth:make-staff` does. */
+export async function makeStaff(email: string) {
 	await withDatabase((sql) => sql`update "user" set role = 'admin' where email = ${email}`);
 }
 

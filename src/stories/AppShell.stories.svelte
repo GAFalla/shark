@@ -12,7 +12,7 @@
 	const user = {
 		name: 'Ada Tester',
 		email: 'ada@example.com',
-		isAdmin: false,
+		isStaff: false,
 		workspace: { name: "Ada Tester's workspace" }
 	};
 </script>
@@ -22,7 +22,7 @@
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
-		await expect(canvas.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: 'Staff' })).not.toBeInTheDocument();
 
 		await userEvent.click(canvas.getByRole('button', { name: /Account Ada Tester/ }));
 		const menu = await screen.findByRole('menu');
@@ -41,13 +41,13 @@
 </Story>
 
 <Story
-	name="Admin"
+	name="Staff"
 	play={async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByRole('link', { name: 'Admin' })).toBeVisible();
+		await expect(within(canvasElement).getByRole('link', { name: 'Staff' })).toBeVisible();
 	}}
 >
 	{#snippet template()}
-		<AppShell user={{ ...user, isAdmin: true }} theme="system">
+		<AppShell user={{ ...user, isStaff: true }} theme="system">
 			<h1 class="text-heading">Home</h1>
 			<p class="text-body text-muted-foreground">Page content goes here.</p>
 		</AppShell>

@@ -1,14 +1,14 @@
-import type { AdminActor } from '#lib/server/shared/actor.ts';
+import type { StaffActor } from '#lib/server/shared/actor.ts';
 import type { NoteReadModel } from '../ports/note-read-model.ts';
 
 /**
- * Every user's notes, for admins. It takes an `AdminActor` it does not otherwise use: that is
- * what makes calling it without an admin check a type error.
+ * Every workspace's notes, for staff. It takes a `StaffActor` it does not otherwise use: that
+ * is what makes calling it without a staff check a type error.
  */
 export function makeListAllNotes({
 	noteReadModel
 }: {
 	noteReadModel: Pick<NoteReadModel, 'listAllWithOwners'>;
 }) {
-	return (_admin: AdminActor) => noteReadModel.listAllWithOwners();
+	return (_staff: StaffActor) => noteReadModel.listAllWithOwners();
 }

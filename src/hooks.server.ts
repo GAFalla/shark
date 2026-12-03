@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
-import { actorFor, asAdmin } from '#lib/server/access.ts';
+import { actorFor, asStaff } from '#lib/server/access.ts';
+import { mayOpen } from '#lib/server/page-permissions.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
@@ -66,12 +67,13 @@ const handleSession: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-// Every route is private unless it sits in the `(public)` route group, and routes in the
-// `(admin)` group are for admins only.
+// Every route is private unless it sits in the `(public)` route group, routes in the `(staff)`
+// group are for staff only, and routes in `(app)` need the permission their section lists in
+// src/lib/server/page-permissions.ts.
 //
 // This covers pages, load functions and `+server.ts` endpoints. It does not cover remote
 // functions, and must not try to: a remote call reports the page it came from in a header the
-// client controls. Remote functions are guarded one by one with `authed` or `admin` instead
+// client controls. Remote functions are guarded one by one with `authed` or `staff` instead
 // (src/lib/server/access.ts).
 const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const routeId = event.route.id;
@@ -89,9 +91,10 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
 	}
 
-	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.actor)) {
-		error(403, m.error_no_access_page());
-	}
+	const { actor } = event.locals;
+	if (routeId.startsWith('/(staff)') && !asStaff(actor)) error(403, m.error_no_access_page());
+	// Pages in (app) need the permission listed in src/lib/server/page-permissions.ts.
+	if (actor && !mayOpen(actor, routeId)) error(403, m.error_no_access_page());
 
 	return resolve(event);
 };

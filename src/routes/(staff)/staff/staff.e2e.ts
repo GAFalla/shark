@@ -1,21 +1,21 @@
 import {
-	adminFile,
 	authFile,
 	expect,
 	sharedUser,
 	signedOut,
+	staffFile,
 	test
 } from '../../../../playwright/fixtures.ts';
 
-test.describe('as an admin', () => {
-	test.use({ storageState: adminFile });
+test.describe('as staff', () => {
+	test.use({ storageState: staffFile });
 
-	test("sees every user's notes, and other users are refused the same data", async ({
+	test("sees every workspace's notes, and other users are refused the same data", async ({
 		page,
 		browser
 	}) => {
 		// An ordinary user writes a note.
-		const text = `Seen by admin ${crypto.randomUUID()}`;
+		const text = `Seen by staff ${crypto.randomUUID()}`;
 		const user = await browser.newContext({ storageState: authFile });
 		const userPage = await user.newPage();
 		await userPage.goto('/notes');
@@ -23,12 +23,12 @@ test.describe('as an admin', () => {
 		await userPage.getByRole('button', { name: 'Add note' }).click();
 		await expect(userPage.getByText(text)).toBeVisible();
 
-		// The admin opens the admin page from the home page. Navigating in the browser makes it
-		// fetch the admin-only remote function, which gives us that function's URL.
+		// Staff open the staff page from the home page. Navigating in the browser makes it fetch
+		// the staff-only remote function, which gives us that function's URL.
 		await page.goto('/');
 		const [fetched] = await Promise.all([
 			page.waitForRequest((request) => request.url().includes('/getAllNotes')),
-			page.getByRole('link', { name: 'Admin' }).click()
+			page.getByRole('link', { name: 'Staff' }).click()
 		]);
 		const note = page.locator('li', { hasText: text });
 		await expect(note).toBeVisible();
@@ -54,8 +54,8 @@ test.describe('as an admin', () => {
 	});
 });
 
-test('an ordinary user cannot open the admin page and is not offered it', async ({ page }) => {
-	const response = await page.goto('/admin');
+test('an ordinary user cannot open the staff page and is not offered it', async ({ page }) => {
+	const response = await page.goto('/staff');
 	expect(response?.status()).toBe(403);
 	// The route guard refuses before the app renders, so this is SvelteKit's built-in error page,
 	// not src/routes/+error.svelte.
@@ -63,14 +63,14 @@ test('an ordinary user cannot open the admin page and is not offered it', async 
 
 	await page.goto('/');
 	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Admin' })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Staff' })).toBeHidden();
 });
 
 test.describe('signed out', () => {
 	test.use({ storageState: signedOut });
 
-	test('the admin page sends the visitor to the sign-in page', async ({ page }) => {
-		await page.goto('/admin');
-		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fadmin$/);
+	test('the staff page sends the visitor to the sign-in page', async ({ page }) => {
+		await page.goto('/staff');
+		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fstaff$/);
 	});
 });
