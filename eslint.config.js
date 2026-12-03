@@ -210,6 +210,11 @@ export default defineConfig(
 								'Arbitrary value "$0" bypasses the design tokens. Use a theme class, or add a token to src/routes/layout.css.'
 						},
 						{
+							pattern: '^dark:.*$',
+							message:
+								'"$0": the colour tokens already switch with the theme. If a colour looks wrong in dark mode, change its token in src/routes/layout.css.'
+						},
+						{
 							pattern: '^(?:\\S*:)?text-(?:xs|sm|base|lg|[2-9]?xl)$',
 							message:
 								'Use a text role instead of "$0": text-display, text-heading, text-subheading, text-body or text-caption.'

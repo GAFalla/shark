@@ -28,7 +28,7 @@
 	}}
 >
 	{#snippet template()}
-		<AppShell {user}>
+		<AppShell {user} theme="system">
 			<h1 class="text-heading">Home</h1>
 			<p class="text-body text-muted-foreground">Page content goes here.</p>
 		</AppShell>
@@ -42,7 +42,7 @@
 	}}
 >
 	{#snippet template()}
-		<AppShell user={{ ...user, isAdmin: true }}>
+		<AppShell user={{ ...user, isAdmin: true }} theme="system">
 			<h1 class="text-heading">Home</h1>
 			<p class="text-body text-muted-foreground">Page content goes here.</p>
 		</AppShell>

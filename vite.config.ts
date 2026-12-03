@@ -9,6 +9,31 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import path from 'node:path';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 
+/** The Vitest project that runs the Storybook stories as tests, in one theme. */
+function storybookProject(theme: 'light' | 'dark') {
+	return {
+		extends: true,
+		plugins: [
+			// The plugin will run tests for the stories defined in your Storybook config
+			// See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
+			storybookTest({
+				configDir: path.join(import.meta.dirname, '.storybook')
+			})
+		],
+		// Read by .storybook/preview.ts.
+		define: { __STORY_THEME__: JSON.stringify(theme) },
+		test: {
+			name: theme === 'light' ? 'storybook' : `storybook-${theme}`,
+			browser: {
+				enabled: true,
+				headless: true,
+				provider: playwright({}),
+				instances: [{ browser: 'chromium' as const }]
+			}
+		}
+	};
+}
+
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
 	plugins: [
@@ -91,29 +116,10 @@ export default defineConfig({
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			},
-			{
-				extends: true,
-				plugins: [
-					// The plugin will run tests for the stories defined in your Storybook config
-					// See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
-					storybookTest({
-						configDir: path.join(import.meta.dirname, '.storybook')
-					})
-				],
-				test: {
-					name: 'storybook',
-					browser: {
-						enabled: true,
-						headless: true,
-						provider: playwright({}),
-						instances: [
-							{
-								browser: 'chromium'
-							}
-						]
-					}
-				}
-			}
+			// Every story runs twice, once per theme, so the accessibility checks cover the contrast
+			// of both palettes.
+			storybookProject('light'),
+			storybookProject('dark')
 		]
 	},
 	devtools: {
