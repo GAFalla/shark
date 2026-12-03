@@ -1,9 +1,9 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { member, organization } from '#lib/server/db/schema.ts';
-import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import type { IdGenerator, UserId } from '#lib/server/shared/ids.ts';
 import type { WorkspaceRepository } from '../application/ports/workspace-repository.ts';
-import { workspaceId } from '../domain/workspace.ts';
+import { workspaceId, type Workspace } from '../domain/workspace.ts';
 
 /**
  * Workspaces on Better Auth's organization and member tables. Written here rather than through
@@ -28,19 +28,31 @@ export function makeDrizzleWorkspaceRepository(
 					.limit(1);
 				if (existing) return workspaceId(existing.id);
 
-				const now = new Date();
-				// Better Auth requires a unique slug; the id is one.
-				await tx
-					.insert(organization)
-					.values({ id: workspace.id, name: workspace.name, slug: workspace.id, createdAt: now });
-				await tx.insert(member).values({
-					id: newId(),
-					organizationId: workspace.id,
-					userId,
-					role: 'owner',
-					createdAt: now
-				});
+				await addWithOwner(tx, userId, workspace);
 				return workspace.id;
-			})
+			}),
+
+		addWithOwner: (userId, workspace) =>
+			db.transaction((tx) => addWithOwner(tx, userId, workspace)),
+
+		isMember: async (userId, workspaceId) => {
+			const [found] = await db
+				.select({ id: member.id })
+				.from(member)
+				.where(and(eq(member.userId, userId), eq(member.organizationId, workspaceId)))
+				.limit(1);
+			return !!found;
+		}
 	};
+
+	/** Inserts the workspace and its owner. Better Auth requires a unique slug; the id is one. */
+	async function addWithOwner(tx: Database, userId: UserId, workspace: Workspace) {
+		const now = new Date();
+		await tx
+			.insert(organization)
+			.values({ id: workspace.id, name: workspace.name, slug: workspace.id, createdAt: now });
+		await tx
+			.insert(member)
+			.values({ id: newId(), organizationId: workspace.id, userId, role: 'owner', createdAt: now });
+	}
 }

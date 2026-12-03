@@ -1,7 +1,7 @@
 import type { UserId, WorkspaceId } from '#lib/server/shared/ids.ts';
 import type { Workspace } from '../../domain/workspace.ts';
 
-// The write side: what commands need to change workspaces.
+// The write side: what commands need to change workspaces, and to read what they decide on.
 
 export type WorkspaceRepository = {
 	/**
@@ -10,4 +10,8 @@ export type WorkspaceRepository = {
 	 * add one.
 	 */
 	addFirstFor(userId: UserId, workspace: Workspace): Promise<WorkspaceId>;
+	/** Adds a workspace with this user as its owner. */
+	addWithOwner(userId: UserId, workspace: Workspace): Promise<void>;
+	/** Whether the user belongs to the workspace. */
+	isMember(userId: UserId, workspaceId: WorkspaceId): Promise<boolean>;
 };

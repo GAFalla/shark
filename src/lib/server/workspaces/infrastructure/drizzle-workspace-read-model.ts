@@ -31,6 +31,16 @@ export function makeDrizzleWorkspaceReadModel(db: Database): WorkspaceReadModel 
 			return toMembership(row);
 		},
 
-		firstMembership: async (userId) => toMembership((await memberships(userId).limit(1))[0])
+		firstMembership: async (userId) => toMembership((await memberships(userId).limit(1))[0]),
+
+		listFor: async (userId) => {
+			const rows = await db
+				.select({ id: organization.id, name: organization.name, role: member.role })
+				.from(member)
+				.innerJoin(organization, eq(member.organizationId, organization.id))
+				.where(eq(member.userId, userId))
+				.orderBy(asc(organization.name));
+			return rows.map((row) => toMembership(row)!);
+		}
 	};
 }

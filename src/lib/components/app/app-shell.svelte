@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
@@ -20,15 +20,22 @@
 	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
+	import WorkspaceSwitcher from './workspace-switcher.svelte';
 
 	let {
 		user,
 		theme,
+		workspaces,
 		children
 	}: {
-		user: { name: string; email: string; isStaff: boolean; workspace: { name: string } };
+		user: { name: string; email: string; isStaff: boolean };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
+		/** The user's workspaces, from getWorkspaces() in src/lib/workspaces.remote.ts. */
+		workspaces: {
+			list: ComponentProps<typeof WorkspaceSwitcher>['workspaces'];
+			canCreate: boolean;
+		};
 		children: Snippet;
 	} = $props();
 
@@ -78,11 +85,11 @@
 <Sidebar.Provider>
 	<Sidebar.Root>
 		<Sidebar.Header>
-			<span class="grid px-2">
-				<span class="text-subheading">{m.app_name()}</span>
-				<!-- The workspace the user is working in. A switcher comes with a second workspace. -->
-				<span class="truncate text-caption text-muted-foreground">{user.workspace.name}</span>
-			</span>
+			<Sidebar.Menu>
+				<Sidebar.MenuItem>
+					<WorkspaceSwitcher workspaces={workspaces.list} canCreate={workspaces.canCreate} />
+				</Sidebar.MenuItem>
+			</Sidebar.Menu>
 		</Sidebar.Header>
 
 		<Sidebar.Content>

@@ -36,7 +36,7 @@ test.describe('signed in', () => {
 		// Work out the URL of `getUser` in auth.remote.ts from the sign-out form beside it.
 		// Once hydrated, the form's action is URL-encoded: `?/remote=<file>%2FsignOut`.
 		await page.goto('/');
-		const form = page.locator('form');
+		const form = page.locator('form[action*="signOut"]');
 		await expect(form).toHaveAttribute('action', /remote=/);
 		const file = (await form.getAttribute('action'))!.match(/remote=([^/%]+)(?:\/|%2F)/i)![1];
 		const getUser = new URL(`/_app/remote/${file}/getUser`, page.url()).href;

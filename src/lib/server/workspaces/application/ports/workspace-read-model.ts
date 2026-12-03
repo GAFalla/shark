@@ -14,4 +14,6 @@ export type WorkspaceReadModel = {
 	membership(userId: UserId, workspaceId: WorkspaceId): Promise<Membership | undefined>;
 	/** The workspace the user joined first. */
 	firstMembership(userId: UserId): Promise<Membership | undefined>;
+	/** Every workspace the user belongs to, by name. */
+	listFor(userId: UserId): Promise<Membership[]>;
 };

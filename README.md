@@ -143,7 +143,7 @@ The app is private by default: every page needs a session unless it is in `src/r
 
 New accounts must confirm their email address before they can sign in: sign-up sends a link, and following it confirms the address and signs the person in. "Forgot password?" on the sign-in page sends a link to set a new one, which also ends that account's other sessions. Neither form reveals whether an address has an account.
 
-Every user works in a **workspace** (an _organization_ in Better Auth's organization plugin and in the database). Each new user gets one of their own, "<Name>'s workspace", on their first visit, with themselves as its owner; members have the role `owner`, `admin` or `member` there. Data that belongs to a workspace is visible to everyone in it.
+Every user works in a **workspace** (an _organization_ in Better Auth's organization plugin and in the database). Each new user gets one of their own, "<Name>'s workspace", on their first visit, with themselves as its owner; members have the role `owner`, `admin` or `member` there. Data that belongs to a workspace is visible to everyone in it. People can create more workspaces and move between them with the switcher at the top of the sidebar; set `usersMayCreateWorkspaces` in `src/lib/server/workspaces/domain/workspace-policy.ts` to `false` for an app whose workspaces are made some other way.
 
 What each role may do is a list of permissions in `src/lib/server/shared/permissions.ts`: owners everything, admins everything but delete the workspace, members use it.
 
