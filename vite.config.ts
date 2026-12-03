@@ -30,6 +30,27 @@ export default defineConfig({
 				// Preloading a page on hover also renders it ahead, so the data its components
 				// await is fetched too. Without this, only `load` functions are preloaded.
 				forkPreloads: true
+			},
+			// Content Security Policy: the page may only load code and styles from this app. SvelteKit
+			// adds a nonce for each inline script and style it writes itself. Other security headers
+			// are set in src/hooks.server.ts.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self'],
+					// The sidebar and toast components set `style="…"` on elements. This allows those
+					// attributes only, not <style> elements or scripts.
+					'style-src-attr': ['unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self'],
+					'connect-src': ['self'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none']
+				}
 			}
 		}),
 		paraglideVitePlugin({

@@ -68,6 +68,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 6. **Read the user from `event.locals.user`.** The session is looked up once per request in `src/hooks.server.ts`. Do not call `auth.api.getSession` anywhere else.
 7. **Anything a signed-out visitor can trigger goes through `callAuth`** in `src/lib/server/auth.ts`, not `auth.api.*`. Better Auth only rate-limits requests that pass through its handler. Its HTTP endpoints (`/api/auth/*`) are deliberately not mounted, and `callAuth` relies on that to trust the client address it sends. Ask before mounting them.
 8. **Better Auth's admin operations** (set a role, ban, impersonate and so on) are reachable only from server code that calls `auth.api.*` behind the `admin` wrapper. Ask before exposing impersonation.
+9. **Pages load nothing from other sites.** The Content Security Policy in `vite.config.ts` only allows scripts, styles, fonts, images and requests from the app itself, and no inline scripts. A web font, analytics script, embedded video or external image needs a change to that policy: ask first, and never loosen `script-src`. `src/routes/security.e2e.ts` fails if a page breaks the policy.
 
 ## Email rules
 
