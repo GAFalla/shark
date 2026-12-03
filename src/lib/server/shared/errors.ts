@@ -29,3 +29,12 @@ export class NotFoundError extends DomainError {
 export class ValidationError extends DomainError {
 	override name = 'ValidationError';
 }
+
+/**
+ * The actor may see this but not do this to it, such as deleting another member's note. Only
+ * for things the actor can already see: for anything else, use NotFoundError, so nobody learns
+ * that it exists.
+ */
+export class ForbiddenError extends DomainError {
+	override name = 'ForbiddenError';
+}

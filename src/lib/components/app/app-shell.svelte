@@ -26,7 +26,7 @@
 		theme,
 		children
 	}: {
-		user: { name: string; email: string; isAdmin: boolean };
+		user: { name: string; email: string; isAdmin: boolean; workspace: { name: string } };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
 		children: Snippet;
@@ -78,7 +78,11 @@
 <Sidebar.Provider>
 	<Sidebar.Root>
 		<Sidebar.Header>
-			<span class="px-2 text-subheading">{m.app_name()}</span>
+			<span class="grid px-2">
+				<span class="text-subheading">{m.app_name()}</span>
+				<!-- The workspace the user is working in. A switcher comes with a second workspace. -->
+				<span class="truncate text-caption text-muted-foreground">{user.workspace.name}</span>
+			</span>
 		</Sidebar.Header>
 
 		<Sidebar.Content>

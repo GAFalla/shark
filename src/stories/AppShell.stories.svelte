@@ -9,7 +9,12 @@
 		parameters: { layout: 'fullscreen' }
 	});
 
-	const user = { name: 'Ada Tester', email: 'ada@example.com', isAdmin: false };
+	const user = {
+		name: 'Ada Tester',
+		email: 'ada@example.com',
+		isAdmin: false,
+		workspace: { name: "Ada Tester's workspace" }
+	};
 </script>
 
 <Story

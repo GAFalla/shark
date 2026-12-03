@@ -1,7 +1,8 @@
 import { TransactionRollbackError } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import type { UserId } from '#lib/server/shared/ids.ts';
+import type { Actor, WorkspaceRole } from '#lib/server/shared/actor.ts';
+import type { UserId, WorkspaceId } from '#lib/server/shared/ids.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import type { Database } from './index.ts';
 import * as schema from './schema.ts';
@@ -34,5 +35,35 @@ export async function addTestUser(tx: Database, name: string) {
 	const id = newUuid() as UserId;
 	const email = `${id}@example.com`;
 	await tx.insert(schema.user).values({ id, name, email });
-	return { id, name, email, roles: [] };
+	return { id, name, email };
+}
+
+/**
+ * Adds a user and returns them as an actor in a workspace: a new one of their own (as owner),
+ * or `workspace` if given (as a member, or `role`).
+ */
+export async function addTestActor(
+	tx: Database,
+	name: string,
+	options: { workspace?: Actor['workspace']; role?: WorkspaceRole } = {}
+): Promise<Actor> {
+	const user = await addTestUser(tx, name);
+	const role = options.role ?? (options.workspace ? 'member' : 'owner');
+	const createdAt = new Date();
+
+	let workspace = options.workspace;
+	if (!workspace) {
+		const id = newUuid() as WorkspaceId;
+		workspace = { id, name: `${name}'s workspace`, role };
+		await tx.insert(schema.organization).values({ id, name: workspace.name, slug: id, createdAt });
+	}
+	await tx.insert(schema.member).values({
+		id: newUuid(),
+		organizationId: workspace.id,
+		userId: user.id,
+		role,
+		createdAt
+	});
+
+	return { ...user, siteRoles: [], workspace: { id: workspace.id, name: workspace.name, role } };
 }

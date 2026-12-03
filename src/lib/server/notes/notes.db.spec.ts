@@ -1,23 +1,33 @@
 import { expect, test } from 'vitest';
-import { addTestUser, inRolledBackTransaction } from '#lib/server/db/testing.ts';
-import { NotFoundError } from '#lib/server/shared/errors.ts';
+import { addTestActor, inRolledBackTransaction } from '#lib/server/db/testing.ts';
+import { ForbiddenError, NotFoundError } from '#lib/server/shared/errors.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { makeNotes } from './index.ts';
 
 // The whole feature, wired as the app wires it but on a transaction that is rolled back: the
 // real use cases, the real adapters and Postgres, with no mocks.
 
-test('a user adds a note, nobody else can delete it, and they can', () =>
+test('notes are shared in a workspace, and only their author or an owner may delete them', () =>
 	inRolledBackTransaction(async (tx) => {
 		const notes = makeNotes({ db: tx, newId: newUuid });
-		const ada = await addTestUser(tx, 'Ada');
-		const bob = await addTestUser(tx, 'Bob');
+		const ada = await addTestActor(tx, 'Ada'); // owns her workspace
+		const bob = await addTestActor(tx, 'Bob', { workspace: ada.workspace });
+		const cid = await addTestActor(tx, 'Cid'); // in a workspace of their own
 
-		const note = await notes.addNote(ada, { text: '  Buy milk ' });
-		expect(await notes.listMyNotes(ada)).toEqual([{ id: note.id, text: 'Buy milk' }]);
-		expect(await notes.listMyNotes(bob)).toEqual([]);
+		const note = await notes.addNote(bob, { text: '  Buy milk ' });
 
-		await expect(notes.deleteNote(bob, { id: note.id })).rejects.toBeInstanceOf(NotFoundError);
+		expect(await notes.listWorkspaceNotes(ada)).toEqual([
+			{ id: note.id, text: 'Buy milk', author: 'Bob', mine: false, canDelete: true }
+		]);
+		expect(await notes.listWorkspaceNotes(bob)).toEqual([
+			{ id: note.id, text: 'Buy milk', author: 'Bob', mine: true, canDelete: true }
+		]);
+		expect(await notes.listWorkspaceNotes(cid)).toEqual([]);
+
+		await expect(notes.deleteNote(cid, { id: note.id })).rejects.toBeInstanceOf(NotFoundError);
+		const other = await addTestActor(tx, 'Dee', { workspace: ada.workspace });
+		await expect(notes.deleteNote(other, { id: note.id })).rejects.toBeInstanceOf(ForbiddenError);
+
 		await notes.deleteNote(ada, { id: note.id });
-		expect(await notes.listMyNotes(ada)).toEqual([]);
+		expect(await notes.listWorkspaceNotes(bob)).toEqual([]);
 	}));

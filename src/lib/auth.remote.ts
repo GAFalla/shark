@@ -21,7 +21,12 @@ function rejectIfRateLimited({ status, retryAfter }: AuthResult) {
 
 /** The signed-in user. Set on every request in hooks.server.ts. */
 export const getUser = query(
-	authed((actor) => ({ name: actor.name, email: actor.email, isAdmin: !!asAdmin(actor) }))
+	authed((actor) => ({
+		name: actor.name,
+		email: actor.email,
+		isAdmin: !!asAdmin(actor),
+		workspace: { name: actor.workspace.name }
+	}))
 );
 
 export const signIn = form(

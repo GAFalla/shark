@@ -1,6 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"app_name": "shark",
+	"workspace_personal_name": "{name}'s workspace",
 	"page_title": "{page} · shark",
 	"nav_main": "Main",
 	"nav_home": "Home",
@@ -18,7 +19,8 @@
 	"home_heading": "Home",
 	"home_signed_in_as": "Signed in as {name} ({email}).",
 	"notes_heading": "Notes",
-	"notes_description": "Only you can see these.",
+	"notes_description": "Everyone in {workspace} can see these.",
+	"notes_author_you": "You",
 	"notes_new_label": "New note",
 	"notes_add": "Add note",
 	"notes_added": "Note added",

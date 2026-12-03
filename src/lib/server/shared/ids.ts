@@ -9,6 +9,9 @@ export type IdGenerator = () => string;
 /** The id of a user. Comes only from the session (see `toActor` in src/lib/server/access.ts). */
 export type UserId = Brand<string, 'UserId'>;
 
+/** The id of a workspace (an organization in Better Auth and the database). */
+export type WorkspaceId = Brand<string, 'WorkspaceId'>;
+
 const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 /** Whether a value is written as a UUID. */

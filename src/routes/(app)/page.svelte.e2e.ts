@@ -7,6 +7,13 @@ test('shows who is signed in', async ({ page }) => {
 	).toBeVisible();
 });
 
+test('a user works in a workspace of their own from the start', async ({ page }) => {
+	await page.goto('/notes');
+	const workspace = `${sharedUser.name}'s workspace`;
+	await expect(page.getByText(workspace, { exact: true })).toBeVisible();
+	await expect(page.getByText(`Everyone in ${workspace} can see these.`)).toBeVisible();
+});
+
 test.describe('signed out', () => {
 	test.use({ storageState: signedOut });
 

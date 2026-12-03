@@ -4,6 +4,7 @@ import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
 import { admin } from 'better-auth/plugins/admin';
+import { organization } from 'better-auth/plugins/organization';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
@@ -91,6 +92,10 @@ export const auth = betterAuth({
 		// Adds a role to each user ("user" or "admin"), bans and impersonation. Its operations are
 		// only reachable from server code that calls them: see "Access rules" in AGENTS.md.
 		admin(),
+		// Workspaces: every user belongs to at least one, and works in one at a time (the
+		// session's active organization). The UI calls them workspaces; Better Auth and the
+		// database call them organizations. See src/lib/server/workspaces/.
+		organization(),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });

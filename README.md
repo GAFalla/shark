@@ -143,9 +143,11 @@ The app is private by default: every page needs a session unless it is in `src/r
 
 New accounts must confirm their email address before they can sign in: sign-up sends a link, and following it confirms the address and signs the person in. "Forgot password?" on the sign-in page sends a link to set a new one, which also ends that account's other sessions. Neither form reveals whether an address has an account.
 
-Users have a role, `user` or `admin`, from Better Auth's admin plugin. Nobody can promote themselves, so make the first admin with `pnpm auth:make-admin <email>` after that person has signed up.
+Every user works in a **workspace** (an _organization_ in Better Auth's organization plugin and in the database). Each new user gets one of their own, "<Name>'s workspace", on their first visit, with themselves as its owner; members have the role `owner`, `admin` or `member` there. Data that belongs to a workspace is visible to everyone in it.
 
-The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a user and of an admin-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(admin)/admin/`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
+Separately, users have a site-wide role, `user` or `admin`, from Better Auth's admin plugin, for the people who run the app. Nobody can promote themselves, so make the first site admin with `pnpm auth:make-admin <email>` after that person has signed up.
+
+The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a workspace, of a rule about who may change them (the author, or the workspace's owners and admins), and of a site-admin-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(admin)/admin/`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
 
 Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
 

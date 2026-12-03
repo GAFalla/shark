@@ -128,7 +128,7 @@ export function ${camel(entity)}Id(value: string): ${entity}Id {
 		),
 		create(
 			join(root, 'application/ports', `${file}-repository.ts`),
-			`import type { UserId } from '#lib/server/shared/ids.ts';
+			`import type { WorkspaceId } from '#lib/server/shared/ids.ts';
 import type { ${entity}, ${entity}Id } from '../../domain/${file}.ts';
 
 // The write side: what commands need to change ${feature}, and to read what they decide on.
@@ -136,22 +136,22 @@ import type { ${entity}, ${entity}Id } from '../../domain/${file}.ts';
 // calls, with Pick<${entity}Repository, …>.
 
 export type ${entity}Repository = {
-	/** The ${entity.toLowerCase()} with this id, if it belongs to this user. */
-	getOwned(ownerId: UserId, id: ${entity}Id): Promise<${entity} | undefined>;
+	/** The ${entity.toLowerCase()} with this id, if it is in this workspace. */
+	getInWorkspace(workspaceId: WorkspaceId, id: ${entity}Id): Promise<${entity} | undefined>;
 };
 `
 		),
 		create(
 			join(root, 'application/ports', `${file}-read-model.ts`),
-			`import type { UserId } from '#lib/server/shared/ids.ts';
+			`import type { WorkspaceId } from '#lib/server/shared/ids.ts';
 import type { ${entity} } from '../../domain/${file}.ts';
 
 // The read side: what queries need to show ${feature}. It returns what a screen needs, which may
 // be more than the domain type. It never changes anything.
 
 export type ${entity}ReadModel = {
-	/** The ${feature} that belong to this user. */
-	listOwnedBy(ownerId: UserId): Promise<${entity}[]>;
+	/** The workspace's ${feature}. */
+	listInWorkspace(workspaceId: WorkspaceId): Promise<${entity}[]>;
 };
 `
 		),
@@ -160,13 +160,13 @@ export type ${entity}ReadModel = {
 			`import type { Actor } from '#lib/server/shared/actor.ts';
 import type { ${entity}ReadModel } from '../ports/${file}-read-model.ts';
 
-/** The actor's own ${feature}. Nobody else's. */
+/** The ${feature} in the actor's workspace. */
 export function make${listName}({
 	${readModel}
 }: {
-	${readModel}: Pick<${entity}ReadModel, 'listOwnedBy'>;
+	${readModel}: Pick<${entity}ReadModel, 'listInWorkspace'>;
 }) {
-	return (actor: Actor) => ${readModel}.listOwnedBy(actor.id);
+	return (actor: Actor) => ${readModel}.listInWorkspace(actor.workspace.id);
 }
 `
 		),
@@ -177,12 +177,12 @@ import type { ${entity}Repository } from '../application/ports/${file}-repositor
 
 /**
  * The ${entity.toLowerCase()} repository on Postgres. Add the table to
- * src/lib/server/db/app.schema.ts (typing its columns with $type<${entity}Id>() and so on), then
+ * src/lib/server/db/app.schema.ts (with an organization_id column, and its columns typed with $type<${entity}Id>()), then
  * write each method. Check ownership inside the query.
  */
 export function makeDrizzle${entity}Repository(_db: Database): ${entity}Repository {
 	return {
-		getOwned: () => Promise.reject(new Error('Not written yet'))
+		getInWorkspace: () => Promise.reject(new Error('Not written yet'))
 	};
 }
 `
@@ -198,7 +198,7 @@ import type { ${entity}ReadModel } from '../application/ports/${file}-read-model
  */
 export function makeDrizzle${entity}ReadModel(_db: Database): ${entity}ReadModel {
 	return {
-		listOwnedBy: () => Promise.reject(new Error('Not written yet'))
+		listInWorkspace: () => Promise.reject(new Error('Not written yet'))
 	};
 }
 `
