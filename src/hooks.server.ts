@@ -5,6 +5,7 @@ import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
+import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -23,6 +24,15 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 		if (!response.headers.has(name)) response.headers.set(name, value);
 	}
 	return response;
+};
+
+// Renders the page in the theme the visitor chose, so it does not flash on load. See
+// src/lib/theme.ts.
+const handleTheme: Handle = ({ event, resolve }) => {
+	const theme = parseTheme(event.cookies.get(THEME_COOKIE));
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%theme%', themeClass(theme))
+	});
 };
 
 const handleParaglide: Handle = ({ event, resolve }) =>
@@ -85,6 +95,7 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
 	handleSecurityHeaders,
+	handleTheme,
 	handleParaglide,
 	handleSession,
 	handleRouteGuard

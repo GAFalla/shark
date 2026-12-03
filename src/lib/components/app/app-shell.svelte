@@ -3,6 +3,9 @@
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import MonitorIcon from '@lucide/svelte/icons/monitor';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import SunIcon from '@lucide/svelte/icons/sun';
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import { resolve } from '$app/paths';
@@ -12,12 +15,18 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { toast } from 'svelte-sonner';
+	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
+	import { getTheme, setTheme } from '#lib/theme.remote.ts';
 
 	let {
 		user,
+		theme,
 		children
 	}: {
 		user: { name: string; email: string; isAdmin: boolean };
+		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
+		theme: Theme;
 		children: Snippet;
 	} = $props();
 
@@ -38,6 +47,24 @@
 	);
 
 	let signOutForm = $state<HTMLFormElement>();
+
+	const themeOptions = [
+		{ value: 'light', label: 'Light', icon: SunIcon },
+		{ value: 'dark', label: 'Dark', icon: MoonIcon },
+		{ value: 'system', label: 'System', icon: MonitorIcon }
+	] as const;
+
+	async function chooseTheme(next: Theme) {
+		const previous = theme;
+		// The page changes at once; the cookie that keeps the choice is set on the server.
+		showTheme(next);
+		try {
+			await setTheme(next).updates(getTheme().withOverride(() => next));
+		} catch {
+			showTheme(previous);
+			toast.error('Could not change the theme. Try again.');
+		}
+	}
 </script>
 
 <Sidebar.Provider>
@@ -94,6 +121,21 @@
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content side="top" align="start">
+							<DropdownMenu.Group>
+								<DropdownMenu.GroupHeading>Theme</DropdownMenu.GroupHeading>
+								<DropdownMenu.RadioGroup
+									value={theme}
+									onValueChange={(value: string) => chooseTheme(parseTheme(value))}
+								>
+									{#each themeOptions as option (option.value)}
+										<DropdownMenu.RadioItem value={option.value} closeOnSelect={false}>
+											<option.icon />
+											{option.label}
+										</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Group>
+							<DropdownMenu.Separator />
 							<DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>
 								<LogOutIcon />
 								Sign out

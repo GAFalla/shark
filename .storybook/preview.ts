@@ -1,6 +1,9 @@
 import type { Preview } from '@storybook/sveltekit';
 import '../src/routes/layout.css';
 
+/** Set by the Vitest projects in vite.config.ts, which run every story in each theme. */
+declare const __STORY_THEME__: 'light' | 'dark' | undefined;
+
 const preview: Preview = {
 	parameters: {
 		controls: {
@@ -16,7 +19,33 @@ const preview: Preview = {
 			// 'off' - skip a11y checks entirely
 			test: 'error'
 		}
-	}
+	},
+
+	// A toolbar switch between the themes, as src/lib/theme.ts sets them in the app.
+	globalTypes: {
+		theme: {
+			description: 'Theme',
+			toolbar: {
+				icon: 'mirror',
+				items: [
+					{ value: 'light', title: 'Light' },
+					{ value: 'dark', title: 'Dark' }
+				],
+				dynamicTitle: true
+			}
+		}
+	},
+	initialGlobals: {
+		theme: typeof __STORY_THEME__ === 'undefined' ? 'light' : __STORY_THEME__
+	},
+	decorators: [
+		(story, { globals }) => {
+			const dark = globals.theme === 'dark';
+			document.documentElement.classList.toggle('dark', dark);
+			document.documentElement.classList.toggle('light', !dark);
+			return story();
+		}
+	]
 };
 
 export default preview;
