@@ -14,23 +14,28 @@ const files = [
 	'src/lib/components/ui/button/button.svelte'
 ];
 
-test('every eslint-plugin-svelte rule is switched on or off on purpose', async () => {
-	const eslint = new ESLint();
-	const decided = new Set<string>();
-	for (const file of files) {
-		const config = (await eslint.calculateConfigForFile(file)) as {
-			rules: Record<string, unknown>;
-		};
-		for (const rule of Object.keys(config.rules)) decided.add(rule);
+// Loading the whole ESLint config takes a few seconds, more when other tests run beside it.
+test(
+	'every eslint-plugin-svelte rule is switched on or off on purpose',
+	{ timeout: 30_000 },
+	async () => {
+		const eslint = new ESLint();
+		const decided = new Set<string>();
+		for (const file of files) {
+			const config = (await eslint.calculateConfigForFile(file)) as {
+				rules: Record<string, unknown>;
+			};
+			for (const rule of Object.keys(config.rules)) decided.add(rule);
+		}
+
+		const undecided = Object.entries(svelte.rules)
+			.filter(([, rule]) => !rule.meta?.deprecated)
+			.map(([name]) => `svelte/${name}`)
+			.filter((rule) => !decided.has(rule));
+
+		expect(
+			undecided,
+			'Set these in the Svelte rule blocks of eslint.config.js, on or off with a reason'
+		).toEqual([]);
 	}
-
-	const undecided = Object.entries(svelte.rules)
-		.filter(([, rule]) => !rule.meta?.deprecated)
-		.map(([name]) => `svelte/${name}`)
-		.filter((rule) => !decided.has(rule));
-
-	expect(
-		undecided,
-		'Set these in the Svelte rule blocks of eslint.config.js, on or off with a reason'
-	).toEqual([]);
-});
+);

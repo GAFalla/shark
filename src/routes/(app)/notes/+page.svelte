@@ -26,14 +26,17 @@
 		try {
 			// The note shows straight away. The override ends when the server answers: with the
 			// saved list if it worked, or the list as it was if it did not.
-			const added = await form
-				.submit()
-				.updates(
-					getNotes().withOverride((current) => [
-						{ id: crypto.randomUUID(), text: (form.fields.text.value() ?? '').trim() },
-						...current
-					])
-				);
+			const added = await form.submit().updates(
+				getNotes().withOverride((current) => [
+					// A placeholder for the screen only, until the server sends the saved note. The
+					// cast stands in for the checks the domain makes on the server.
+					{
+						id: crypto.randomUUID(),
+						text: (form.fields.text.value() ?? '').trim()
+					} as (typeof current)[number],
+					...current
+				])
+			);
 			if (added) {
 				form.element.reset();
 				toast.success(m.notes_added());

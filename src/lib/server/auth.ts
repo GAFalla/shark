@@ -8,6 +8,7 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { sendEmail } from '#lib/server/email.ts';
+import { newUuid } from '#lib/server/uuid.ts';
 import { m } from '#lib/paraglide/messages.js';
 
 /** Header that carries the client address on the internal requests made by `callAuth`. */
@@ -81,7 +82,10 @@ export const auth = betterAuth({
 	advanced: {
 		// Safe to trust because Better Auth's HTTP endpoints are not mounted (see hooks.server.ts):
 		// the only requests it handles are the ones `callAuth` builds.
-		ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] }
+		ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+		// Users, sessions and the rest get UUIDs from the same generator as the app's own rows.
+		// The columns stay text, so ids made before this keep working.
+		database: { generateId: () => newUuid() }
 	},
 	plugins: [
 		// Adds a role to each user ("user" or "admin"), bans and impersonation. Its operations are

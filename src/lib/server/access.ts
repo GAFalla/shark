@@ -1,7 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
-import type { User } from '#lib/server/auth.ts';
 import { m } from '#lib/paraglide/messages.js';
+import type { User } from '#lib/server/auth.ts';
+import { withHttpErrors } from '#lib/server/http.ts';
+import type { Actor, AdminActor } from '#lib/server/shared/actor.ts';
+import type { UserId } from '#lib/server/shared/ids.ts';
 
 // Every export of a `*.remote.ts` file must wrap its handler in one of these three functions,
 // so each remote function states who may call it. `pnpm lint` enforces this (see
@@ -9,47 +12,52 @@ import { m } from '#lib/paraglide/messages.js';
 //
 // This is the only check that protects a remote function. The route guard in hooks.server.ts
 // cannot do it: remote calls report the page they came from in a header the client controls.
+//
+// Each wrapper also turns the domain errors a use case throws into HTTP errors (see
+// src/lib/server/http.ts), so remote functions do not handle them one by one.
 
-declare const adminBrand: unique symbol;
+/** The actor for a signed-in user, as the use cases see them. */
+export function toActor(user: User): Actor {
+	return {
+		// The session is the one source of user ids, so this is the one place one gets its brand.
+		id: user.id as UserId,
+		name: user.name,
+		email: user.email,
+		// Better Auth stores several roles as a comma-separated list.
+		roles: user.role?.split(',').map((role) => role.trim()) ?? []
+	};
+}
 
 /**
- * A user who has been checked to be an admin. Only `asAdmin` produces one.
- *
- * Functions that do admin-only work take an `AdminUser` argument. A caller that only holds a
- * plain `User` then fails type-check, which is what stops an `authed` handler from reaching
- * admin-only data.
+ * Returns the actor as an `AdminActor` if they have the admin role, otherwise `undefined`. The
+ * only place an `AdminActor` is made.
  */
-export type AdminUser = User & { readonly [adminBrand]: true };
-
-/** Returns the user as an `AdminUser` if they have the admin role, otherwise `undefined`. */
-export function asAdmin(user: User | undefined): AdminUser | undefined {
-	// Better Auth stores several roles as a comma-separated list.
-	const roles = user?.role?.split(',').map((role) => role.trim()) ?? [];
-	return roles.includes('admin') ? (user as AdminUser) : undefined;
+export function asAdmin(actor: Actor | undefined): AdminActor | undefined {
+	return actor?.roles.includes('admin') ? (actor as AdminActor) : undefined;
 }
 
 /** Marks a remote function as public on purpose: anyone can call it, signed in or not. */
 export function anonymous<Args extends unknown[], Out>(
 	handler: (...args: Args) => Out
 ): (...args: Args) => Out {
-	return handler;
+	return withHttpErrors(handler);
 }
 
 /**
  * Marks a remote function as private. Callers without a session get a 401, and the handler
- * receives the signed-in user as its first argument.
+ * receives the signed-in user, as an `Actor`, as its first argument.
  *
- * This only proves who the caller is. What that user may read or change is decided by the data
- * functions the handler calls, which take the user as an argument (see src/lib/server/notes.ts).
+ * This only proves who the caller is. What that user may read or change is decided by the use
+ * cases the handler calls, which take the user as their actor (see src/lib/server/notes/).
  */
 export function authed<Args extends unknown[], Out>(
-	handler: (user: User, ...args: Args) => Out
+	handler: (actor: Actor, ...args: Args) => Out
 ): (...args: Args) => Out {
-	return (...args) => {
+	return withHttpErrors((...args) => {
 		const { user } = getRequestEvent().locals;
 		if (!user) error(401, m.error_sign_in_to_continue());
-		return handler(user, ...args);
-	};
+		return handler(toActor(user), ...args);
+	});
 }
 
 /**
@@ -57,13 +65,13 @@ export function authed<Args extends unknown[], Out>(
  * 403, and the handler receives the admin as its first argument.
  */
 export function admin<Args extends unknown[], Out>(
-	handler: (admin: AdminUser, ...args: Args) => Out
+	handler: (admin: AdminActor, ...args: Args) => Out
 ): (...args: Args) => Out {
-	return (...args) => {
+	return withHttpErrors((...args) => {
 		const { user } = getRequestEvent().locals;
 		if (!user) error(401, m.error_sign_in_to_continue());
-		const adminUser = asAdmin(user);
-		if (!adminUser) error(403, m.error_no_access());
-		return handler(adminUser, ...args);
-	};
+		const adminActor = asAdmin(toActor(user));
+		if (!adminActor) error(403, m.error_no_access());
+		return handler(adminActor, ...args);
+	});
 }

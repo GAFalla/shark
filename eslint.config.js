@@ -98,6 +98,60 @@ const untranslatedTextRules = [
 	}
 ];
 
+/*
+ * Architecture: dependencies point inward. See "Architecture" in AGENTS.md.
+ *
+ * Patterns that start with `#lib` are written as `regex` or with an escaped `\#`, because in the
+ * gitignore syntax these patterns use, a leading `#` starts a comment.
+ */
+
+/** Reaching inside another feature instead of importing its index.ts. */
+const featureInternals = {
+	regex: '^#lib/server/[^/]+/(domain|application|infrastructure)/',
+	message:
+		'Import a feature through its index.ts (#lib/server/<feature>/index.ts). Inside a feature, use relative imports.'
+};
+
+/** Use cases reaching an adapter instead of the port it implements. */
+const adapters = {
+	group: ['**/infrastructure/**'],
+	message:
+		'Use cases depend on ports (application/ports/), not on adapters. index.ts plugs the adapter in.'
+};
+
+/** What the inner layers (domain, application, shared) must not depend on. */
+const outsideWorld = [
+	{
+		group: ['$app/*', '@sveltejs/kit', '@sveltejs/kit/*'],
+		message:
+			'Domain and application code does not depend on SvelteKit. Do request work in the entry point (remote function, endpoint or hook).'
+	},
+	{
+		group: ['\\#lib/server/db/*', 'drizzle-orm', 'drizzle-orm/*', 'postgres'],
+		message:
+			'Only infrastructure/ talks to the database. Add a method to a port in application/ports/ and implement it there.'
+	},
+	{
+		group: [
+			'better-auth',
+			'better-auth/*',
+			'nodemailer',
+			'\\#lib/server/auth.ts',
+			'\\#lib/server/email.ts',
+			'\\#lib/server/access.ts',
+			'\\#lib/server/http.ts'
+		],
+		message:
+			'Only adapters use outside services. Describe what you need as a port in application/ports/.'
+	},
+	{
+		group: ['\\#lib/paraglide/*'],
+		message:
+			'Text a visitor reads is chosen at the entry point. Inner layers throw domain errors (src/lib/server/shared/errors.ts) instead.'
+	},
+	featureInternals
+];
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	js.configs.recommended,
@@ -127,6 +181,78 @@ export default defineConfig(
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
+		}
+	},
+	{
+		// Architecture: code outside a feature imports it through its index.ts only.
+		files: ['src/**/*.ts'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [featureInternals] }]
+		}
+	},
+	{
+		// Architecture: the domain depends on nothing outside itself.
+		files: ['src/lib/server/*/domain/**/*.ts', 'src/lib/server/shared/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...outsideWorld,
+						{
+							group: ['**/application/**', '**/infrastructure/**'],
+							message: 'The domain does not depend on the application or infrastructure layers.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// Architecture: use cases depend on the domain and on ports, never on adapters.
+		files: ['src/lib/server/*/application/**/*.ts'],
+		rules: {
+			'no-restricted-imports': ['error', { patterns: [...outsideWorld, adapters] }]
+		}
+	},
+	{
+		// Architecture: commands change data through repositories only, never a read model.
+		files: ['src/lib/server/*/application/commands/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...outsideWorld,
+						adapters,
+						{
+							group: ['**/ports/*-read-model*'],
+							message:
+								'Commands read what they decide on through their repository, inside their transaction. A read model may be out of date and is shaped for screens.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		// Architecture: queries read through read models only, and never change data.
+		files: ['src/lib/server/*/application/queries/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...outsideWorld,
+						adapters,
+						{
+							group: ['**/ports/*-repository*'],
+							message:
+								'Queries read through a read model and never change data. Use a command to change something.'
+						}
+					]
+				}
+			]
 		}
 	},
 	{
@@ -324,23 +450,24 @@ export default defineConfig(
 				...remoteFunctionRules('authed|anonymous|admin'),
 				...untranslatedTextRules
 			],
-			// Queries belong in the data layer (src/lib/server/<area>.ts), where the functions take
-			// the caller as an argument and decide what that caller may touch.
+			// Remote functions are entry points: they call a feature's use cases, which take the
+			// caller as their actor and decide what that caller may touch.
 			'no-restricted-imports': [
 				'error',
 				{
 					patterns: [
 						{
 							group: [
-								'#lib/server/db/*',
+								'\\#lib/server/db/*',
 								'**/server/db/*',
 								'drizzle-orm',
 								'drizzle-orm/*',
 								'postgres'
 							],
 							message:
-								'Remote functions must not query the database themselves. Call a function from src/lib/server/ that takes the user as an argument.'
-						}
+								'Remote functions must not query the database themselves. Call a use case from #lib/server/<feature>/index.ts.'
+						},
+						featureInternals
 					]
 				}
 			]
