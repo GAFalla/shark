@@ -139,7 +139,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 1. **Change the database only through migrations.** After editing the schema (`src/lib/server/db/app.schema.ts`, or `pnpm auth:schema` for Better Auth's tables), run `pnpm db:generate`, read the SQL it wrote to `drizzle/`, apply it with `pnpm db:migrate`, and commit the schema and the migration together. CI fails if they disagree. The server also applies any migrations it has not had when it starts, so a deployment's migrations run automatically.
 2. **Never edit or delete a migration that has been committed.** Write a new one. Never run `drizzle-kit push`: it changes a database without recording how.
 3. **Stop and ask before a migration that drops or rewrites data**, such as removing a column or table, or changing a column's type.
-4. **A new required column on a table that has rows goes in three migrations**: add it as nullable (`pnpm db:generate`), fill it in (`pnpm db:generate --custom`, then write the SQL), and make it required (`pnpm db:generate` again). `drizzle/0002` to `0004` are the example. Test them on a scratch database with rows in it before applying them.
+4. **Once an app is deployed, a new required column on a table that has rows goes in three migrations**: add it as nullable (`pnpm db:generate`), fill it in (`pnpm db:generate --custom`, then write the SQL), and make it required (`pnpm db:generate` again). Test them on a scratch database with rows in it before applying them. Until the first deployment there is no data to keep: ask before squashing the migrations into one initial migration instead.
 
 ---
 

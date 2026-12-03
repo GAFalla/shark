@@ -17,8 +17,7 @@ export const note = pgTable(
 			.$type<WorkspaceId>()
 			.notNull()
 			.references(() => organization.id, { onDelete: 'cascade' }),
-		// The column is still called owner_id from before notes belonged to a workspace.
-		authorId: text('owner_id')
+		authorId: text('author_id')
 			.$type<UserId>()
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
@@ -26,7 +25,7 @@ export const note = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull()
 	},
 	(table) => [
-		index('note_ownerId_idx').on(table.authorId),
+		index('note_authorId_idx').on(table.authorId),
 		index('note_organizationId_idx').on(table.workspaceId)
 	]
 );

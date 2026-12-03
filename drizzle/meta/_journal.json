@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796037029262,
+      "when": 1796311644145,
       "tag": "0000_initial",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796306354586,
-      "tag": "0001_app_generates_note_ids",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796310350005,
-      "tag": "0002_add_workspaces",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1796310374515,
-      "tag": "0003_backfill_workspaces",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796310377375,
-      "tag": "0004_require_note_workspace",
       "breakpoints": true
     }
   ]
