@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { adminFile, expect, test } from '../../../../playwright/fixtures.ts';
+import { expect, staffFile, test } from '../../../../playwright/fixtures.ts';
 
 // Each test writes notes with a text of its own, so tests can share the account and run in
 // parallel. Each removes what it wrote.
@@ -78,8 +78,8 @@ test("another user can neither see nor delete someone's note", async ({ page, br
 	};
 	const url = new URL(`/notes${action}`, page.url()).href;
 
-	// Someone else, here the admin account acting as an ordinary user of the notes page.
-	const other = await browser.newContext({ storageState: adminFile });
+	// Someone else, here the staff account acting as an ordinary user of the notes page.
+	const other = await browser.newContext({ storageState: staffFile });
 	const otherPage = await other.newPage();
 	await otherPage.goto('/notes');
 	await expect(otherPage.getByRole('heading', { name: 'Notes' })).toBeVisible();

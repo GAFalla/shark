@@ -1,11 +1,12 @@
-// Gives an existing account the admin role: `pnpm auth:make-admin <email>`.
-// Nobody can promote themselves from inside the app, so the first admin is made this way.
+// Makes an existing account staff, one of the people who run the app: `pnpm auth:make-staff <email>`.
+// It gives the account Better Auth's site-wide "admin" role. Nobody can promote themselves from
+// inside the app, so the first staff member is made this way.
 
 import postgres from 'postgres';
 
 const email = process.argv[2];
 if (!email) {
-	console.error('Usage: pnpm auth:make-admin <email>');
+	console.error('Usage: pnpm auth:make-staff <email>');
 	process.exit(1);
 }
 
@@ -25,4 +26,4 @@ if (updated.length === 0) {
 	process.exit(1);
 }
 
-console.log(`${email} is now an admin.`);
+console.log(`${email} is now staff.`);

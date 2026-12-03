@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { adminFile, expect, signedOut, test } from '../../playwright/fixtures.ts';
+import { expect, signedOut, staffFile, test } from '../../playwright/fixtures.ts';
 
 /** Collects the Content Security Policy violations the browser reports while a test runs. */
 function watchForViolations(page: Page) {
@@ -55,13 +55,13 @@ test('the signed-in pages break no part of the policy', async ({ page }) => {
 	expect(violations).toEqual([]);
 });
 
-test.describe('as an admin', () => {
-	test.use({ storageState: adminFile });
+test.describe('as staff', () => {
+	test.use({ storageState: staffFile });
 
-	test('the admin page breaks no part of the policy', async ({ page }) => {
+	test('the staff page breaks no part of the policy', async ({ page }) => {
 		const violations = watchForViolations(page);
-		await page.goto('/admin');
-		await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible();
+		await page.goto('/staff');
+		await expect(page.getByRole('heading', { name: 'Staff' })).toBeVisible();
 		expect(violations).toEqual([]);
 	});
 });

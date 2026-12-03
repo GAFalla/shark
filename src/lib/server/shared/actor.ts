@@ -19,14 +19,15 @@ export type Actor = {
 	readonly id: UserId;
 	readonly name: string;
 	readonly email: string;
-	/** Roles across the whole site, such as "admin" for the people who run the app. */
+	/** Roles across the whole site. Better Auth's "admin" role makes someone staff. */
 	readonly siteRoles: readonly string[];
 	readonly workspace: ActorWorkspace;
 };
 
 /**
- * An actor who has been checked to be a site admin. Only `asAdmin` in src/lib/server/access.ts
- * produces one; never cast to it. Admin-only use cases take an `AdminActor`, so code that holds
- * a plain `Actor` cannot call them: it fails type-check.
+ * An actor who has been checked to be staff: one of the people who run the app, across every
+ * workspace. Not the same as a workspace's admins. Only `asStaff` in src/lib/server/access.ts
+ * produces one; never cast to it. Staff-only use cases take a `StaffActor`, so code that holds a
+ * plain `Actor` cannot call them: it fails type-check.
  */
-export type AdminActor = Brand<Actor, 'AdminActor'>;
+export type StaffActor = Brand<Actor, 'StaffActor'>;

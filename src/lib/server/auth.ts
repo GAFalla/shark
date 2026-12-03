@@ -4,11 +4,13 @@ import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
 import { admin } from 'better-auth/plugins/admin';
+import { createAccessControl } from 'better-auth/plugins/access';
 import { organization } from 'better-auth/plugins/organization';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { sendEmail } from '#lib/server/email.ts';
+import { permissions, roleGrants } from '#lib/server/shared/permissions.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { m } from '#lib/paraglide/messages.js';
 
@@ -16,6 +18,9 @@ import { m } from '#lib/paraglide/messages.js';
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
 
 /** A link to one of this app's pages, carrying the token from an email. */
+/** Better Auth's view of the app's permissions (src/lib/server/shared/permissions.ts). */
+const accessControl = createAccessControl(permissions);
+
 function appUrl(path: `/${string}`, token?: string) {
 	const url = new URL(path, ORIGIN);
 	if (token) url.searchParams.set('token', token);
@@ -89,13 +94,21 @@ export const auth = betterAuth({
 		database: { generateId: () => newUuid() }
 	},
 	plugins: [
-		// Adds a role to each user ("user" or "admin"), bans and impersonation. Its operations are
-		// only reachable from server code that calls them: see "Access rules" in AGENTS.md.
+		// Adds a site-wide role to each user ("user", or "admin" for staff), bans and impersonation.
+		// Its operations are only reachable from server code that calls them: see "Access rules"
+		// in AGENTS.md.
 		admin(),
 		// Workspaces: every user belongs to at least one, and works in one at a time (the
 		// session's active organization). The UI calls them workspaces; Better Auth and the
 		// database call them organizations. See src/lib/server/workspaces/.
-		organization(),
+		organization({
+			ac: accessControl,
+			roles: {
+				owner: accessControl.newRole(roleGrants.owner),
+				admin: accessControl.newRole(roleGrants.admin),
+				member: accessControl.newRole(roleGrants.member)
+			}
+		}),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });

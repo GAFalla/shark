@@ -72,5 +72,5 @@ Ready.
 
   pnpm dev                        start the app at http://localhost:5173
   http://localhost:8125           read the emails the app sends
-  pnpm auth:make-admin <email>    make an account an admin, after signing up
+  pnpm auth:make-staff <email>    make an account staff, after signing up
 `);

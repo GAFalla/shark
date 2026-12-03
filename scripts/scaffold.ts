@@ -284,3 +284,9 @@ execFileSync('pnpm', ['exec', 'prettier', '--write', ...new Set(written)], { std
 
 console.log(`Written:\n${written.map((path) => `  ${path}`).join('\n')}`);
 if (kind !== 'feature') console.log('\nFill in the TODOs. Lint reports what is left unfinished.');
+if (kind === 'feature') {
+	console.log(
+		`\nNext: add a "${feature}" resource to src/lib/server/shared/permissions.ts and grant it to the` +
+			` roles that need it, and list its pages in src/lib/server/page-permissions.ts.`
+	);
+}

@@ -37,7 +37,7 @@ function remoteFunctionRules(wrappers) {
 		},
 		{
 			selector:
-				':matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(authed|anonymous|admin)$/]',
+				':matches(FunctionDeclaration, VariableDeclarator)[id.name=/^(authed|anonymous|staff)$/]',
 			message: 'Import the wrappers from #lib/server/access.ts. Do not redefine them.'
 		}
 	];
@@ -447,7 +447,7 @@ export default defineConfig(
 		rules: {
 			'no-restricted-syntax': [
 				'error',
-				...remoteFunctionRules('authed|anonymous|admin'),
+				...remoteFunctionRules('authed|anonymous|staff'),
 				...untranslatedTextRules
 			],
 			// Remote functions are entry points: they call a feature's use cases, which take the
@@ -474,10 +474,10 @@ export default defineConfig(
 		}
 	},
 	{
-		// Remote functions that live in the (admin) route group are for admins only.
-		files: ['src/routes/\\(admin\\)/**/*.remote.ts'],
+		// Remote functions that live in the (staff) route group are for staff only.
+		files: ['src/routes/\\(staff\\)/**/*.remote.ts'],
 		rules: {
-			'no-restricted-syntax': ['error', ...remoteFunctionRules('admin'), ...untranslatedTextRules]
+			'no-restricted-syntax': ['error', ...remoteFunctionRules('staff'), ...untranslatedTextRules]
 		}
 	},
 	{

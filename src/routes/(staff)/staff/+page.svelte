@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { getAllNotes } from './admin.remote.ts';
+	import { getAllNotes } from './staff.remote.ts';
 
 	const notes = $derived(await getAllNotes());
 </script>
 
 <svelte:head>
-	<title>{m.page_title({ page: m.admin_heading() })}</title>
+	<title>{m.page_title({ page: m.staff_heading() })}</title>
 </svelte:head>
 
 <header class="grid gap-1">
-	<h1 class="text-heading">{m.admin_heading()}</h1>
-	<p class="text-body text-muted-foreground">{m.admin_description()}</p>
+	<h1 class="text-heading">{m.staff_heading()}</h1>
+	<p class="text-body text-muted-foreground">{m.staff_description()}</p>
 </header>
 
 {#if notes.length}
@@ -24,5 +24,5 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="text-body text-muted-foreground">{m.admin_empty()}</p>
+	<p class="text-body text-muted-foreground">{m.staff_empty()}</p>
 {/if}

@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import {
-	adminFile,
-	adminUser,
+	staffFile,
+	staffUser,
 	authFile,
 	deleteUser,
-	makeAdmin,
+	makeStaff,
 	sharedUser,
 	signUpAndConfirm,
 	test as setup
@@ -24,9 +24,9 @@ setup('create the shared account', async ({ page }) => {
 	await page.context().storageState({ path: authFile });
 });
 
-setup('create the admin account', async ({ page }) => {
-	await createAccount(page, adminUser);
+setup('create the staff account', async ({ page }) => {
+	await createAccount(page, staffUser);
 	// The role is read from the database on every request, so the saved session picks it up.
-	await makeAdmin(adminUser.email);
-	await page.context().storageState({ path: adminFile });
+	await makeStaff(staffUser.email);
+	await page.context().storageState({ path: staffFile });
 });

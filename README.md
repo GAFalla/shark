@@ -36,7 +36,7 @@ pnpm dev
 | `pnpm db:migrate`              | Apply migrations that the database has not had yet       |
 | `pnpm db:studio`               | Open Drizzle Studio                                      |
 | `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
-| `pnpm auth:make-admin <email>` | Give an existing account the admin role                  |
+| `pnpm auth:make-staff <email>` | Make an existing account staff (runs the app)            |
 | `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |
 | `pnpm make:feature <f> <E>`    | Start a server feature (see Architecture in `AGENTS.md`) |
 | `pnpm make:command <f> <name>` | Add a command to a feature, plugged into its `index.ts`  |
@@ -82,7 +82,7 @@ Where and how an app built on this is hosted is decided per project. Whatever th
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Only behind a reverse proxy or load balancer, which most hosts use. Without them every visitor shares one sign-in rate limit. See Access and sign-in. |
 | `PORT`, `HOST`                | Where the server listens. Many hosts set `PORT` themselves.                                                                                           |
 
-Then make the first admin: sign up through the app, and run `pnpm auth:make-admin <email>` with `DATABASE_URL` pointing at production.
+Then make the first staff member: sign up through the app, and run `pnpm auth:make-staff <email>` with `DATABASE_URL` pointing at production.
 
 ## CI
 
@@ -127,7 +127,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/lib/components/app/` — the app shell: sidebar, account menu and page frame
 - `src/routes/(public)/` — the only pages a signed-out visitor can open
 - `src/routes/(app)/` — signed-in pages, shown inside the app shell
-- `src/routes/(admin)/` — pages only admins can open
+- `src/routes/(staff)/` — pages only staff can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
 - `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`), and one folder per feature laid out as described under "Architecture" in `AGENTS.md` (`notes/`)
 - `src/hooks.server.ts` — session lookup and the route guard
@@ -139,15 +139,17 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 
 ## Access and sign-in
 
-The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, pages in `src/routes/(admin)/` are for admins only, and every server function declares whether it is public, private or admin-only. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
+The app is private by default: every page needs a session unless it is in `src/routes/(public)/`, pages in `src/routes/(staff)/` are for staff only, pages in `src/routes/(app)/` need the permission listed for them, and every server function declares whether it is public, private or staff-only. The rules are written out under "Access rules" in `AGENTS.md`, and `pnpm lint` enforces the one for server functions.
 
 New accounts must confirm their email address before they can sign in: sign-up sends a link, and following it confirms the address and signs the person in. "Forgot password?" on the sign-in page sends a link to set a new one, which also ends that account's other sessions. Neither form reveals whether an address has an account.
 
 Every user works in a **workspace** (an _organization_ in Better Auth's organization plugin and in the database). Each new user gets one of their own, "<Name>'s workspace", on their first visit, with themselves as its owner; members have the role `owner`, `admin` or `member` there. Data that belongs to a workspace is visible to everyone in it.
 
-Separately, users have a site-wide role, `user` or `admin`, from Better Auth's admin plugin, for the people who run the app. Nobody can promote themselves, so make the first site admin with `pnpm auth:make-admin <email>` after that person has signed up.
+What each role may do is a list of permissions in `src/lib/server/shared/permissions.ts`: owners everything, admins everything but delete the workspace, members use it.
 
-The notes pages (`/notes` and `/admin`) are a worked example of rows that belong to a workspace, of a rule about who may change them (the author, or the workspace's owners and admins), and of a site-admin-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(admin)/admin/`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
+Separately, **staff** are the people who run the app, across every workspace: users with Better Auth's site-wide `admin` role. Nobody can promote themselves, so make the first staff member with `pnpm auth:make-staff <email>` after that person has signed up.
+
+The notes pages (`/notes` and `/staff`) are a worked example of rows that belong to a workspace, of permissions and a rule about who may change them (the author, or anyone whose role may delete any note), and of a staff-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(staff)/staff/`, the `note` permissions in `src/lib/server/shared/permissions.ts` and its entry in `src/lib/server/page-permissions.ts`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
 
 Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
 

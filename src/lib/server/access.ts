@@ -3,7 +3,7 @@ import { getRequestEvent } from '$app/server';
 import { m } from '#lib/paraglide/messages.js';
 import type { User } from '#lib/server/auth.ts';
 import { withHttpErrors } from '#lib/server/http.ts';
-import type { Actor, AdminActor } from '#lib/server/shared/actor.ts';
+import type { Actor, StaffActor } from '#lib/server/shared/actor.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import { workspaces } from '#lib/server/workspaces/index.ts';
 
@@ -47,11 +47,11 @@ export async function actorFor(user: User, activeWorkspaceId: string | null | un
 }
 
 /**
- * Returns the actor as an `AdminActor` if they are a site admin, otherwise `undefined`. The
- * only place an `AdminActor` is made.
+ * Returns the actor as a `StaffActor` if they are staff, otherwise `undefined`. The only place a
+ * `StaffActor` is made. Staff are the users with Better Auth's site-wide "admin" role.
  */
-export function asAdmin(actor: Actor | undefined): AdminActor | undefined {
-	return actor?.siteRoles.includes('admin') ? (actor as AdminActor) : undefined;
+export function asStaff(actor: Actor | undefined): StaffActor | undefined {
+	return actor?.siteRoles.includes('admin') ? (actor as StaffActor) : undefined;
 }
 
 /** Marks a remote function as public on purpose: anyone can call it, signed in or not. */
@@ -79,17 +79,17 @@ export function authed<Args extends unknown[], Out>(
 }
 
 /**
- * Marks a remote function as admin-only. Callers without a session get a 401, other users a
- * 403, and the handler receives the admin as its first argument.
+ * Marks a remote function as staff-only. Callers without a session get a 401, other users a
+ * 403, and the handler receives the staff member as its first argument.
  */
-export function admin<Args extends unknown[], Out>(
-	handler: (admin: AdminActor, ...args: Args) => Out
+export function staff<Args extends unknown[], Out>(
+	handler: (staffActor: StaffActor, ...args: Args) => Out
 ): (...args: Args) => Out {
 	return withHttpErrors((...args) => {
 		const { actor } = getRequestEvent().locals;
 		if (!actor) error(401, m.error_sign_in_to_continue());
-		const adminActor = asAdmin(actor);
-		if (!adminActor) error(403, m.error_no_access());
-		return handler(adminActor, ...args);
+		const staffActor = asStaff(actor);
+		if (!staffActor) error(403, m.error_no_access());
+		return handler(staffActor, ...args);
 	});
 }

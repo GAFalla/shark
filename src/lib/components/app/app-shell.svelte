@@ -26,7 +26,7 @@
 		theme,
 		children
 	}: {
-		user: { name: string; email: string; isAdmin: boolean; workspace: { name: string } };
+		user: { name: string; email: string; isStaff: boolean; workspace: { name: string } };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
 		children: Snippet;
@@ -36,8 +36,8 @@
 	const links = $derived([
 		{ href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
 		{ href: resolve('/(app)/notes'), label: m.nav_notes(), icon: StickyNoteIcon },
-		...(user.isAdmin
-			? [{ href: resolve('/(admin)/admin'), label: m.nav_admin(), icon: ShieldIcon }]
+		...(user.isStaff
+			? [{ href: resolve('/(staff)/staff'), label: m.nav_staff(), icon: ShieldIcon }]
 			: [])
 	]);
 

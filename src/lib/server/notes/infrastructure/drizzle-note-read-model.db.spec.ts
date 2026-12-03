@@ -32,7 +32,7 @@ describe('the Drizzle note read model', () => {
 			]);
 		}));
 
-	test('lists every note with its owner for site admins', () =>
+	test('lists every note with its owner for staff', () =>
 		inRolledBackTransaction(async (tx) => {
 			const repository = makeDrizzleNoteRepository(tx);
 			const readModel = makeDrizzleNoteReadModel(tx);
