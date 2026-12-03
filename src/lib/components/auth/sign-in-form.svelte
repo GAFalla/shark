@@ -10,6 +10,8 @@
 	/** The page to go back to after signing in, from the sign-in address. */
 	let { returnTo = '' }: { returnTo?: string } = $props();
 
+	// Unique on the page and the same on server and client, for linking labels to fields.
+	const uid = $props.id();
 	const { email, _password, redirectTo } = signIn.fields;
 	// Issues that belong to the form as a whole, such as a wrong password.
 	const formIssues = $derived(signIn.fields.allIssues()?.filter((issue) => !issue.path.length));
@@ -28,8 +30,8 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for="sign-in-email">Email</Label>
-				<Input id="sign-in-email" autocomplete="email" {...email.as('email')} />
+				<Label for={`${uid}-email`}>Email</Label>
+				<Input id={`${uid}-email`} autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
@@ -37,13 +39,13 @@
 
 			<div class="grid gap-field">
 				<div class="flex items-center justify-between">
-					<Label for="sign-in-password">Password</Label>
+					<Label for={`${uid}-password`}>Password</Label>
 					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
 						Forgot password?
 					</Button>
 				</div>
 				<Input
-					id="sign-in-password"
+					id={`${uid}-password`}
 					autocomplete="current-password"
 					{..._password.as('password')}
 				/>

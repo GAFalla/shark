@@ -7,6 +7,8 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 
+	// Unique on the page and the same on server and client, for linking labels to fields.
+	const uid = $props.id();
 	const { email } = requestPasswordReset.fields;
 	// Issues that belong to the form as a whole, such as the rate limit.
 	const formIssues = $derived(
@@ -42,8 +44,8 @@
 				{/if}
 
 				<div class="grid gap-field">
-					<Label for="forgot-password-email">Email</Label>
-					<Input id="forgot-password-email" autocomplete="email" {...email.as('email')} />
+					<Label for={`${uid}-email`}>Email</Label>
+					<Input id={`${uid}-email`} autocomplete="email" {...email.as('email')} />
 					{#each email.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>
 					{/each}

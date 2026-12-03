@@ -6,6 +6,7 @@
 	import { addNote, getNotes, removeNote } from './notes.remote.ts';
 	import { noteSchema } from './notes.schema.ts';
 
+	const uid = $props.id();
 	const notes = $derived(await getNotes());
 	const { text } = addNote.fields;
 </script>
@@ -22,7 +23,17 @@
 <form
 	{...addNote.preflight(noteSchema).enhance(async (form) => {
 		try {
-			if (await form.submit()) {
+			// The note shows straight away. The override ends when the server answers: with the
+			// saved list if it worked, or the list as it was if it did not.
+			const added = await form
+				.submit()
+				.updates(
+					getNotes().withOverride((current) => [
+						{ id: crypto.randomUUID(), text: (form.fields.text.value() ?? '').trim() },
+						...current
+					])
+				);
+			if (added) {
 				form.element.reset();
 				toast.success('Note added');
 			}
@@ -33,8 +44,8 @@
 	novalidate
 	class="grid gap-field"
 >
-	<Label for="note-text">New note</Label>
-	<Input id="note-text" autocomplete="off" {...text.as('text')} />
+	<Label for={`${uid}-text`}>New note</Label>
+	<Input id={`${uid}-text`} autocomplete="off" {...text.as('text')} />
 	{#each text.issues() as issue (issue.message)}
 		<p class="text-body text-destructive">{issue.message}</p>
 	{/each}
@@ -44,13 +55,18 @@
 {#if notes.length}
 	<ul class="grid gap-field">
 		{#each notes as note (note.id)}
-			{@const remove = removeNote.for(note.id)}
+			{const remove = removeNote.for(note.id)}
 			<li class="flex items-center justify-between gap-4">
 				<span class="text-body">{note.text}</span>
 				<form
 					{...remove.enhance(async (form) => {
 						try {
-							await form.submit();
+							// The note disappears straight away, and comes back if the server refuses.
+							await form
+								.submit()
+								.updates(
+									getNotes().withOverride((current) => current.filter(({ id }) => id !== note.id))
+								);
 							toast.success('Note deleted');
 						} catch {
 							toast.error('Could not delete the note. Try again.');

@@ -7,6 +7,8 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 
+	// Unique on the page and the same on server and client, for linking labels to fields.
+	const uid = $props.id();
 	const { name, email, _password } = signUp.fields;
 	// Issues that belong to the form as a whole rather than to one field.
 	const formIssues = $derived(signUp.fields.allIssues()?.filter((issue) => !issue.path.length));
@@ -24,24 +26,24 @@
 			{/each}
 
 			<div class="grid gap-field">
-				<Label for="sign-up-name">Name</Label>
-				<Input id="sign-up-name" autocomplete="name" {...name.as('text')} />
+				<Label for={`${uid}-name`}>Name</Label>
+				<Input id={`${uid}-name`} autocomplete="name" {...name.as('text')} />
 				{#each name.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
 			<div class="grid gap-field">
-				<Label for="sign-up-email">Email</Label>
-				<Input id="sign-up-email" autocomplete="email" {...email.as('email')} />
+				<Label for={`${uid}-email`}>Email</Label>
+				<Input id={`${uid}-email`} autocomplete="email" {...email.as('email')} />
 				{#each email.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}
 			</div>
 
 			<div class="grid gap-field">
-				<Label for="sign-up-password">Password</Label>
-				<Input id="sign-up-password" autocomplete="new-password" {..._password.as('password')} />
+				<Label for={`${uid}-password`}>Password</Label>
+				<Input id={`${uid}-password`} autocomplete="new-password" {..._password.as('password')} />
 				{#each _password.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{:else}
