@@ -6,7 +6,7 @@
 //   pnpm make:query <feature> <name>       e.g. pnpm make:query notes search-notes
 //
 // A command is given the feature's repository and a query its read model, and each is plugged
-// into the feature's index.ts.
+// into the wiring function in the feature's index.ts.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -57,32 +57,35 @@ function portOf(suffix: 'Repository' | 'ReadModel') {
 	return { type, file: file.replace(/\.ts$/, ''), variable: camel(type) };
 }
 
-/** Adds lines to index.ts: an import after the last import, a line after the last match. */
-function insert(lines: string[], importLine: string, line: string, after: RegExp) {
-	lines.splice(lines.findLastIndex((entry) => entry.startsWith('import ')) + 1, 0, importLine);
-	const anchor = lines.findLastIndex((entry) => after.test(entry));
-	const firstExport = lines.findIndex((entry) => entry.startsWith('export '));
-	lines.splice(anchor >= 0 ? anchor + 1 : firstExport, 0, line);
-}
-
-/** Plugs a use case into index.ts, creating the port's adapter there first if it is not yet. */
+/** Plugs a use case into the wiring function in index.ts, adding the port's adapter if needed. */
 function plugIn(useCase: string, folder: 'commands' | 'queries', port: ReturnType<typeof portOf>) {
 	const lines = readFileSync(indexPath, 'utf8').split('\n');
+	const addImport = (line: string) =>
+		lines.splice(lines.findLastIndex((entry) => entry.startsWith('import ')) + 1, 0, line);
 
-	if (!lines.some((line) => line.startsWith(`const ${port.variable} =`))) {
-		insert(
-			lines,
-			`import { makeDrizzle${port.type} } from './infrastructure/drizzle-${port.file}.ts';`,
-			`const ${port.variable} = makeDrizzle${port.type}(db);`,
-			/^const \w+ = makeDrizzle/
+	const wiring = lines.findIndex((line) => /^export function make\w+\(deps/.test(line));
+	const returnLine = lines.findIndex((line, index) => index > wiring && line === '\treturn {');
+	if (wiring < 0 || returnLine < 0) fail(`Could not find the wiring function in ${indexPath}.`);
+
+	if (!lines.some((line) => line.startsWith(`\tconst ${port.variable} =`))) {
+		addImport(
+			`import { makeDrizzle${port.type} } from './infrastructure/drizzle-${port.file}.ts';`
 		);
+		// Adapters go just before the blank line above `return {`.
+		const at = lines.findIndex((line, index) => index > wiring && line === '\treturn {') - 1;
+		lines.splice(at, 0, `\tconst ${port.variable} = makeDrizzle${port.type}(deps.db);`);
 	}
 
-	insert(
-		lines,
-		`import { make${pascal(useCase)} } from './application/${folder}/${useCase}.ts';`,
-		`export const ${camel(pascal(useCase))} = make${pascal(useCase)}({ ${port.variable} });`,
-		/^export const /
+	addImport(`import { make${pascal(useCase)} } from './application/${folder}/${useCase}.ts';`);
+	const close = lines.findIndex(
+		(line, index) => index > wiring && line === '\t};' && lines[index - 1] !== '\treturn {'
+	);
+	const last = close - 1;
+	if (!lines[last].endsWith(',')) lines[last] += ',';
+	lines.splice(
+		close,
+		0,
+		`\t\t${camel(pascal(useCase))}: make${pascal(useCase)}({ ${port.variable} })`
 	);
 
 	writeFileSync(indexPath, lines.join('\n'));
@@ -100,19 +103,33 @@ if (kind === 'feature') {
 	const file = toKebab(entity);
 	const readModel = `${camel(entity)}ReadModel`;
 	const listName = `List${pascal(feature)}`;
+	const wiring = `make${pascal(feature)}`;
 
 	written.push(
 		create(
 			join(root, 'domain', `${file}.ts`),
-			`/** TODO: what ${article(entity)} ${entity} is, in the app's own words. */
+			`import type { Brand } from '#lib/server/shared/brand.ts';
+import { ValidationError } from '#lib/server/shared/errors.ts';
+import { isUuid } from '#lib/server/shared/ids.ts';
+
+export type ${entity}Id = Brand<string, '${entity}Id'>;
+
+/** TODO: what ${article(entity)} ${entity} is, in the app's own words. */
 export type ${entity} = {
-	readonly id: string;
+	readonly id: ${entity}Id;
 };
+
+/** Checks that a value is ${article(entity)} ${entity.toLowerCase()} id. */
+export function ${camel(entity)}Id(value: string): ${entity}Id {
+	if (!isUuid(value)) throw new ValidationError('${article(entity).replace(/^./, (letter) => letter.toUpperCase())} ${entity.toLowerCase()} id must be a UUID');
+	return value as ${entity}Id;
+}
 `
 		),
 		create(
 			join(root, 'application/ports', `${file}-repository.ts`),
-			`import type { ${entity} } from '../../domain/${file}.ts';
+			`import type { UserId } from '#lib/server/shared/ids.ts';
+import type { ${entity}, ${entity}Id } from '../../domain/${file}.ts';
 
 // The write side: what commands need to change ${feature}, and to read what they decide on.
 // infrastructure/ implements it; tests pass a fake. Each command asks only for the methods it
@@ -120,20 +137,21 @@ export type ${entity} = {
 
 export type ${entity}Repository = {
 	/** The ${entity.toLowerCase()} with this id, if it belongs to this user. */
-	getOwned(ownerId: string, id: string): Promise<${entity} | undefined>;
+	getOwned(ownerId: UserId, id: ${entity}Id): Promise<${entity} | undefined>;
 };
 `
 		),
 		create(
 			join(root, 'application/ports', `${file}-read-model.ts`),
-			`import type { ${entity} } from '../../domain/${file}.ts';
+			`import type { UserId } from '#lib/server/shared/ids.ts';
+import type { ${entity} } from '../../domain/${file}.ts';
 
 // The read side: what queries need to show ${feature}. It returns what a screen needs, which may
 // be more than the domain type. It never changes anything.
 
 export type ${entity}ReadModel = {
 	/** The ${feature} that belong to this user. */
-	listOwnedBy(ownerId: string): Promise<${entity}[]>;
+	listOwnedBy(ownerId: UserId): Promise<${entity}[]>;
 };
 `
 		),
@@ -159,7 +177,8 @@ import type { ${entity}Repository } from '../application/ports/${file}-repositor
 
 /**
  * The ${entity.toLowerCase()} repository on Postgres. Add the table to
- * src/lib/server/db/app.schema.ts, then write each method. Check ownership inside the query.
+ * src/lib/server/db/app.schema.ts (typing its columns with $type<${entity}Id>() and so on), then
+ * write each method. Check ownership inside the query.
  */
 export function makeDrizzle${entity}Repository(_db: Database): ${entity}Repository {
 	return {
@@ -186,18 +205,30 @@ export function makeDrizzle${entity}ReadModel(_db: Database): ${entity}ReadModel
 		),
 		create(
 			indexPath,
-			`import { db } from '#lib/server/db/index.ts';
+			`import { db as appDatabase, type Database } from '#lib/server/db/index.ts';
+import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import { newUuid } from '#lib/server/uuid.ts';
 import { make${listName} } from './application/queries/list-${feature}.ts';
 import { makeDrizzle${entity}ReadModel } from './infrastructure/drizzle-${file}-read-model.ts';
 
-// The ${feature} feature as the rest of the app sees it. Entry points import from this file
-// only. This is also where the adapters are plugged into the use cases.
+// The ${feature} feature as the rest of the app sees it. Entry points import from this file only.
 
-const ${readModel} = makeDrizzle${entity}ReadModel(db);
+/**
+ * Plugs the adapters into the use cases. \`db\` is the app's database or a transaction inside it.
+ * A command that creates something takes \`newId: deps.newId\`.
+ */
+export function ${wiring}(deps: { db: Database; newId: IdGenerator }) {
+	const ${readModel} = makeDrizzle${entity}ReadModel(deps.db);
 
-export const ${camel(listName)} = make${listName}({ ${readModel} });
+	return {
+		${camel(listName)}: make${listName}({ ${readModel} })
+	};
+}
 
-export type { ${entity} } from './domain/${file}.ts';
+/** The ${feature} feature on the app's database, for the entry points. */
+export const ${camel(pascal(feature))} = ${wiring}({ db: appDatabase, newId: newUuid });
+
+export type { ${entity}, ${entity}Id } from './domain/${file}.ts';
 `
 		)
 	);
@@ -207,8 +238,9 @@ export type { ${entity} } from './domain/${file}.ts';
 	const port = portOf(kind === 'command' ? 'Repository' : 'ReadModel');
 	const todo =
 		kind === 'command'
-			? `// TODO: load what you decide on and make the change through the repository. Throw an
-		// error from src/lib/server/shared/errors.ts when something is missing or not theirs.`
+			? `// TODO: take an input object of plain values and check them with the domain's functions.
+		// Load what you decide on and make the change through the repository. Throw an error
+		// from src/lib/server/shared/errors.ts when something is missing or not theirs.`
 			: `// TODO: ask the read model for what the actor may see.`;
 
 	written.push(

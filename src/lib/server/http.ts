@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
-import { NotFoundError } from '#lib/server/shared/errors.ts';
+import { NotFoundError, ValidationError } from '#lib/server/shared/errors.ts';
 
 // Turns the errors use cases throw (src/lib/server/shared/errors.ts) into HTTP errors, in one
 // place. The access wrappers apply it to every remote function; an endpoint or hook that calls a
@@ -8,6 +8,7 @@ import { NotFoundError } from '#lib/server/shared/errors.ts';
 
 function rethrowAsHttp(caught: unknown): never {
 	if (caught instanceof NotFoundError) error(404, m.error_not_found_item());
+	if (caught instanceof ValidationError) error(400, m.error_invalid_input());
 	// Anything else, including SvelteKit's own redirects and errors, passes through unchanged.
 	throw caught;
 }

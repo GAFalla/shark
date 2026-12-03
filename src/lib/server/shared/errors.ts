@@ -20,3 +20,12 @@ export class NotFoundError extends DomainError {
 		super(`${what} not found`);
 	}
 }
+
+/**
+ * Something given to a use case breaks a rule about what is valid, such as an empty note. The
+ * entry point's schema normally catches it first with a friendlier message; this is the rule
+ * itself, which holds whoever calls the use case.
+ */
+export class ValidationError extends DomainError {
+	override name = 'ValidationError';
+}

@@ -8,6 +8,13 @@
       "when": 1796037029262,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796306354586,
+      "tag": "0001_app_generates_note_ids",
+      "breakpoints": true
     }
   ]
 }

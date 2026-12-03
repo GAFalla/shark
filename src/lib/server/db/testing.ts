@@ -1,6 +1,8 @@
 import { TransactionRollbackError } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import type { UserId } from '#lib/server/shared/ids.ts';
+import { newUuid } from '#lib/server/uuid.ts';
 import type { Database } from './index.ts';
 import * as schema from './schema.ts';
 
@@ -29,7 +31,8 @@ export async function inRolledBackTransaction(work: (tx: Database) => Promise<vo
 
 /** Adds a user directly, for tests that need rows owned by someone. */
 export async function addTestUser(tx: Database, name: string) {
-	const id = crypto.randomUUID();
-	await tx.insert(schema.user).values({ id, name, email: `${id}@example.com` });
-	return { id, name, email: `${id}@example.com` };
+	const id = newUuid() as UserId;
+	const email = `${id}@example.com`;
+	await tx.insert(schema.user).values({ id, name, email });
+	return { id, name, email, roles: [] };
 }

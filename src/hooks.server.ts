@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
-import { asAdmin } from '#lib/server/access.ts';
+import { asAdmin, toActor } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
@@ -87,7 +87,8 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
 	}
 
-	if (routeId.startsWith('/(admin)') && !asAdmin(event.locals.user)) {
+	const { user } = event.locals;
+	if (routeId.startsWith('/(admin)') && !(user && asAdmin(toActor(user)))) {
 		error(403, m.error_no_access_page());
 	}
 
