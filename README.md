@@ -104,6 +104,8 @@ Dependabot (`.github/dependabot.yml`) opens pull requests every Monday: one for 
 
 `pnpm test:e2e` builds the app and runs the `*.e2e.ts` files against the production server. It needs the database and mail catcher running (`pnpm db:start`).
 
+The tests use a database of their own on the same server: the app's database name with `_e2e` after it (`local_e2e`), created the first time they run, with the migrations applied by the test server as a deployment would. So `pnpm dev` and the tests can run at once without sharing rows, and the dev server's outbox never handles the tests' events. To start the test database afresh, drop it; the next run creates it again.
+
 - **Import `test` and `expect` from `playwright/fixtures.ts`**, not from `@playwright/test`. That gives each test its own client address, so the sign-in rate limit never carries over from one test to another.
 - **Tests start signed in** as a shared account that `playwright/auth.setup.ts` creates once per run. Do not sign that account out or change it; a test that needs to do either creates its own.
 - **For a signed-out visitor**, add `test.use({ storageState: signedOut })`.

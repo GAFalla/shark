@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { e2eDatabaseUrl } from './playwright/database.ts';
 import { authFile, CLIENT_ADDRESS_HEADER } from './playwright/fixtures.ts';
 
 const ci = !!process.env.CI;
@@ -32,9 +33,13 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		// The real production server (adapter-node), started the way it runs behind a proxy.
-		command: 'pnpm run build && node --env-file-if-exists=.env build',
+		// The real production server (adapter-node), started the way it runs behind a proxy, on a
+		// database of its own (playwright/database.ts), which is created first if need be.
+		command:
+			'node scripts/e2e-database.ts && pnpm run build && node --env-file-if-exists=.env build',
 		env: {
+			// Wins over .env: --env-file never replaces a variable that is already set.
+			DATABASE_URL: e2eDatabaseUrl(),
 			PORT: String(port),
 			ORIGIN: origin,
 			ADDRESS_HEADER: CLIENT_ADDRESS_HEADER,
