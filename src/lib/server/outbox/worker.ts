@@ -1,0 +1,292 @@
+import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import type { Database } from '#lib/server/db/index.ts';
+import { outboxDelivery, outboxEvent } from '#lib/server/db/schema.ts';
+import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import { DELIVERY_GAVE_UP, type DeliveryGaveUp } from './application-events.ts';
+import { PermanentFailure } from './errors.ts';
+import { recordEvent } from './event-recorder.ts';
+import type { AnyEventHandlers, EventHandler } from './handlers.ts';
+
+// The outbox worker. It turns each recorded event into one delivery per handler, then runs the
+// deliveries that are due, retrying failures with growing delays until it gives up.
+//
+// Several servers can run it against one database: rows are claimed with `FOR UPDATE SKIP
+// LOCKED`, so each is taken by one worker at a time. A claimed delivery is leased, not locked:
+// its `available_at` moves past the lease, so a worker that dies mid-delivery leaves it to be
+// tried again once the lease runs out. A handler can therefore run more than once.
+
+export type OutboxSettings = {
+	/** How many events, and how many deliveries, to take per round. */
+	batchSize: number;
+	/** How many tries a delivery gets before the outbox gives up on it. */
+	maxAttempts: number;
+	/** How long a claimed delivery is left to its worker before another may take it. */
+	leaseSeconds: number;
+	/** How long to wait after the given failed attempt (1 for the first) before the next. */
+	retryDelaySeconds: (attempt: number) => number;
+	/** How long to wait between rounds when nothing wakes the worker. */
+	pollMilliseconds: number;
+	/** How long delivered events are kept, and dead deliveries. */
+	keepDoneDays: number;
+	keepDeadDays: number;
+};
+
+/**
+ * 30 seconds, doubling each time to at most six hours, give or take a fifth so that deliveries
+ * that failed together do not all retry together. Eight attempts span about two hours.
+ */
+export function retryDelaySeconds(attempt: number) {
+	const delay = Math.min(30 * 2 ** (attempt - 1), 6 * 60 * 60);
+	return Math.round(delay * (0.8 + Math.random() * 0.4));
+}
+
+export const defaultSettings: OutboxSettings = {
+	batchSize: 10,
+	maxAttempts: 8,
+	leaseSeconds: 60,
+	retryDelaySeconds,
+	pollMilliseconds: 10_000,
+	keepDoneDays: 7,
+	keepDeadDays: 30
+};
+
+type Log = Pick<Console, 'warn' | 'error'>;
+
+type ClaimedDelivery = {
+	id: string;
+	handler: string;
+	attempts: number;
+	eventId: string;
+	kind: 'domain' | 'application';
+	type: string;
+	payload: unknown;
+	occurredAt: Date;
+};
+
+export function makeOutboxWorker({
+	db,
+	handlers,
+	newId,
+	settings = defaultSettings,
+	log = console
+}: {
+	db: Database;
+	/** The app's list of who reacts to what: src/lib/server/event-handlers.ts. */
+	handlers: AnyEventHandlers;
+	newId: IdGenerator;
+	settings?: OutboxSettings;
+	log?: Log;
+}) {
+	/** Creates the deliveries for events that have none yet: one per handler of the event's type. */
+	const dispatch = () =>
+		db.transaction(async (tx) => {
+			const events = await tx
+				.select({ id: outboxEvent.id, type: outboxEvent.type })
+				.from(outboxEvent)
+				.where(isNull(outboxEvent.dispatchedAt))
+				.orderBy(asc(outboxEvent.occurredAt))
+				.limit(settings.batchSize)
+				.for('update', { skipLocked: true });
+			if (!events.length) return 0;
+
+			const deliveries = events.flatMap((event) =>
+				Object.keys(handlers[event.type] ?? {}).map((handler) => ({
+					id: newId(),
+					eventId: event.id,
+					handler
+				}))
+			);
+			if (deliveries.length) {
+				await tx.insert(outboxDelivery).values(deliveries).onConflictDoNothing();
+			}
+			await tx
+				.update(outboxEvent)
+				.set({ dispatchedAt: sql`now()` })
+				.where(
+					inArray(
+						outboxEvent.id,
+						events.map((event) => event.id)
+					)
+				);
+			return events.length;
+		});
+
+	/** Takes the deliveries that are due, leasing each to this worker and counting the attempt. */
+	async function claim(): Promise<ClaimedDelivery[]> {
+		const due = db
+			.select({ id: outboxDelivery.id })
+			.from(outboxDelivery)
+			.where(and(eq(outboxDelivery.status, 'pending'), lte(outboxDelivery.availableAt, sql`now()`)))
+			.orderBy(asc(outboxDelivery.availableAt))
+			.limit(settings.batchSize)
+			.for('update', { skipLocked: true });
+
+		return db
+			.update(outboxDelivery)
+			.set({
+				availableAt: sql`now() + ${settings.leaseSeconds}::int * interval '1 second'`,
+				attempts: sql`${outboxDelivery.attempts} + 1`
+			})
+			.from(outboxEvent)
+			.where(and(inArray(outboxDelivery.id, due), eq(outboxEvent.id, outboxDelivery.eventId)))
+			.returning({
+				id: outboxDelivery.id,
+				handler: outboxDelivery.handler,
+				attempts: outboxDelivery.attempts,
+				eventId: outboxEvent.id,
+				kind: outboxEvent.kind,
+				type: outboxEvent.type,
+				payload: outboxEvent.payload,
+				occurredAt: outboxEvent.occurredAt
+			});
+	}
+
+	/** Runs one delivery's handler, and records how it went. */
+	async function deliver(delivery: ClaimedDelivery) {
+		// Only while this worker still holds it: if its lease ran out, another worker has it now.
+		const stillOurs = and(
+			eq(outboxDelivery.id, delivery.id),
+			eq(outboxDelivery.attempts, delivery.attempts)
+		);
+
+		try {
+			const handler = handlers[delivery.type]?.[delivery.handler] as
+				EventHandler<unknown> | undefined;
+			if (!handler) {
+				throw new PermanentFailure(`No handler "${delivery.handler}" for ${delivery.type}`);
+			}
+			await handler(delivery.payload, {
+				eventId: delivery.eventId,
+				occurredAt: delivery.occurredAt
+			});
+			await db
+				.update(outboxDelivery)
+				.set({ status: 'done', finishedAt: sql`now()`, lastError: null })
+				.where(stillOurs);
+		} catch (caught) {
+			const error = caught instanceof Error ? `${caught.name}: ${caught.message}` : String(caught);
+			const where = `"${delivery.handler}" for ${delivery.type} (event ${delivery.eventId})`;
+
+			if (!(caught instanceof PermanentFailure) && delivery.attempts < settings.maxAttempts) {
+				const delay = settings.retryDelaySeconds(delivery.attempts);
+				await db
+					.update(outboxDelivery)
+					.set({
+						availableAt: sql`now() + ${delay}::int * interval '1 second'`,
+						lastError: error
+					})
+					.where(stillOurs);
+				log.warn(
+					`Outbox: ${where} failed on attempt ${delivery.attempts}; retrying in ${delay}s`,
+					caught
+				);
+				return;
+			}
+
+			log.error(`Outbox: gave up on ${where} after ${delivery.attempts} attempts`, caught);
+			await db.transaction(async (tx) => {
+				await tx
+					.update(outboxDelivery)
+					.set({ status: 'dead', finishedAt: sql`now()`, lastError: error })
+					.where(stillOurs);
+				// A failure to handle a failure is only logged, so failures cannot loop.
+				if (delivery.type === DELIVERY_GAVE_UP) return;
+				const gaveUp: DeliveryGaveUp = {
+					type: DELIVERY_GAVE_UP,
+					eventId: delivery.eventId,
+					handler: delivery.handler,
+					attempts: delivery.attempts,
+					error,
+					event: delivery.payload as DeliveryGaveUp['event']
+				};
+				await recordEvent(tx, newId, 'application', gaveUp);
+			});
+		}
+	}
+
+	/** Deletes events whose deliveries are all done, or dead for long enough. */
+	async function prune() {
+		await db.execute(sql`
+			delete from ${outboxEvent} e
+			where e.dispatched_at < now() - ${settings.keepDoneDays}::int * interval '1 day'
+			and not exists (
+				select 1 from ${outboxDelivery} d
+				where d.event_id = e.id
+				and (d.status = 'pending'
+					or (d.status = 'dead'
+						and d.finished_at > now() - ${settings.keepDeadDays}::int * interval '1 day'))
+			)
+		`);
+	}
+
+	/**
+	 * One round: dispatches new events, then runs the deliveries that are due, one at a time.
+	 * Returns how much it found to do, so a busy worker goes straight on to the next round.
+	 */
+	async function runOnce() {
+		const dispatched = await dispatch();
+		const claimed = await claim();
+		for (const delivery of claimed) await deliver(delivery);
+		return dispatched + claimed.length;
+	}
+
+	let running = false;
+	let loop: Promise<void> | undefined;
+	let nudged = false;
+	let wakeUp = () => {};
+	let lastPrune = 0;
+
+	/** Waits for the next poll, or until `wake` is called. */
+	const idle = () =>
+		new Promise<void>((resolve) => {
+			if (nudged) return resolve();
+			const timer = setTimeout(resolve, settings.pollMilliseconds);
+			wakeUp = () => {
+				clearTimeout(timer);
+				resolve();
+			};
+		});
+
+	return {
+		runOnce,
+		prune,
+
+		/** Starts a new round as soon as the current one ends. Called when an event is recorded. */
+		wake() {
+			nudged = true;
+			wakeUp();
+		},
+
+		/** Keeps running rounds until `stop`. */
+		start() {
+			if (loop) return;
+			running = true;
+			loop = (async () => {
+				while (running) {
+					nudged = false;
+					let busy = false;
+					try {
+						busy = (await runOnce()) > 0;
+						if (Date.now() - lastPrune > 60 * 60 * 1000) {
+							await prune();
+							lastPrune = Date.now();
+						}
+					} catch (caught) {
+						log.error('Outbox: a round failed; trying again at the next one', caught);
+					}
+					if (running && !busy) await idle();
+				}
+			})();
+		},
+
+		/** Finishes the current round, then stops. */
+		async stop() {
+			running = false;
+			wakeUp();
+			await loop;
+			loop = undefined;
+		}
+	};
+}
+
+export type OutboxWorker = ReturnType<typeof makeOutboxWorker>;

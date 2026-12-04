@@ -46,6 +46,8 @@ pnpm dev
 
 The app sends email over SMTP, set by `SMTP_URL` and `EMAIL_FROM`. `src/lib/server/email.ts` is the one place that sends.
 
+Emails that follow from something a person did, such as an invitation, go through the **outbox**: the event is saved with the change, and a worker in the server sends the email afterwards, retrying for about two hours if the provider is down. If it gives up, or the provider refuses the address, the invitation is marked as not delivered and the inviter is emailed. Deliveries that failed are kept for 30 days in the `outbox_delivery` table, with their last error. See "Events and the outbox" in `AGENTS.md`.
+
 - **Locally**, `pnpm db:start` also runs a mail catcher. Nothing leaves your machine: read every email the app sends at http://localhost:8125. The end-to-end tests read them from there too.
 - **In production**, point `SMTP_URL` at your email provider (`smtp://user:password@host:587`) and set `EMAIL_FROM` to an address on a domain you have verified with them. Any provider that offers SMTP works, and changing provider needs no code change.
 
@@ -69,7 +71,8 @@ Where and how an app built on this is hosted is decided per project. Whatever th
 - **Applies migrations when it starts**, before it answers any request, so new code never runs against an old schema. Several instances starting at once take turns. The migrations are read from `drizzle/` in the folder the server starts in, so ship `drizzle/` beside `build/`.
 - **Answers `GET /health`** with 200 when it and its database are up, and 503 when the database cannot be reached. Point the host's health check at it.
 - **Sends security headers** on every response, including a Content Security Policy that only lets pages load scripts, styles, fonts and images from the app itself. Over HTTPS it also tells browsers to refuse plain HTTP for the host. The policy is set in `vite.config.ts`, the other headers in `src/lib/server/security-headers.ts`.
-- **Shuts down cleanly** when the host sends SIGTERM: it finishes the requests in progress, closes its database connections and exits.
+- **Delivers events in the background**: the outbox worker starts with the server and works through the emails and other reactions that changes recorded. Several instances can run it at once.
+- **Shuts down cleanly** when the host sends SIGTERM: it finishes the requests in progress and the outbox's current round, closes its database connections and exits.
 
 **What each deployment must supply**
 
@@ -129,7 +132,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/routes/(app)/` — signed-in pages, shown inside the app shell
 - `src/routes/(staff)/` — pages only staff can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
-- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`), and one folder per feature laid out as described under "Architecture" in `AGENTS.md` (`notes/`)
+- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`), the outbox (`outbox/`) and the list of who reacts to which event (`event-handlers.ts`), and one folder per feature laid out as described under "Architecture" in `AGENTS.md` (`notes/`, `workspaces/`)
 - `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
 - `playwright/` — shared setup for the end-to-end tests; the tests themselves sit next to the routes as `*.e2e.ts`
@@ -146,6 +149,8 @@ New accounts must confirm their email address before they can sign in: sign-up s
 Every user works in a **workspace** (an _organization_ in Better Auth's organization plugin and in the database). Each new user gets one of their own, "<Name>'s workspace", on their first visit, with themselves as its owner; members have the role `owner`, `admin` or `member` there. Data that belongs to a workspace is visible to everyone in it. People can create more workspaces and move between them with the switcher at the top of the sidebar; set `usersMayCreateWorkspaces` in `src/lib/server/workspaces/domain/workspace-policy.ts` to `false` for an app whose workspaces are made some other way.
 
 What each role may do is a list of permissions in `src/lib/server/shared/permissions.ts`: owners everything, admins everything but delete the workspace, members use it.
+
+Owners and admins invite people from the **Members** page, by email address and with a role. The email links to the invitation; someone without an account signs up with that address and finds the invitation on their home page. The same page lets them change roles and remove people. Only owners can make someone an owner or change an owner, and a workspace always keeps at least one.
 
 Separately, **staff** are the people who run the app, across every workspace: users with Better Auth's site-wide `admin` role. Nobody can promote themselves, so make the first staff member with `pnpm auth:make-staff <email>` after that person has signed up.
 

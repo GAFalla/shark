@@ -8,6 +8,7 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+	import UsersIcon from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { signOut } from '#lib/auth.remote.ts';
@@ -43,6 +44,7 @@
 	const links = $derived([
 		{ href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
 		{ href: resolve('/(app)/notes'), label: m.nav_notes(), icon: StickyNoteIcon },
+		{ href: resolve('/(app)/members'), label: m.nav_members(), icon: UsersIcon },
 		...(user.isStaff
 			? [{ href: resolve('/(staff)/staff'), label: m.nav_staff(), icon: ShieldIcon }]
 			: [])

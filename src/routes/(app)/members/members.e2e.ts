@@ -1,0 +1,156 @@
+import { randomInt } from 'node:crypto';
+import type { Browser, Page } from '@playwright/test';
+import {
+	CLIENT_ADDRESS_HEADER,
+	deleteUser,
+	expect,
+	linkFromEmail,
+	signedOut,
+	signUpAndConfirm,
+	test
+} from '../../../../playwright/fixtures.ts';
+
+// Accounts of their own: accepting an invitation switches the session's workspace, which the
+// shared account's session must never do.
+test.use({ storageState: signedOut });
+
+const newAccount = (name: string) => ({
+	name,
+	email: `e2e-${name.toLowerCase().replace(/\W+/g, '-')}-${crypto.randomUUID()}@example.com`,
+	password: 'correct-horse-battery'
+});
+
+/** A second person, in a browser of their own, from a client address of their own. */
+async function secondPerson(browser: Browser) {
+	const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+	const context = await browser.newContext({
+		storageState: signedOut,
+		extraHTTPHeaders: { [CLIENT_ADDRESS_HEADER]: address }
+	});
+	return { context, page: await context.newPage() };
+}
+
+async function invite(page: Page, email: string, role: 'Admin' | 'Member') {
+	await page.goto('/members');
+	await page.getByLabel('Email').fill(email);
+	await page.getByRole('combobox', { name: 'Role' }).click();
+	await page.getByRole('option', { name: role }).click();
+	await page.getByRole('button', { name: 'Send invitation' }).click();
+	await expect(page.getByText(`Invitation sent to ${email}`)).toBeVisible();
+	await expect(page.getByRole('row', { name: new RegExp(email) })).toBeVisible();
+}
+
+test('someone without an account is invited, signs up, joins, and is managed', async ({
+	page,
+	browser
+}) => {
+	const owner = newAccount('Olu Owner');
+	const invitee = newAccount('Sam Signup');
+	const workspace = `${owner.name}'s workspace`;
+	const other = await secondPerson(browser);
+
+	try {
+		await signUpAndConfirm(page, owner);
+		await invite(page, invitee.email, 'Admin');
+		await expect(page.getByRole('row', { name: new RegExp(invitee.email) })).toContainText(
+			'Waiting'
+		);
+
+		// The email's link asks them to sign in first; they have no account, so they sign up.
+		const link = await linkFromEmail(
+			invitee.email,
+			`${owner.name} invited you to join ${workspace}`
+		);
+		await other.page.goto(link);
+		await expect(other.page).toHaveURL(/\/sign-in\?redirectTo=%2Finvitations%2F/);
+		await signUpAndConfirm(other.page, invitee);
+
+		// The invitation waits for them on the home page.
+		await other.page.getByRole('button', { name: `Accept the invitation to ${workspace}` }).click();
+		await expect(other.page.getByText(`You joined ${workspace}`)).toBeVisible();
+		await expect(other.page.getByRole('button', { name: /Switch workspace/ })).toContainText(
+			workspace
+		);
+		await other.page.goto('/members');
+		await expect(
+			other.page.getByRole('row', { name: new RegExp(`${invitee.name} \\(you\\)`) })
+		).toContainText('Admin');
+
+		// The owner sees them as a member, makes them a plain member, then removes them.
+		await page.goto('/members');
+		const row = page.getByRole('row', { name: new RegExp(invitee.name) });
+		await expect(row).toContainText('Admin');
+		await expect(page.getByText(invitee.email, { exact: true })).toHaveCount(1);
+
+		await row.getByRole('button', { name: `Actions for ${invitee.name}` }).click();
+		await page.getByRole('menuitemradio', { name: 'Member' }).click();
+		await expect(page.getByText(`${invitee.name} now has the role Member`)).toBeVisible();
+		await expect(row).toContainText('Member');
+
+		await row.getByRole('button', { name: `Actions for ${invitee.name}` }).click();
+		await page.getByRole('menuitem', { name: 'Remove' }).click();
+		const dialog = page.getByRole('alertdialog');
+		await expect(dialog).toContainText(`Remove ${invitee.name}?`);
+		await dialog.getByRole('button', { name: 'Remove' }).click();
+		await expect(page.getByText(`${invitee.name} removed`)).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('row', { name: new RegExp(invitee.name) })).toBeHidden();
+	} finally {
+		await other.context.close();
+		await deleteUser(invitee.email);
+		await deleteUser(owner.email);
+	}
+});
+
+test('an existing user answers on the invitation page; a cancelled invitation stops working', async ({
+	page,
+	browser
+}) => {
+	const owner = newAccount('Ana Owner');
+	const existing = newAccount('Eli Existing');
+	const workspace = `${owner.name}'s workspace`;
+	const subject = `${owner.name} invited you to join ${workspace}`;
+	const other = await secondPerson(browser);
+
+	try {
+		await signUpAndConfirm(page, owner);
+		await signUpAndConfirm(other.page, existing);
+
+		await invite(page, existing.email, 'Member');
+		const firstLink = await linkFromEmail(existing.email, subject);
+		await other.page.goto(firstLink);
+		await expect(other.page.getByRole('heading', { name: 'Invitation' })).toBeVisible();
+		await expect(other.page.getByRole('button', { name: /^Accept/ })).toBeVisible();
+
+		// The owner cancels it before it is answered.
+		await page.getByRole('button', { name: `Cancel the invitation to ${existing.email}` }).click();
+		await expect(page.getByText('Invitation cancelled')).toBeVisible();
+		await other.page.reload();
+		await expect(other.page.getByText('This invitation was cancelled.')).toBeVisible();
+		await expect(other.page.getByRole('button', { name: /^Accept/ })).toBeHidden();
+
+		// Invited again, they accept from the page the email links to.
+		await invite(page, existing.email, 'Member');
+		await expect
+			.poll(async () => (await linkFromEmail(existing.email, subject)) !== firstLink)
+			.toBe(true);
+		await other.page.goto(await linkFromEmail(existing.email, subject));
+		await other.page.getByRole('button', { name: `Accept the invitation to ${workspace}` }).click();
+		await expect(other.page.getByRole('heading', { name: 'Home' })).toBeVisible();
+		await expect(other.page.getByRole('button', { name: /Switch workspace/ })).toContainText(
+			workspace
+		);
+
+		// As a member, they see who is there but manage nobody.
+		await other.page.goto('/members');
+		await expect(other.page.getByRole('row', { name: new RegExp(owner.name) })).toContainText(
+			'Owner'
+		);
+		await expect(other.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
+		await expect(other.page.getByRole('button', { name: 'Send invitation' })).toBeHidden();
+	} finally {
+		await other.context.close();
+		await deleteUser(existing.email);
+		await deleteUser(owner.email);
+	}
+});
