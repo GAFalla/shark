@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { getUser } from '#lib/auth.remote.ts';
@@ -27,6 +30,13 @@
 
 <form
 	{...addNote.preflight(noteSchema).enhance(async (form) => {
+		// Read once, from the form itself, before submitting: the override below runs again
+		// whenever the list redraws, and by then the field may have been cleared.
+		const typed = new FormData(form.element).get(text.as('text').name);
+		const placeholder = {
+			id: crypto.randomUUID(),
+			text: typeof typed === 'string' ? typed.trim() : ''
+		};
 		try {
 			// The note shows straight away. The override ends when the server answers: with the
 			// saved list if it worked, or the list as it was if it did not.
@@ -35,8 +45,7 @@
 					// A placeholder for the screen only, until the server sends the saved note. The
 					// cast stands in for the checks the domain makes on the server.
 					{
-						id: crypto.randomUUID(),
-						text: (form.fields.text.value() ?? '').trim(),
+						...placeholder,
 						author: user.name,
 						mine: true,
 						// Not deletable until it is saved: its id exists only in this browser.
@@ -67,47 +76,55 @@
 </form>
 
 {#if notes.length}
-	<ul class="grid gap-field">
+	<Item.Group class="gap-2">
 		{#each notes as note (note.id)}
 			{const remove = removeNote.for(note.id)}
-			<li class="flex items-center justify-between gap-4">
-				<span class="grid">
-					<span class="text-body">{note.text}</span>
-					<span class="text-caption text-muted-foreground">
-						{note.mine ? m.notes_author_you() : note.author}
-					</span>
-				</span>
+			<Item.Root variant="outline" size="sm" role="listitem">
+				<Item.Content>
+					<Item.Title>{note.text}</Item.Title>
+					<Item.Description>{note.mine ? m.notes_author_you() : note.author}</Item.Description>
+				</Item.Content>
 				{#if note.canDelete}
-					<form
-						{...remove.enhance(async (form) => {
-							try {
-								// The note disappears straight away, and comes back if the server refuses.
-								await form
-									.submit()
-									.updates(
-										getNotes().withOverride((current) => current.filter(({ id }) => id !== note.id))
-									);
-								toast.success(m.notes_deleted());
-							} catch {
-								toast.error(m.notes_delete_failed());
-							}
-						})}
-					>
-						<Input {...remove.fields.id.as('hidden', note.id)} />
-						<Button
-							type="submit"
-							variant="outline"
-							size="sm"
-							disabled={!!remove.pending}
-							aria-label={m.notes_delete_label({ text: note.text })}
+					<Item.Actions>
+						<form
+							{...remove.enhance(async (form) => {
+								try {
+									// The note disappears straight away, and comes back if the server refuses.
+									await form
+										.submit()
+										.updates(
+											getNotes().withOverride((current) =>
+												current.filter(({ id }) => id !== note.id)
+											)
+										);
+									toast.success(m.notes_deleted());
+								} catch {
+									toast.error(m.notes_delete_failed());
+								}
+							})}
 						>
-							{m.notes_delete()}
-						</Button>
-					</form>
+							<Input {...remove.fields.id.as('hidden', note.id)} />
+							<Button
+								type="submit"
+								variant="outline"
+								size="sm"
+								disabled={!!remove.pending}
+								aria-label={m.notes_delete_label({ text: note.text })}
+							>
+								{m.notes_delete()}
+							</Button>
+						</form>
+					</Item.Actions>
 				{/if}
-			</li>
+			</Item.Root>
 		{/each}
-	</ul>
+	</Item.Group>
 {:else}
-	<p class="text-body text-muted-foreground">{m.notes_empty()}</p>
+	<Empty.Root>
+		<Empty.Header>
+			<Empty.Media variant="icon"><StickyNoteIcon /></Empty.Media>
+			<Empty.Title>{m.notes_empty_title()}</Empty.Title>
+			<Empty.Description>{m.notes_empty_description()}</Empty.Description>
+		</Empty.Header>
+	</Empty.Root>
 {/if}

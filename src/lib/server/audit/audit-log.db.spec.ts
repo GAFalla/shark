@@ -47,10 +47,10 @@ describe('the audit log', () => {
 			await app.workspaces.leaveWorkspace(inWorkspace(samHere, ada.workspace, 'member'));
 
 			// Nothing is logged until the outbox runs, after each command's transaction.
-			expect(await app.audit.listAuditLog(ada)).toEqual([]);
+			expect((await app.audit.listAuditLog(ada)).entries).toEqual([]);
 			await app.deliver();
 
-			const log = await app.audit.listAuditLog(ada);
+			const log = (await app.audit.listAuditLog(ada)).entries;
 			// Events from one transaction share a time, so compare without order.
 			expect(
 				log.map(({ actorName, action, subject, role, previousRole }) => ({
@@ -110,7 +110,7 @@ describe('the audit log', () => {
 
 			// Members do not see it, and no other workspace's log has any of it.
 			await expect(app.audit.listAuditLog(bob)).rejects.toBeInstanceOf(ForbiddenError);
-			expect(await app.audit.listAuditLog(sam)).toEqual([]);
+			expect((await app.audit.listAuditLog(sam)).entries).toEqual([]);
 		}));
 
 	test('a new workspace starts its log with its creation, once', () =>
@@ -128,7 +128,7 @@ describe('the audit log', () => {
 				siteRoles: [],
 				workspace: { id: workspaceId, name: "Dee's place", role: 'owner' }
 			};
-			expect(await app.audit.listAuditLog(owner)).toMatchObject([
+			expect((await app.audit.listAuditLog(owner)).entries).toMatchObject([
 				{ actorName: 'Dee', action: 'workspace.created', subject: "Dee's place" }
 			]);
 		}));
@@ -156,7 +156,9 @@ describe('an audit entry', () => {
 			await repository.add(first);
 			await repository.add({ ...first, id: auditEntryId(newUuid()) });
 
-			expect(await makeAudit({ db: tx, newId: newUuid }).listAuditLog(ada)).toHaveLength(1);
+			expect((await makeAudit({ db: tx, newId: newUuid }).listAuditLog(ada)).entries).toHaveLength(
+				1
+			);
 		}));
 
 	test('keeps the name of someone whose account has gone, and is skipped for a gone workspace', () =>
@@ -169,7 +171,7 @@ describe('an audit entry', () => {
 			await repository.add(entry(ada.workspace.id, bob));
 			await repository.add(entry(newUuid() as Actor['workspace']['id'], ada));
 
-			const log = await makeAudit({ db: tx, newId: newUuid }).listAuditLog(ada);
+			const log = (await makeAudit({ db: tx, newId: newUuid }).listAuditLog(ada)).entries;
 			expect(log).toMatchObject([{ actorName: 'Bob' }]);
 			const rows = await tx.select({ actorId: auditEntry.actorId }).from(auditEntry);
 			expect(rows.filter((row) => row.actorId === bob.id)).toEqual([]);

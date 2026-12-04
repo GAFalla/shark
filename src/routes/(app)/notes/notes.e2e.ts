@@ -67,7 +67,7 @@ test("another user can neither see nor delete someone's note", async ({ page, br
 	await addNote(page, text);
 
 	// The delete form as the owner's page renders it: where it posts, and the note's id.
-	const form = page.locator('li', { hasText: text }).locator('form');
+	const form = page.getByRole('listitem').filter({ hasText: text }).locator('form');
 	await expect(form).toHaveAttribute('action', /remote=/);
 	const action = (await form.getAttribute('action'))!;
 	const id = form.locator('input[type=hidden]');

@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -148,6 +149,7 @@
 			</div>
 			<Dialog.Footer>
 				<Button type="submit" disabled={!!createWorkspace.pending}>
+					{#if createWorkspace.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 					{createWorkspace.pending ? m.workspace_creating() : m.workspace_create()}
 				</Button>
 			</Dialog.Footer>

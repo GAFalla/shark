@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { roleName } from '#lib/roles.ts';
 import type { getActivity } from './activity.remote.ts';
 
-type Entry = Awaited<ReturnType<typeof getActivity>>[number];
+type Entry = Awaited<ReturnType<typeof getActivity>>['entries'][number];
 
 /** An audit log entry as a sentence, such as "Ada invited sam@example.com with the role Admin". */
 export function describeEntry(entry: Entry): string {

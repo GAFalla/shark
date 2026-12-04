@@ -76,6 +76,26 @@ export async function deleteUser(email: string) {
 	});
 }
 
+/**
+ * Adds `count` entries to the activity of the workspace an account owns, a minute apart early in
+ * 2026, each saying the account invited `n@example.com`. For paging through it.
+ */
+export async function fillActivity(email: string, count: number) {
+	await withDatabase(async (sql) => {
+		const [owner] = await sql<{ id: string; name: string; organization_id: string }[]>`
+			select u.id, u.name, m.organization_id from "user" u
+			join member m on m.user_id = u.id and m.role = 'owner'
+			where u.email = ${email} limit 1`;
+		for (let n = 1; n <= count; n++) {
+			await sql`insert into audit_entry
+				(id, organization_id, event_id, occurred_at, actor_id, actor_name, action, subject, role)
+				values (${crypto.randomUUID()}, ${owner.organization_id}, ${crypto.randomUUID()},
+					${new Date(Date.UTC(2026, 0, 1, 0, n))}, ${owner.id}, ${owner.name},
+					'invitation.sent', ${`${n}@example.com`}, 'member')`;
+		}
+	});
+}
+
 /** Makes an account staff, as `pnpm auth:make-staff` does. */
 export async function makeStaff(email: string) {
 	await withDatabase((sql) => sql`update "user" set role = 'admin' where email = ${email}`);
