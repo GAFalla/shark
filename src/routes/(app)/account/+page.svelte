@@ -1,0 +1,37 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getAccount } from './account.remote.ts';
+	import DeleteAccount from './delete-account.svelte';
+	import EmailForm from './email-form.svelte';
+	import NameForm from './name-form.svelte';
+	import PasswordForm from './password-form.svelte';
+
+	const account = $derived(await getAccount());
+
+	// Set by the links in the emails that change the address (src/routes/(open)/verify-email/).
+	const notices: Record<string, () => string> = {
+		'email-change-approved': m.account_notice_email_change_approved,
+		'email-changed': m.account_notice_email_changed,
+		'email-link-expired': m.account_notice_email_link_expired
+	};
+	const notice = $derived(notices[page.url.searchParams.get('notice') ?? '']?.());
+</script>
+
+<svelte:head>
+	<title>{m.page_title({ page: m.account_heading() })}</title>
+</svelte:head>
+
+<header class="grid gap-1">
+	<h1 class="text-heading">{m.account_heading()}</h1>
+	<p class="text-body text-muted-foreground">{m.account_description()}</p>
+</header>
+
+{#if notice}
+	<p class="text-body" role="status">{notice}</p>
+{/if}
+
+<NameForm name={account.name} />
+<EmailForm email={account.email} />
+<PasswordForm />
+<DeleteAccount blockedBy={account.deletion.blockedBy} deletes={account.deletion.deletes} />

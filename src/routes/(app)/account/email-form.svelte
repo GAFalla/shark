@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { changeEmail } from './account.remote.ts';
+	import { changeEmailSchema } from './account.schema.ts';
+
+	let { email: current }: { email: string } = $props();
+
+	const uid = $props.id();
+	const { email } = changeEmail.fields;
+</script>
+
+<Card.Root>
+	<Card.Header>
+		<Card.Title><h2 id="{uid}-heading">{m.account_email_heading()}</h2></Card.Title>
+		<Card.Description>{m.account_email_description({ email: current })}</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<form
+			{...changeEmail.preflight(changeEmailSchema).enhance(async (form) => {
+				try {
+					if (await form.submit()) {
+						form.element.reset();
+						// The approval goes to the address they have now.
+						toast.success(m.account_email_sent({ email: current }));
+					}
+				} catch {
+					toast.error(m.account_email_failed());
+				}
+			})}
+			novalidate
+			aria-labelledby="{uid}-heading"
+			class="grid gap-stack"
+		>
+			<div class="grid gap-field">
+				<Label for="{uid}-email">{m.account_email_label()}</Label>
+				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
+				{#each email.issues() as issue (issue.message)}
+					<p class="text-body text-destructive">{issue.message}</p>
+				{/each}
+			</div>
+			<Button type="submit" class="justify-self-start" disabled={!!changeEmail.pending}>
+				{m.account_email_submit()}
+			</Button>
+		</form>
+	</Card.Content>
+</Card.Root>

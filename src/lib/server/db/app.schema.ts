@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { AuditAction, AuditEntryId } from '#lib/server/audit/index.ts';
 import type { NoteId, NoteText } from '#lib/server/notes/index.ts';
 import type { WorkspaceRole } from '#lib/server/shared/actor.ts';
@@ -42,8 +42,11 @@ export const auditEntry = pgTable(
 			.$type<WorkspaceId>()
 			.notNull()
 			.references(() => organization.id, { onDelete: 'cascade' }),
-		/** The outbox event it was made from. Unique, so a handler that runs twice adds one entry. */
-		eventId: uuid('event_id').notNull().unique(),
+		/**
+		 * The outbox event it was made from. One per workspace, so a handler that runs twice adds
+		 * one entry, while one event (an account deleted) can be logged in several workspaces.
+		 */
+		eventId: uuid('event_id').notNull(),
 		occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
 		// The name is kept as it was, and stays when the account is deleted.
 		actorId: text('actor_id')
@@ -56,6 +59,7 @@ export const auditEntry = pgTable(
 		previousRole: text('previous_role').$type<WorkspaceRole>()
 	},
 	(table) => [
+		uniqueIndex('audit_entry_eventId_organizationId_idx').on(table.eventId, table.workspaceId),
 		index('audit_entry_organizationId_occurredAt_idx').on(table.workspaceId, table.occurredAt)
 	]
 );

@@ -32,8 +32,8 @@ export function makeDrizzleAuditEntryRepository(db: Database): AuditEntryReposit
 					role: entry.role,
 					previousRole: entry.previousRole
 				})
-				// The outbox may run a handler twice; the event id keeps it to one entry.
-				.onConflictDoNothing({ target: auditEntry.eventId });
+				// The outbox may run a handler twice; the event id keeps it to one entry per workspace.
+				.onConflictDoNothing({ target: [auditEntry.eventId, auditEntry.workspaceId] });
 		}
 	};
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "audit_entry" DROP CONSTRAINT "audit_entry_event_id_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "audit_entry_eventId_organizationId_idx" ON "audit_entry" USING btree ("event_id","organization_id");

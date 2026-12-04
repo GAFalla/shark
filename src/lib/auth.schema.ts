@@ -4,14 +4,16 @@ import { m } from '#lib/paraglide/messages.js';
 // Shared by the server handlers in auth.remote.ts and the forms' client-side checks.
 // Password fields start with an underscore so SvelteKit never sends them back to the browser.
 
-const email = v.pipe(
+/** An email address field. */
+export const email = v.pipe(
 	v.string(),
 	v.trim(),
 	v.nonEmpty(() => m.email_required()),
 	v.email(() => m.email_invalid())
 );
 
-const newPassword = v.pipe(
+/** A field for a new password, with the rule for one. */
+export const newPassword = v.pipe(
 	v.string(),
 	v.minLength(8, () => m.password_too_short())
 );

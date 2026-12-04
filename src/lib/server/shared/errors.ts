@@ -38,3 +38,20 @@ export class ValidationError extends DomainError {
 export class ForbiddenError extends DomainError {
 	override name = 'ForbiddenError';
 }
+
+/**
+ * The actor has tried this too often and must wait, such as guessing their password. Use it for
+ * limits a use case enforces or meets; Better Auth's own limits on signing in are handled where
+ * it is called.
+ */
+export class TooManyAttemptsError extends DomainError {
+	override name = 'TooManyAttemptsError';
+
+	constructor(
+		what: string,
+		/** Seconds until they may try again, if known. */
+		readonly retryAfter?: number
+	) {
+		super(`Too many attempts to ${what}`);
+	}
+}

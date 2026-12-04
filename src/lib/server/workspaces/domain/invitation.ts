@@ -1,16 +1,16 @@
 import type { WorkspaceRole } from '#lib/server/shared/actor.ts';
 import type { Brand } from '#lib/server/shared/brand.ts';
 import { ValidationError } from '#lib/server/shared/errors.ts';
+import type { EmailAddress } from '#lib/server/shared/email-address.ts';
 import { isUuid, type UserId, type WorkspaceId } from '#lib/server/shared/ids.ts';
 
 // An invitation asks someone, by email address, to join a workspace with a role. It is answered
 // by whoever signs in with that address, which may be someone who signs up after receiving it.
 // Better Auth's invitation table stores it.
 
-export type InvitationId = Brand<string, 'InvitationId'>;
+export { emailAddress, type EmailAddress } from '#lib/server/shared/email-address.ts';
 
-/** An email address, trimmed and in lower case, so one address is always written one way. */
-export type EmailAddress = Brand<string, 'EmailAddress'>;
+export type InvitationId = Brand<string, 'InvitationId'>;
 
 /** The roles someone can be invited with. Ownership is given later, by changing a role. */
 export type InvitedRole = Exclude<WorkspaceRole, 'owner'>;
@@ -38,16 +38,6 @@ export const invitedRoles: readonly InvitedRole[] = ['admin', 'member'];
 export function invitationId(value: string): InvitationId {
 	if (!isUuid(value)) throw new ValidationError('An invitation id must be a UUID');
 	return value as InvitationId;
-}
-
-/** Checks that a value looks like an email address, and writes it the one way. */
-export function emailAddress(value: string): EmailAddress {
-	const address = value.trim().toLowerCase();
-	// Deliberately loose: the only real test of an address is whether email reaches it.
-	if (!/^[^\s@]+@[^\s@]+$/.test(address) || address.length > 254) {
-		throw new ValidationError('Not an email address');
-	}
-	return address as EmailAddress;
 }
 
 /** Checks that a role is one someone can be invited with. */

@@ -31,3 +31,14 @@ export type Actor = {
  * plain `Actor` cannot call them: it fails type-check.
  */
 export type StaffActor = Brand<Actor, 'StaffActor'>;
+
+/**
+ * A member's role as the app understands it. Better Auth stores roles as text and allows a
+ * comma-separated list; the strongest one counts, and anything unknown is a plain member.
+ */
+export function workspaceRole(stored: string): WorkspaceRole {
+	const roles = stored.split(',').map((role) => role.trim());
+	if (roles.includes('owner')) return 'owner';
+	if (roles.includes('admin')) return 'admin';
+	return 'member';
+}

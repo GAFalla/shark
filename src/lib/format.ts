@@ -11,3 +11,8 @@ export function formatDateTime(date: Date) {
 		date
 	);
 }
+
+/** A list as the visitor's language writes it, such as "Acme, Beta and Gamma". */
+export function formatList(items: readonly string[]) {
+	return new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(items);
+}

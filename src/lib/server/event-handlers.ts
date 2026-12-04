@@ -1,3 +1,4 @@
+import type { AccountEvent } from '#lib/server/accounts/index.ts';
 import { audit, type AuditEntryInput } from '#lib/server/audit/index.ts';
 import {
 	DELIVERY_GAVE_UP,
@@ -19,7 +20,7 @@ import { workspaces, type WorkspaceEvent } from '#lib/server/workspaces/index.ts
 // waiting under its old name, so rename only when none are.
 
 /** Every domain event: add each feature's union here. */
-export type RecordedEvent = WorkspaceEvent;
+export type RecordedEvent = WorkspaceEvent | AccountEvent;
 
 /** Every event the outbox delivers: the domain events and its own. */
 export type AppEvent = RecordedEvent | DeliveryGaveUp<RecordedEvent>;
@@ -32,7 +33,10 @@ const EMAIL_INVITATION = 'workspaces.email-invitation';
 type Features = {
 	workspaces: Pick<
 		typeof workspaces,
-		'emailInvitation' | 'tellInviterUndeliverable' | 'markInvitationUndeliverable'
+		| 'emailInvitation'
+		| 'tellInviterUndeliverable'
+		| 'markInvitationUndeliverable'
+		| 'deleteAbandonedWorkspaces'
 	>;
 	audit: Pick<typeof audit, 'recordAuditEntry'>;
 };
@@ -113,6 +117,28 @@ export function makeEventHandlers({ workspaces, audit }: Features): EventHandler
 			action: 'member.left',
 			previousRole: event.role
 		})),
+		'accounts.account_deleted': {
+			// Workspaces with nobody else in them go with the account.
+			'workspaces.delete-abandoned': (event) =>
+				workspaces.deleteAbandonedWorkspaces({
+					workspaceIds: event.memberships
+						.filter((membership) => membership.abandoned)
+						.map((membership) => membership.workspaceId)
+				}),
+			// The others' activity says they left, in each workspace.
+			'audit.record': async (event, { eventId, occurredAt }) => {
+				for (const membership of event.memberships.filter((each) => !each.abandoned)) {
+					await audit.recordAuditEntry({
+						eventId,
+						occurredAt,
+						workspaceId: membership.workspaceId,
+						actor: event.actor,
+						action: 'member.account_deleted',
+						previousRole: membership.role
+					});
+				}
+			}
+		},
 		[DELIVERY_GAVE_UP]: {
 			// An invitation email that will not arrive matters to the business: mark the invitation
 			// and tell the inviter.

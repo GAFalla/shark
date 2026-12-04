@@ -5,8 +5,8 @@ import type { AuditEntry } from '../../domain/audit-entry.ts';
 
 export type AuditEntryRepository = {
 	/**
-	 * Adds the entry, unless one was already made from the same event, or its workspace has been
-	 * deleted since.
+	 * Adds the entry, unless one was already made from the same event in the same workspace, or
+	 * its workspace has been deleted since.
 	 */
 	add(entry: AuditEntry): Promise<void>;
 };

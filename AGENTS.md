@@ -79,8 +79,8 @@ src/lib/server/<feature>/
   infrastructure/         adapters that implement the ports (drizzle-note-repository.ts, drizzle-note-read-model.ts)
   index.ts                makeNotes({ db, newId }) plugs the adapters into the use cases; `notes` is it on the
                           app's database. The feature's only public face.
-src/lib/server/shared/    the actor, branded ids, the id generator, clock, unit of work and event
-                          recorder ports, and the domain errors
+src/lib/server/shared/    the actor, branded ids and email addresses, the id generator, clock, unit
+                          of work and event recorder ports, and the domain errors
 src/lib/server/uuid.ts    the id generator: UUID v7
 src/lib/server/outbox/    stores events and delivers them to their handlers (see "Events and the outbox")
 src/lib/server/event-handlers.ts  who reacts to which event
@@ -152,7 +152,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 
    Never use an `eslint-disable` comment to skip this rule: `anonymous` is the escape hatch.
 
-2. **Every route is private unless it is in `src/routes/(public)/`, routes in `src/routes/(staff)/` are for staff only, and routes in `src/routes/(app)/` need the permission listed for their section** (Architecture rule 15). The route guard in `src/hooks.server.ts` redirects signed-out visitors to `/sign-in`, sends signed-in visitors away from the public pages, and answers 403 to non-staff in the staff group and to anyone without a section's permission. It covers pages, load functions and `+server.ts` endpoints. It does not cover remote functions, because a remote call reports its page in a header the client controls. Never prerender a private route: prerendered pages skip the guard.
+2. **Every route is private unless it is in `src/routes/(public)/`, routes in `src/routes/(staff)/` are for staff only, and routes in `src/routes/(app)/` need the permission listed for their section** (Architecture rule 15). Routes in `src/routes/(open)/` are for everyone, signed in or not: only the endpoints that links in emails lead to and that must work either way, such as `verify-email`. The route guard in `src/hooks.server.ts` redirects signed-out visitors to `/sign-in`, sends signed-in visitors away from the public pages, and answers 403 to non-staff in the staff group and to anyone without a section's permission. It covers pages, load functions and `+server.ts` endpoints. It does not cover remote functions, because a remote call reports its page in a header the client controls. Never prerender a private route: prerendered pages skip the guard.
 3. **Remote functions in `src/routes/(staff)/` may only use `staff`.** A function written for a staff page lives in that folder. A staff page may still call ordinary `authed` functions that live elsewhere.
 4. **Remote functions never query the database.** They call use cases from `#lib/server/<feature>/index.ts` (see "Architecture"), and importing the database or Drizzle in a `*.remote.ts` file is a lint error.
 5. **Use cases take the caller as their first argument and decide what that caller may touch.** The caller is an `Actor` (`src/lib/server/shared/actor.ts`): the signed-in user and the workspace they are working in, which is what `authed` passes. A use case passes `actor.workspace.id` to port methods, which filter by workspace inside the query, and asks the domain's policy before changing anything (see "Architecture"). A use case for staff only takes a `StaffActor`, so a handler wrapped in `authed` cannot call it: it fails type-check. Only `asStaff` in `#lib/server/access.ts` produces a `StaffActor`; never cast to it.
@@ -164,7 +164,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 ## Email rules
 
 1. **Send email only through `src/lib/server/email.ts`.** An email that follows from a change goes through the outbox ("Events and the outbox"): a handler calls a mailer port whose adapter uses `deliverEmail`, which waits and throws, so failures are retried. Better Auth's own emails use `sendEmail`, which does not make the caller wait, so a request takes the same time whether or not an email goes out.
-2. **A link in an email points at one of this app's pages**, never at `/api/auth/*`, which is not served. The page or endpoint then calls Better Auth on the server. `src/routes/(public)/verify-email/+server.ts` is the example.
+2. **A link in an email points at one of this app's pages**, never at `/api/auth/*`, which is not served. The page or endpoint then calls Better Auth on the server. `src/routes/(open)/verify-email/+server.ts` is the example.
 3. **A form that takes an email address answers the same way whether or not the address has an account.** Sign-up and "forgot password" both do. Do not add a message that tells the two cases apart.
 
 ## Database rules
@@ -198,6 +198,7 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 - **A page renders its content only.** Start with a `<header>` holding an `<h1 class="text-heading">`. Do not add a `<main>`, a full-height wrapper or a centred Card: the shell provides the landmark, width and padding.
 - **The sidebar's header is the workspace switcher** (`src/lib/components/app/workspace-switcher.svelte`): it lists the user's workspaces and offers "New workspace" unless `usersMayCreateWorkspaces` (`src/lib/server/workspaces/domain/workspace-policy.ts`) is false. Switching or creating a workspace reloads every query on the page.
 - **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte` with its section. A link shows only to those who may open its section (`sections` from `getUser`, `openableSections` in `src/lib/server/page-permissions.ts`), so a page members cannot open is not offered to them.
+- **The account menu** (the sidebar's footer) leads to `/account`, where people change their name, email address and password, and delete their account (`src/lib/server/accounts/`). Changing the address takes a link to the current address, then one to the new one; changing the password signs out every other session; deleting needs the password, is refused while it would leave a workspace with other people and no owner, and takes workspaces nobody else is in with it.
 - **Leaving a workspace** is in the switcher. It is refused, with the reason shown, to a workspace's last owner and to someone with no other workspace; removing someone on the members page never applies to yourself.
 - **Members and invitations.** `/members` lists the workspace's members and pending invitations; what each person may change there follows their role. An invitation email links to `/invitations/<id>`. Someone signed out signs in and comes back there; someone without an account signs up with the invited address and finds the invitation on the home page.
 - **Report the result of an action with a toast**: `toast.success(…)` or `toast.error(…)` from `svelte-sonner`, inside the form's `enhance` callback. `src/routes/(app)/notes/+page.svelte` is the example. Validation messages stay next to their field.

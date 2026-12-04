@@ -4,6 +4,7 @@
 	import HistoryIcon from '@lucide/svelte/icons/history';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import UserIcon from '@lucide/svelte/icons/user';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -168,6 +169,15 @@
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content side="top" align="start">
+							<DropdownMenu.Item>
+								{#snippet child({ props })}
+									<a href={resolve('/(app)/account')} {...props}>
+										<UserIcon />
+										{m.nav_account()}
+									</a>
+								{/snippet}
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
 								<DropdownMenu.GroupHeading>{m.theme_heading()}</DropdownMenu.GroupHeading>
 								<DropdownMenu.RadioGroup

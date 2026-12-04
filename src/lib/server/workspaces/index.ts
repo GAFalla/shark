@@ -10,6 +10,7 @@ import { makeCancelInvitation } from './application/commands/cancel-invitation.t
 import { makeChangeMemberRole } from './application/commands/change-member-role.ts';
 import { makeCreateWorkspace } from './application/commands/create-workspace.ts';
 import { makeDeclineInvitation } from './application/commands/decline-invitation.ts';
+import { makeDeleteAbandonedWorkspaces } from './application/commands/delete-abandoned-workspaces.ts';
 import { makeEmailInvitation } from './application/commands/email-invitation.ts';
 import { makeInviteMember } from './application/commands/invite-member.ts';
 import { makeLeaveWorkspace } from './application/commands/leave-workspace.ts';
@@ -95,7 +96,8 @@ export function makeWorkspaces(deps: {
 		// Reactions to events, listed in src/lib/server/event-handlers.ts
 		emailInvitation: makeEmailInvitation({ invitationRepository, invitationMailer, now }),
 		markInvitationUndeliverable: makeMarkInvitationUndeliverable({ unitOfWork }),
-		tellInviterUndeliverable: makeTellInviterUndeliverable({ invitationMailer })
+		tellInviterUndeliverable: makeTellInviterUndeliverable({ invitationMailer }),
+		deleteAbandonedWorkspaces: makeDeleteAbandonedWorkspaces({ workspaceRepository })
 	};
 }
 
