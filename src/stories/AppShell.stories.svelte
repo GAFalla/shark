@@ -9,11 +9,12 @@
 		parameters: { layout: 'fullscreen' }
 	});
 
-	const user = {
-		name: 'Ada Tester',
-		email: 'ada@example.com',
-		isStaff: false,
-		workspace: { name: "Ada Tester's workspace" }
+	const user = { name: 'Ada Tester', email: 'ada@example.com', isStaff: false };
+	const workspaces = {
+		list: [
+			{ id: '01a23c2d-0000-7000-8000-00000000000a', name: "Ada Tester's workspace", current: true }
+		],
+		canCreate: true
 	};
 </script>
 
@@ -33,7 +34,7 @@
 	}}
 >
 	{#snippet template()}
-		<AppShell {user} theme="system">
+		<AppShell {user} theme="system" {workspaces}>
 			<h1 class="text-heading">Home</h1>
 			<p class="text-body text-muted-foreground">Page content goes here.</p>
 		</AppShell>
@@ -47,7 +48,7 @@
 	}}
 >
 	{#snippet template()}
-		<AppShell user={{ ...user, isStaff: true }} theme="system">
+		<AppShell user={{ ...user, isStaff: true }} theme="system" {workspaces}>
 			<h1 class="text-heading">Home</h1>
 			<p class="text-body text-muted-foreground">Page content goes here.</p>
 		</AppShell>
