@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -65,6 +66,7 @@
 			</div>
 		</div>
 		<Button type="submit" class="justify-self-start" disabled={!!inviteMember.pending}>
+			{#if inviteMember.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 			{inviteMember.pending ? m.invite_sending() : m.invite_submit()}
 		</Button>
 	</form>

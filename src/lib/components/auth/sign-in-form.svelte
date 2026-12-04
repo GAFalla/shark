@@ -4,6 +4,7 @@
 	import { signIn } from '#lib/auth.remote.ts';
 	import { signInSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -53,6 +54,7 @@
 		</Card.Content>
 		<Card.Footer class="grid gap-3">
 			<Button type="submit" disabled={!!signIn.pending}>
+				{#if signIn.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 				{signIn.pending ? m.sign_in_pending() : m.sign_in_submit()}
 			</Button>
 			<p class="text-center text-body text-muted-foreground">

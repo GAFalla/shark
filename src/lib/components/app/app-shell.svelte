@@ -17,7 +17,7 @@
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
@@ -233,10 +233,7 @@
 			<Sidebar.Trigger />
 			{#if navigating.to}
 				<!-- The current page stays on screen until the next one has loaded its data. -->
-				<span role="status" class="flex items-center gap-2">
-					<Skeleton class="h-2 w-16" />
-					<span class="sr-only">{m.loading()}</span>
-				</span>
+				<Spinner class="text-muted-foreground" aria-label={m.loading()} />
 			{/if}
 		</header>
 		<!-- Sidebar.Inset is the page's <main>, so this is a plain container. -->

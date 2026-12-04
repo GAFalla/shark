@@ -1,5 +1,8 @@
 <script lang="ts">
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { toast } from 'svelte-sonner';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -33,9 +36,19 @@
 	</Card.Header>
 	<Card.Content class="grid gap-stack">
 		{#if blockedBy.length}
-			<p class="text-body">{m.account_delete_blocked({ workspaces: formatList(blockedBy) })}</p>
+			<Alert.Root variant="destructive">
+				<TriangleAlertIcon />
+				<Alert.Description>
+					{m.account_delete_blocked({ workspaces: formatList(blockedBy) })}
+				</Alert.Description>
+			</Alert.Root>
 		{:else if deletes.length}
-			<p class="text-body">{m.account_delete_also({ workspaces: formatList(deletes) })}</p>
+			<Alert.Root>
+				<InfoIcon />
+				<Alert.Description>
+					{m.account_delete_also({ workspaces: formatList(deletes) })}
+				</Alert.Description>
+			</Alert.Root>
 		{/if}
 		<Button
 			variant="destructive"

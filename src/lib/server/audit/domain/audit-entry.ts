@@ -53,5 +53,25 @@ export type AuditEntry = {
 	readonly previousRole: WorkspaceRole | null;
 };
 
-/** How many entries the activity page shows. Entries are kept as long as their workspace. */
-export const AUDIT_LOG_PAGE_SIZE = 100;
+/** How many entries the activity page shows at a time. */
+export const AUDIT_LOG_PAGE_SIZE = 50;
+
+/**
+ * A place in the log, between pages: an entry's time and id. Entries are ordered by both, so
+ * paging stays right while new entries arrive, and two entries made at the same moment are
+ * still told apart.
+ */
+export type AuditCursor = { readonly occurredAt: Date; readonly id: AuditEntryId };
+
+/** The cursor for an entry, written as text for an address: "2026-12-04T11:51:00.000Z_<id>". */
+export function writeCursor(entry: Pick<AuditEntry, 'occurredAt' | 'id'>) {
+	return `${entry.occurredAt.toISOString()}_${entry.id}`;
+}
+
+/** Reads a cursor written by `writeCursor`. */
+export function readCursor(value: string): AuditCursor {
+	const [time, id = ''] = value.split('_');
+	const occurredAt = new Date(time ?? '');
+	if (Number.isNaN(occurredAt.getTime())) throw new ValidationError('Not a place in the log');
+	return { occurredAt, id: auditEntryId(id) };
+}

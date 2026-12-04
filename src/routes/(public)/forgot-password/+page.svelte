@@ -4,6 +4,7 @@
 	import { requestPasswordReset } from '#lib/auth.remote.ts';
 	import { forgotPasswordSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -54,6 +55,7 @@
 			</Card.Content>
 			<Card.Footer class="grid gap-3">
 				<Button type="submit" disabled={!!requestPasswordReset.pending}>
+					{#if requestPasswordReset.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 					{requestPasswordReset.pending ? m.forgot_password_pending() : m.forgot_password_submit()}
 				</Button>
 				<p class="text-center text-body text-muted-foreground">

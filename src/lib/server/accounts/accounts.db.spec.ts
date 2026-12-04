@@ -74,7 +74,7 @@ describe('an account', () => {
 			expect(await exists(tx, organization, bob.workspace.id)).toBe(false);
 			const adaMembers = (await app.workspaces.listMembers(ada)).members;
 			expect(adaMembers.map(({ name }) => name)).toEqual(['Ada']);
-			const log = await app.audit.listAuditLog(ada);
+			const log = (await app.audit.listAuditLog(ada)).entries;
 			// Entries from one transaction share a time, so look for it rather than at the top.
 			expect(log.find((entry) => entry.action === 'member.account_deleted')).toMatchObject({
 				actorName: 'Bob',
