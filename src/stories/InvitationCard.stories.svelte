@@ -1,0 +1,37 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { expect, within } from 'storybook/test';
+	import InvitationCard from '#lib/components/app/invitation-card.svelte';
+
+	const { Story } = defineMeta({
+		title: 'App/Invitation card',
+		component: InvitationCard
+	});
+
+	const invitation = {
+		id: '01a23c2d-0000-7000-8000-000000000001',
+		workspaceName: 'Acme',
+		inviterName: 'Ada Lovelace',
+		expiresAt: new Date('2026-12-08T12:00:00Z')
+	};
+</script>
+
+<Story
+	name="As member"
+	args={{ invitation: { ...invitation, role: 'member' } }}
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText('Join Acme')).toBeVisible();
+		await expect(
+			canvas.getByText(/Ada Lovelace invited you to join Acme with the role Member/)
+		).toBeVisible();
+		await expect(
+			canvas.getByRole('button', { name: 'Accept the invitation to Acme' })
+		).toBeEnabled();
+		await expect(
+			canvas.getByRole('button', { name: 'Decline the invitation to Acme' })
+		).toBeEnabled();
+	}}
+/>
+
+<Story name="As admin" args={{ invitation: { ...invitation, role: 'admin' } }} />

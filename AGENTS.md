@@ -67,28 +67,33 @@ Server code follows a layered (hexagonal) architecture with commands and queries
 
 ```
 src/lib/server/<feature>/
-  domain/                 what things are: types, invariants, policies. Imports nothing outside itself.
+  domain/                 what things are: types, invariants, policies, and the events it records
+                          (events.ts). Imports nothing outside itself.
   application/
     ports/
       note-repository.ts  the write side: what commands need (NoteRepository)
       note-read-model.ts  the read side: what queries need, shaped for screens (NoteReadModel)
-    commands/             one file per use case that changes something (add-note.ts)
+    commands/             one file per use case that changes something (add-note.ts), including
+                          reactions to events (email-invitation.ts)
     queries/              one file per use case that reads (list-my-notes.ts)
   infrastructure/         adapters that implement the ports (drizzle-note-repository.ts, drizzle-note-read-model.ts)
   index.ts                makeNotes({ db, newId }) plugs the adapters into the use cases; `notes` is it on the
                           app's database. The feature's only public face.
-src/lib/server/shared/    the actor, branded ids, the id generator port and the domain errors
+src/lib/server/shared/    the actor, branded ids, the id generator, clock, unit of work and event
+                          recorder ports, and the domain errors
 src/lib/server/uuid.ts    the id generator: UUID v7
+src/lib/server/outbox/    stores events and delivers them to their handlers (see "Events and the outbox")
+src/lib/server/event-handlers.ts  who reacts to which event
 ```
 
 1. **Dependencies point inward.** `domain/` and `shared/` import nothing from outside themselves. `application/` imports the domain and its own ports, never `infrastructure/`. Only adapters, entry points and `index.ts` import SvelteKit, Drizzle, Better Auth, the mailer or `#lib/paraglide`.
 2. **Everything outside a feature imports it through its `index.ts`**, never a file inside it. Inside a feature, use relative imports.
 3. **Entry points stay thin.** Remote functions, `+server.ts` endpoints and hooks check the input (the Valibot schema), check who is calling (the access wrapper), call one use case and refresh what changed. No rules and no queries.
 4. **Commands use only the repository; queries use only the read model.** A command reads what it decides on through its repository, inside its transaction, even for a lookup: a read model may later be a cache, replica or search index and so out of date, and its shapes change with the screens. A query never changes anything. The repository has the methods commands need, including loading one thing to decide on (`getOwned`); the read model has everything screens need, including joins such as `NoteWithOwner`, which are types of the read model, not of the domain.
-5. **One use case per file.** It exports one factory, `makeAddNote({ noteRepository, newId })`, which takes its ports with only the methods it calls (`Pick<NoteRepository, 'add'>`) and returns a function taking the actor and an input object of plain values: `addNote(actor, { text })`. Use functions and plain objects; no classes except errors, and no dependency injection container: each feature's `index.ts` wires it by hand in one function, `makeNotes({ db, newId })`, so a test or a transaction can build the whole feature on another `db`.
+5. **One use case per file.** It exports one factory, `makeAddNote({ noteRepository, newId })`, which takes its ports with only the methods it calls (`Pick<NoteRepository, 'add'>`) and returns an `async` function taking the actor and an input object of plain values: `addNote(actor, { text })`. A reaction to an event takes the event instead of an actor. Use functions and plain objects; no classes except errors, and no dependency injection container: each feature's `index.ts` wires it by hand in one function, `makeNotes({ db, newId })`, so a test or a transaction can build the whole feature on another `db`.
 6. **Name port methods after what a use case needs**, such as `listInWorkspace(workspaceId)` or `getInWorkspace(workspaceId, id)`, not a generic `findAll` or `save`. Which rows are in reach is decided inside the adapter's query, not by filtering afterwards.
 7. **The domain decides what is valid, and ids are branded.** Each rule about valid data lives in `domain/` as a function that checks a plain value and returns a branded type: `noteText(value)` returns a `NoteText`, `noteId(value)` a `NoteId`. A use case turns its plain input into domain types with them, so the rules hold whoever calls it. Ids are `Brand<string, …>` types (`src/lib/server/shared/brand.ts`), never plain strings, so a `UserId` cannot be passed where a `NoteId` is expected. Database columns carry the same types (`$type<NoteId>()`). The entry point's Valibot schema may repeat a rule to give a friendly message, with a test that the two agree (`notes-schema.spec.ts`).
-8. **Every id is a UUID v7 the app makes.** A command that creates something takes `newId: IdGenerator` (`src/lib/server/shared/ids.ts`); `index.ts` passes `newUuid` from `src/lib/server/uuid.ts`, and tests pass a fixed one. Tables have no default for their id. Better Auth uses the same generator for its tables.
+8. **Every id is a UUID v7 the app makes.** A command that creates something takes `newId: IdGenerator` (`src/lib/server/shared/ids.ts`); `index.ts` passes `newUuid` from `src/lib/server/uuid.ts`, and tests pass a fixed one. Tables have no default for their id. Better Auth uses the same generator for its tables. Likewise, a use case that needs the time takes `now: Clock` (`src/lib/server/shared/clock.ts`), so tests can fix it.
 9. **Throw domain errors, not HTTP errors.** Use cases throw errors from `src/lib/server/shared/errors.ts`: `NotFoundError` for something missing or not the actor's, `ValidationError` for input that breaks a domain rule. `src/lib/server/http.ts` turns them into HTTP errors in one place, and the access wrappers apply it to every remote function. A new kind of domain error gets its mapping there.
 10. **Test each layer where it can fail.** Domain rules and use cases get `*.spec.ts` tests, the use cases with a fake port: an object with just the methods they pick. Adapters get `*.db.spec.ts` tests against Postgres (`pnpm test:db`), in transactions that are rolled back (`src/lib/server/db/testing.ts`), because their rules are SQL. A feature can also be tested whole, `makeNotes({ db: tx, newId })` in a rolled-back transaction (`notes.db.spec.ts`).
 11. **Generate the files**, do not write the structure by hand: `pnpm make:feature <feature> <Entity>`, `pnpm make:command <feature> <name>`, `pnpm make:query <feature> <name>`. A command gets the repository and a query the read model, each is plugged into `index.ts` for you, and lint reports the TODOs until they are done.
@@ -96,19 +101,36 @@ src/lib/server/uuid.ts    the id generator: UUID v7
 13. **What a role may do is a list of permissions.** `src/lib/server/shared/permissions.ts` lists every `resource: [actions]` pair and grants a bundle of them to each workspace role (`roleGrants`). A use case checks the permission it needs with `demand(actor, 'note', 'create')`, which throws `ForbiddenError` (403), or asks with `can(…)`. A new feature adds its resource there and grants it to each role that should have it. Better Auth's organization plugin is built from the same lists, so its member and invitation operations follow them.
 14. **Rules that depend on the thing itself live in a domain policy**, in a `<thing>-policy.ts` file such as `canDeleteNote(actor, note)`: "its author, if their role may delete their own notes, or anyone who may delete any note". A command loads what it decides on through its repository, asks the policy, and throws `ForbiddenError` if the answer is no; use `NotFoundError` instead when the actor cannot see the thing at all. A query uses the same policy to tell the screen what to offer (`canDelete`), so the page shows only what will work.
 15. **Each section of `src/routes/(app)/` lists the permission needed to open it** in `src/lib/server/page-permissions.ts` (`'signed-in'` for anyone). The route guard refuses an unlisted section, and `page-permissions.spec.ts` fails if a folder is missing. This only decides who sees a page: the use cases behind it check again.
-16. **Full domain modelling only where there are real rules.** Rich domain types with behaviour belong where there are invariants, such as "an invoice cannot change after it is sent": the repository loads it, the domain type decides, the repository saves it. For plain records, `domain/` is just the types. Adapters take a `Database` (`#lib/server/db/index.ts`), which can be a transaction, so a command that must write several things together can run them in one.
+16. **Full domain modelling only where there are real rules.** Rich domain types with behaviour belong where there are invariants, such as "an invoice cannot change after it is sent": the repository loads it, the domain type decides, the repository saves it. For plain records, `domain/` is just the types. Adapters take a `Database` (`#lib/server/db/index.ts`), which can be a transaction.
+17. **A command that writes several things, or records an event, takes a unit of work** (`UnitOfWork` in `src/lib/server/shared/unit-of-work.ts`). Its `run(async ({ invitationRepository, events }) => …)` hands the work ports bound to one transaction, so all of it is saved or none of it is. `index.ts` builds it with `makeUnitOfWork(db, (tx) => ({ … }))` from `src/lib/server/db/unit-of-work.ts`; tests pass `fakeUnitOfWork(ports)` from `src/lib/server/shared/testing.ts`. A rule that needs a lock, such as "a workspace keeps an owner", takes it inside the unit of work (`lockOwners`).
 
 ### Where this differs from Explicit Architecture, on purpose
 
 Do not "fix" these without asking: each is a choice.
 
-- **No command or query bus.** Use cases are plain functions called through `index.ts`, so types flow end to end. What a bus adds around every command is done by the access wrappers, and transactions will be a helper around the wiring function.
+- **No command or query bus.** Use cases are plain functions called through `index.ts`, so types flow end to end. What a bus adds around every command is done by the access wrappers, and transactions by the unit of work.
 - **No dependency injection container.** Each feature is wired by hand in one function in its `index.ts` ("pure DI"). Tests pass fakes to a use case's factory, or build the whole feature on a transaction.
 - **No interfaces for the entry points to call.** They import the use cases from `index.ts`; TypeScript infers their types.
 - **Repositories live in `application/ports/`,** beside the read models, not in the domain as classic DDD has it.
 - **Which workspace's rows are in reach is enforced in the adapter's SQL**, by the workspace id every method takes, so a list never loads rows the actor may not see. Who may _change_ a row is decided in the domain's policy (rule 13).
 - **A read model may join another feature's tables** (the staff list joins the auth `user` table) rather than go through that feature. Writes never cross features this way.
-- **Not built yet:** domain events with an outbox for side effects such as emails, and a unit of work for commands that write several things. They come with the first feature that needs them.
+- **Events go through a table and a worker, not a message broker.** The outbox is two Postgres tables and a worker in the app's own process. It needs nothing extra to run, and an event is saved in the same transaction as its change.
+- **A reaction is an ordinary command that takes the event.** There are no separate listener classes; `src/lib/server/event-handlers.ts` maps each event to the use cases that react to it.
+
+## Events and the outbox
+
+Side effects of a change, such as an invitation email, run after the change is saved and are retried until they work. `src/lib/server/workspaces/` is the worked example: inviting someone records `workspaces.invitation_sent`, and its handler emails the invitation.
+
+1. **A domain event is a business fact in the past tense**, defined in the feature's `domain/events.ts` as plain JSON data (dates as ISO strings) with a `type` of `<feature>.<fact>`, such as `workspaces.invitation_sent`. It carries what its handlers need, including the language to write to people in, so they need not look it up.
+2. **A command records events through its unit of work** (Architecture rule 17): `events.record({ type: 'workspaces.invitation_sent', … })`. The event is saved in the same transaction as the change, so a rolled-back change leaves no event. The recorder a feature gets (`EventRecorder<WorkspaceEvent>`) accepts that feature's events only.
+3. **`src/lib/server/event-handlers.ts` lists who reacts to what**: for each event type, its handlers by name. A handler is an entry point that calls one use case from a feature's `index.ts`: a command that takes the event instead of an actor. Add each feature's events to `RecordedEvent` there. The names are stored, so do not rename a handler while deliveries under the old name are waiting.
+4. **Handlers run after the commit, never inside the command's transaction**, each on its own and retried with growing delays (`src/lib/server/outbox/worker.ts`). If a reaction must succeed or fail together with the change, it belongs in the command, not in a handler. A handler may run more than once, so it must be safe to repeat: `email-invitation.ts` checks that the invitation is still the one the event describes before sending.
+5. **A handler throws to be retried, or throws `PermanentFailure` when retrying cannot help.** `deliverEmail` in `src/lib/server/email.ts` does this for an address the mail server refuses.
+6. **An application event is a fact about the app's own machinery**, recorded only by the outbox. There is one: `outbox.delivery_gave_up` (`DeliveryGaveUp`), recorded when the outbox gives up on a delivery. A feature that cares reacts by calling its own command, which records a domain event if the fact matters to the business: an invitation email that gave up marks the invitation as not delivered, and records `workspaces.invitation_undeliverable`, whose handler tells the inviter. When a handler of `outbox.delivery_gave_up` itself gives up, the outbox only logs it.
+7. **Only facts something reacts to go in the outbox.** What only needs to be seen later, such as a sign-in or a retry, goes to the logs.
+8. **Anything sent outside the app is translated by a handler** into a format of its own, such as a versioned webhook body. Domain events are never published as they are, so they can change freely.
+9. **The worker starts in `init` in `src/hooks.server.ts`** and stops when the server shuts down. Recording an event wakes it through a Postgres notification; otherwise it looks for due work every ten seconds. Several servers can run it at once. Delivered events are deleted after seven days; deliveries it gave up on are kept for thirty, in `outbox_delivery`, with their last error.
+10. **Import the outbox through `#lib/server/outbox/index.ts` only.** `pnpm lint` enforces this.
 
 ## Access rules
 
@@ -132,7 +154,7 @@ The app is private by default. Two checks enforce this, and each covers what the
 
 ## Email rules
 
-1. **Send email only through `sendEmail`** in `src/lib/server/email.ts`. It does not make the caller wait, so a request takes the same time whether or not an email goes out.
+1. **Send email only through `src/lib/server/email.ts`.** An email that follows from a change goes through the outbox ("Events and the outbox"): a handler calls a mailer port whose adapter uses `deliverEmail`, which waits and throws, so failures are retried. Better Auth's own emails use `sendEmail`, which does not make the caller wait, so a request takes the same time whether or not an email goes out.
 2. **A link in an email points at one of this app's pages**, never at `/api/auth/*`, which is not served. The page or endpoint then calls Better Auth on the server. `src/routes/(public)/verify-email/+server.ts` is the example.
 3. **A form that takes an email address answers the same way whether or not the address has an account.** Sign-up and "forgot password" both do. Do not add a message that tells the two cases apart.
 
@@ -167,6 +189,7 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 - **A page renders its content only.** Start with a `<header>` holding an `<h1 class="text-heading">`. Do not add a `<main>`, a full-height wrapper or a centred Card: the shell provides the landmark, width and padding.
 - **The sidebar's header is the workspace switcher** (`src/lib/components/app/workspace-switcher.svelte`): it lists the user's workspaces and offers "New workspace" unless `usersMayCreateWorkspaces` (`src/lib/server/workspaces/domain/workspace-policy.ts`) is false. Switching or creating a workspace reloads every query on the page.
 - **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte`.
+- **Members and invitations.** `/members` lists the workspace's members and pending invitations; what each person may change there follows their role. An invitation email links to `/invitations/<id>`. Someone signed out signs in and comes back there; someone without an account signs up with the invited address and finds the invitation on the home page.
 - **Report the result of an action with a toast**: `toast.success(…)` or `toast.error(…)` from `svelte-sonner`, inside the form's `enhance` callback. `src/routes/(app)/notes/+page.svelte` is the example. Validation messages stay next to their field.
 - **Do not wrap page content in a `<svelte:boundary>` with a `pending` snippet.** The server would render only the placeholder. The shell already shows a loading indicator while the next page loads its data.
 

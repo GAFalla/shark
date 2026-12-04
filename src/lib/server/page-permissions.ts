@@ -12,7 +12,11 @@ import { allows, type Permission } from '#lib/server/shared/permissions.ts';
 /** `'signed-in'` lets anyone who is signed in open the page. */
 export const pagePermissions: Record<string, Permission | 'signed-in'> = {
 	'/(app)': 'signed-in',
-	'/(app)/notes': ['note', 'read']
+	'/(app)/notes': ['note', 'read'],
+	// Everyone sees who they work with; what they may change there is up to their role.
+	'/(app)/members': 'signed-in',
+	// An invitation is answered by the person it is addressed to, whatever workspace they are in.
+	'/(app)/invitations': 'signed-in'
 };
 
 /**

@@ -121,7 +121,8 @@ export const invitation = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		inviterId: text('inviter_id')
 			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' })
+			.references(() => user.id, { onDelete: 'cascade' }),
+		undeliverableAt: timestamp('undeliverable_at')
 	},
 	(table) => [
 		index('invitation_organizationId_idx').on(table.organizationId),

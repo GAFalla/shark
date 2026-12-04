@@ -4,6 +4,8 @@ import { actorFor, asStaff } from '#lib/server/access.ts';
 import { mayOpen } from '#lib/server/page-permissions.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
+import { eventHandlers } from '#lib/server/event-handlers.ts';
+import { startOutbox } from '#lib/server/outbox/index.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
 import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
@@ -13,9 +15,12 @@ import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 
 // Runs once when the server starts, before it answers any request. Not during `pnpm build`,
-// which starts the server to prerender and must work without a database.
+// which starts the server to prerender and must work without a database. Once the schema is up
+// to date, the outbox starts delivering events (src/lib/server/event-handlers.ts).
 export const init: ServerInit = async () => {
-	if (!building) await applyMigrations();
+	if (building) return;
+	await applyMigrations();
+	await startOutbox(eventHandlers);
 };
 
 // Adds the headers from src/lib/server/security-headers.ts to every response, unless a route

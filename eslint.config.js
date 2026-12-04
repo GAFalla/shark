@@ -105,11 +105,14 @@ const untranslatedTextRules = [
  * gitignore syntax these patterns use, a leading `#` starts a comment.
  */
 
-/** Reaching inside another feature instead of importing its index.ts. */
+/**
+ * Reaching inside another feature, or inside the outbox, instead of importing its index.ts. The
+ * outbox's index.ts only lets code record domain events; application events are its own.
+ */
 const featureInternals = {
-	regex: '^#lib/server/[^/]+/(domain|application|infrastructure)/',
+	regex: '^#lib/server/([^/]+/(domain|application|infrastructure)/|outbox/(?!index\\.ts$))',
 	message:
-		'Import a feature through its index.ts (#lib/server/<feature>/index.ts). Inside a feature, use relative imports.'
+		'Import a feature, or the outbox, through its index.ts (#lib/server/<feature>/index.ts). Inside it, use relative imports.'
 };
 
 /** Use cases reaching an adapter instead of the port it implements. */

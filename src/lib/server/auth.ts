@@ -107,6 +107,16 @@ export const auth = betterAuth({
 				owner: accessControl.newRole(roleGrants.owner),
 				admin: accessControl.newRole(roleGrants.admin),
 				member: accessControl.newRole(roleGrants.member)
+			},
+			// Invitations are made and answered by src/lib/server/workspaces/, in transactions with
+			// the outbox, not through the plugin's endpoints. This column records an invitation
+			// email that could not be delivered.
+			schema: {
+				invitation: {
+					additionalFields: {
+						undeliverableAt: { type: 'date', required: false, input: false }
+					}
+				}
 			}
 		}),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
