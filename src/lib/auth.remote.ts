@@ -8,6 +8,7 @@ import {
 } from '#lib/auth.schema.ts';
 import { anonymous, asStaff, authed } from '#lib/server/access.ts';
 import { auth, callAuth } from '#lib/server/auth.ts';
+import { openableSections } from '#lib/server/page-permissions.ts';
 import { safeReturnTo } from '#lib/server/return-to.ts';
 import { m } from '#lib/paraglide/messages.js';
 
@@ -25,7 +26,9 @@ export const getUser = query(
 		name: actor.name,
 		email: actor.email,
 		isStaff: !!asStaff(actor),
-		workspace: { name: actor.workspace.name }
+		workspace: { name: actor.workspace.name },
+		/** The sections of src/routes/(app)/ they may open, such as '/(app)/activity'. */
+		sections: openableSections(actor)
 	}))
 );
 

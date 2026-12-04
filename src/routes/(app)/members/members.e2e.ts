@@ -148,6 +148,38 @@ test('an existing user answers on the invitation page; a cancelled invitation st
 		);
 		await expect(other.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
 		await expect(other.page.getByRole('button', { name: 'Send invitation' })).toBeHidden();
+		// Nor do they see the workspace's activity.
+		await expect(other.page.getByRole('link', { name: 'Activity' })).toBeHidden();
+
+		// They leave from the switcher, and are back in their own workspace.
+		const switcher = other.page.getByRole('button', { name: /Switch workspace/ });
+		await switcher.click();
+		await other.page.getByRole('menuitem', { name: 'Leave workspace' }).click();
+		const dialog = other.page.getByRole('alertdialog');
+		await expect(dialog).toContainText(`Leave ${workspace}?`);
+		await dialog.getByRole('button', { name: 'Leave' }).click();
+		await expect(other.page.getByText(`You left ${workspace}`)).toBeVisible();
+		await expect(other.page.getByRole('heading', { name: 'Home' })).toBeVisible();
+		await expect(switcher).toContainText(`${existing.name}'s workspace`);
+
+		// The owner sees all of it in the workspace's activity, once the outbox has run.
+		await page.goto('/activity');
+		await expect(async () => {
+			await page.reload();
+			await expect(page.getByText(`${existing.name} left the workspace`)).toBeVisible({
+				timeout: 1000
+			});
+		}).toPass();
+		for (const line of [
+			`${owner.name} created the workspace ${workspace}`,
+			`${owner.name} cancelled the invitation to ${existing.email}`,
+			`${existing.name} joined with the role Member`
+		]) {
+			await expect(page.getByText(line)).toBeVisible();
+		}
+		await expect(
+			page.getByText(`${owner.name} invited ${existing.email} with the role Member`)
+		).toHaveCount(2);
 	} finally {
 		await other.context.close();
 		await deleteUser(existing.email);

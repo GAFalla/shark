@@ -29,7 +29,7 @@ export async function actorFor(user: User, activeWorkspaceId: string | null | un
 	let membership = await workspaces.currentMembership({ id }, { activeWorkspaceId });
 	if (!membership) {
 		await workspaces.addFirstWorkspace(
-			{ id },
+			{ id, name: user.name },
 			{ name: m.workspace_personal_name({ name: user.name }) }
 		);
 		membership = await workspaces.currentMembership({ id }, { activeWorkspaceId });

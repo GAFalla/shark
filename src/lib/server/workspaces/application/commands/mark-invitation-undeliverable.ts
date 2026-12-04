@@ -26,6 +26,7 @@ export function makeMarkInvitationUndeliverable({
 			await events.record({
 				type: 'workspaces.invitation_undeliverable',
 				invitationId: invitation.id,
+				workspaceId: sent.workspaceId,
 				workspaceName: sent.workspaceName,
 				email: invitation.email,
 				inviter: sent.inviter,

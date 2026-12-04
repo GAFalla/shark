@@ -1,5 +1,7 @@
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { AuditAction, AuditEntryId } from '#lib/server/audit/index.ts';
 import type { NoteId, NoteText } from '#lib/server/notes/index.ts';
+import type { WorkspaceRole } from '#lib/server/shared/actor.ts';
 import type { UserId, WorkspaceId } from '#lib/server/shared/ids.ts';
 import { organization, user } from './auth.schema';
 
@@ -27,5 +29,33 @@ export const note = pgTable(
 	(table) => [
 		index('note_authorId_idx').on(table.authorId),
 		index('note_organizationId_idx').on(table.workspaceId)
+	]
+);
+
+// The audit log: what happened in each workspace. Written by src/lib/server/audit/ from other
+// features' events; entries are never changed, and go when their workspace does.
+export const auditEntry = pgTable(
+	'audit_entry',
+	{
+		id: uuid('id').primaryKey().$type<AuditEntryId>(),
+		workspaceId: text('organization_id')
+			.$type<WorkspaceId>()
+			.notNull()
+			.references(() => organization.id, { onDelete: 'cascade' }),
+		/** The outbox event it was made from. Unique, so a handler that runs twice adds one entry. */
+		eventId: uuid('event_id').notNull().unique(),
+		occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+		// The name is kept as it was, and stays when the account is deleted.
+		actorId: text('actor_id')
+			.$type<UserId>()
+			.references(() => user.id, { onDelete: 'set null' }),
+		actorName: text('actor_name'),
+		action: text('action').$type<AuditAction>().notNull(),
+		subject: text('subject'),
+		role: text('role').$type<WorkspaceRole>(),
+		previousRole: text('previous_role').$type<WorkspaceRole>()
+	},
+	(table) => [
+		index('audit_entry_organizationId_occurredAt_idx').on(table.workspaceId, table.occurredAt)
 	]
 );

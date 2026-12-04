@@ -6,10 +6,10 @@ import type { Workspace } from '../../domain/workspace.ts';
 export type WorkspaceRepository = {
 	/**
 	 * Adds the workspace with this user as its owner, unless the user already belongs to one.
-	 * Returns the user's first workspace either way. Atomic: two requests at once cannot both
-	 * add one.
+	 * Returns the user's first workspace either way, and whether it was just added. Atomic: two
+	 * requests at once cannot both add one.
 	 */
-	addFirstFor(userId: UserId, workspace: Workspace): Promise<WorkspaceId>;
+	addFirstFor(userId: UserId, workspace: Workspace): Promise<{ id: WorkspaceId; added: boolean }>;
 	/** Adds a workspace with this user as its owner. */
 	addWithOwner(userId: UserId, workspace: Workspace): Promise<void>;
 	/** Whether the user belongs to the workspace. */

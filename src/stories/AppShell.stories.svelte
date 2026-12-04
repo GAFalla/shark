@@ -9,12 +9,19 @@
 		parameters: { layout: 'fullscreen' }
 	});
 
-	const user = { name: 'Ada Tester', email: 'ada@example.com', isStaff: false };
+	// A member: the sections an owner or admin also sees are left out.
+	const user = {
+		name: 'Ada Tester',
+		email: 'ada@example.com',
+		isStaff: false,
+		sections: ['/(app)', '/(app)/notes', '/(app)/members']
+	};
 	const workspaces = {
 		list: [
 			{ id: '01a23c2d-0000-7000-8000-00000000000a', name: "Ada Tester's workspace", current: true }
 		],
-		canCreate: true
+		canCreate: true,
+		leave: { canLeave: false, blocker: 'only-workspace' as const }
 	};
 </script>
 
@@ -23,6 +30,8 @@
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
+		// Only owners and admins see the activity page.
+		await expect(canvas.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument();
 		await expect(canvas.queryByRole('link', { name: 'Staff' })).not.toBeInTheDocument();
 
 		await userEvent.click(canvas.getByRole('button', { name: /Account Ada Tester/ }));

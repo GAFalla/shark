@@ -16,4 +16,6 @@ export type WorkspaceReadModel = {
 	firstMembership(userId: UserId): Promise<Membership | undefined>;
 	/** Every workspace the user belongs to, by name. */
 	listFor(userId: UserId): Promise<Membership[]>;
+	/** How many owners the workspace has. */
+	ownerCount(workspaceId: WorkspaceId): Promise<number>;
 };

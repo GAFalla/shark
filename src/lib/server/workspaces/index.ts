@@ -12,6 +12,7 @@ import { makeCreateWorkspace } from './application/commands/create-workspace.ts'
 import { makeDeclineInvitation } from './application/commands/decline-invitation.ts';
 import { makeEmailInvitation } from './application/commands/email-invitation.ts';
 import { makeInviteMember } from './application/commands/invite-member.ts';
+import { makeLeaveWorkspace } from './application/commands/leave-workspace.ts';
 import { makeMarkInvitationUndeliverable } from './application/commands/mark-invitation-undeliverable.ts';
 import { makeRemoveMember } from './application/commands/remove-member.ts';
 import { makeSwitchWorkspace } from './application/commands/switch-workspace.ts';
@@ -20,6 +21,7 @@ import type { CurrentSession } from './application/ports/current-session.ts';
 import type { InvitationMailer } from './application/ports/invitation-mailer.ts';
 import { makeCurrentMembership } from './application/queries/current-membership.ts';
 import { makeGetMyInvitation } from './application/queries/get-my-invitation.ts';
+import { makeLeaveStatus } from './application/queries/leave-status.ts';
 import { makeListMembers } from './application/queries/list-members.ts';
 import { makeListMyInvitations } from './application/queries/list-my-invitations.ts';
 import { makeListMyWorkspaces } from './application/queries/list-my-workspaces.ts';
@@ -61,6 +63,7 @@ export function makeWorkspaces(deps: {
 
 	// For commands that write several things, or record events: each run is one transaction.
 	const unitOfWork = makeUnitOfWork(db, (tx) => ({
+		workspaceRepository: makeDrizzleWorkspaceRepository(tx, newId),
 		invitationRepository: makeDrizzleInvitationRepository(tx),
 		memberRepository: makeDrizzleMemberRepository(tx),
 		events: makeEventRecorder<WorkspaceEvent>(tx, newId)
@@ -68,11 +71,13 @@ export function makeWorkspaces(deps: {
 
 	return {
 		// Workspaces
-		addFirstWorkspace: makeAddFirstWorkspace({ workspaceRepository, newId }),
-		createWorkspace: makeCreateWorkspace({ workspaceRepository, currentSession, newId }),
+		addFirstWorkspace: makeAddFirstWorkspace({ unitOfWork, newId }),
+		createWorkspace: makeCreateWorkspace({ unitOfWork, currentSession, newId }),
 		switchWorkspace: makeSwitchWorkspace({ workspaceRepository, currentSession }),
 		currentMembership: makeCurrentMembership({ workspaceReadModel }),
 		listMyWorkspaces: makeListMyWorkspaces({ workspaceReadModel }),
+		leaveStatus: makeLeaveStatus({ workspaceReadModel }),
+		leaveWorkspace: makeLeaveWorkspace({ unitOfWork }),
 
 		// Members
 		listMembers: makeListMembers({ memberReadModel, invitationReadModel, now }),
@@ -81,9 +86,9 @@ export function makeWorkspaces(deps: {
 
 		// Invitations
 		inviteMember: makeInviteMember({ unitOfWork, newId, now }),
-		cancelInvitation: makeCancelInvitation({ invitationRepository }),
+		cancelInvitation: makeCancelInvitation({ unitOfWork }),
 		acceptInvitation: makeAcceptInvitation({ unitOfWork, currentSession, newId, now }),
-		declineInvitation: makeDeclineInvitation({ invitationRepository }),
+		declineInvitation: makeDeclineInvitation({ unitOfWork }),
 		listMyInvitations: makeListMyInvitations({ invitationReadModel, now }),
 		getMyInvitation: makeGetMyInvitation({ invitationReadModel, now }),
 
@@ -100,5 +105,6 @@ export const workspaces = makeWorkspaces({ db: appDatabase, newId: newUuid });
 export { usersMayCreateWorkspaces } from './domain/workspace-policy.ts';
 export { AlreadyMemberError, invitedRoles, INVITATION_LIFETIME_DAYS } from './domain/invitation.ts';
 export type { Workspace, WorkspaceName } from './domain/workspace.ts';
-export type { InvitationSent, InvitationUndeliverable, WorkspaceEvent } from './domain/events.ts';
+export type * from './domain/events.ts';
+export type { LeaveBlocker } from './domain/member-policy.ts';
 export type { Membership } from './application/ports/workspace-read-model.ts';

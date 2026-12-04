@@ -95,13 +95,9 @@
 			{const member = removing}
 			{const remove = removeMember.for(member.id)}
 			<AlertDialog.Header>
-				<AlertDialog.Title>
-					{member.you
-						? m.members_leave_title({ workspace })
-						: m.members_remove_title({ name: member.name })}
-				</AlertDialog.Title>
+				<AlertDialog.Title>{m.members_remove_title({ name: member.name })}</AlertDialog.Title>
 				<AlertDialog.Description>
-					{member.you ? m.members_leave_description() : m.members_remove_description({ workspace })}
+					{m.members_remove_description({ workspace })}
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<form
@@ -115,8 +111,6 @@
 								members: current.members.filter((each) => each.id !== member.id)
 							}))
 						);
-						// Leaving moves you to another workspace, so everything on the page changes.
-						if (member.you) await invalidateAll();
 						toast.success(m.members_removed({ name: member.name }));
 					} catch {
 						toast.error(m.members_remove_failed());

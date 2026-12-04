@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
 import { NotFoundError, ValidationError } from '#lib/server/shared/errors.ts';
-import { fakeUnitOfWork, testActor, workspaceB } from '#lib/server/shared/testing.ts';
+import {
+	fakeEventRecorder,
+	fakeUnitOfWork,
+	testActor,
+	workspaceB
+} from '#lib/server/shared/testing.ts';
+import type { WorkspaceEvent } from '../../domain/events.ts';
 import { emailAddress, type Invitation } from '../../domain/invitation.ts';
 import type { Member } from '../../domain/member.ts';
 import { makeAcceptInvitation } from './accept-invitation.ts';
@@ -35,18 +41,25 @@ function setup(
 		add: vi.fn(() => Promise.resolve())
 	};
 	const currentSession = { setActiveWorkspace: vi.fn(() => Promise.resolve()) };
+	const events = fakeEventRecorder<WorkspaceEvent>();
 	const acceptInvitation = makeAcceptInvitation({
-		unitOfWork: fakeUnitOfWork({ invitationRepository, memberRepository }),
+		unitOfWork: fakeUnitOfWork({ invitationRepository, memberRepository, events }),
 		currentSession,
 		newId: () => newMemberId,
 		now: () => now
 	});
-	return { acceptInvitation, invitationRepository, memberRepository, currentSession };
+	return {
+		acceptInvitation,
+		invitationRepository,
+		memberRepository,
+		currentSession,
+		events: events.events
+	};
 }
 
 describe('accepting an invitation', () => {
 	test('joins its workspace with its role, and switches to it', async () => {
-		const { acceptInvitation, invitationRepository, memberRepository, currentSession } =
+		const { acceptInvitation, invitationRepository, memberRepository, currentSession, events } =
 			setup(invitation());
 
 		await acceptInvitation(sam, { id });
@@ -59,6 +72,16 @@ describe('accepting an invitation', () => {
 			role: 'admin'
 		});
 		expect(currentSession.setActiveWorkspace).toHaveBeenCalledWith(workspaceB);
+		expect(events).toEqual([
+			{
+				type: 'workspaces.invitation_accepted',
+				invitationId: id,
+				workspaceId: workspaceB,
+				role: 'admin',
+				joined: true,
+				actor: { id: sam.id, name: 'Sam' }
+			}
+		]);
 	});
 
 	test('keeps the role of someone who is already a member', async () => {
