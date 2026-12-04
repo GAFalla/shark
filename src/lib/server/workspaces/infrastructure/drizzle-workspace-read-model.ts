@@ -41,6 +41,14 @@ export function makeDrizzleWorkspaceReadModel(db: Database): WorkspaceReadModel 
 				.where(eq(member.userId, userId))
 				.orderBy(asc(organization.name));
 			return rows.map((row) => toMembership(row)!);
+		},
+
+		ownerCount: async (id) => {
+			const rows = await db
+				.select({ role: member.role })
+				.from(member)
+				.where(eq(member.organizationId, id));
+			return rows.filter((row) => workspaceRole(row.role) === 'owner').length;
 		}
 	};
 }

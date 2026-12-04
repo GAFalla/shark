@@ -1,41 +1,52 @@
 import { describe, expect, test, vi } from 'vitest';
 import { ForbiddenError, ValidationError } from '#lib/server/shared/errors.ts';
-import { testActor } from '#lib/server/shared/testing.ts';
+import { fakeEventRecorder, fakeUnitOfWork, testActor } from '#lib/server/shared/testing.ts';
+import type { WorkspaceEvent } from '../../domain/events.ts';
 import { makeCreateWorkspace } from './create-workspace.ts';
 
 const ada = testActor('Ada');
 const newId = () => '01a23c2d-109a-74fb-bfeb-512607203180';
 
-function deps(allowed = true) {
-	return {
-		workspaceRepository: { addWithOwner: vi.fn(() => Promise.resolve()) },
-		currentSession: { setActiveWorkspace: vi.fn(() => Promise.resolve()) },
+function setup(allowed = true) {
+	const workspaceRepository = { addWithOwner: vi.fn(() => Promise.resolve()) };
+	const currentSession = { setActiveWorkspace: vi.fn(() => Promise.resolve()) };
+	const events = fakeEventRecorder<WorkspaceEvent>();
+	const createWorkspace = makeCreateWorkspace({
+		unitOfWork: fakeUnitOfWork({ workspaceRepository, events }),
+		currentSession,
 		newId,
 		allowed
-	};
+	});
+	return { createWorkspace, workspaceRepository, currentSession, events: events.events };
 }
 
 describe('creating a workspace', () => {
-	test('makes the actor its owner and switches them to it', async () => {
-		const d = deps();
-		const workspace = await makeCreateWorkspace(d)(ada, { name: ' Acme ' });
+	test('makes the actor its owner, records it, and switches them to it', async () => {
+		const { createWorkspace, workspaceRepository, currentSession, events } = setup();
+		const workspace = await createWorkspace(ada, { name: ' Acme ' });
 
 		expect(workspace).toEqual({ id: newId(), name: 'Acme' });
-		expect(d.workspaceRepository.addWithOwner).toHaveBeenCalledWith(ada.id, workspace);
-		expect(d.currentSession.setActiveWorkspace).toHaveBeenCalledWith(workspace.id);
+		expect(workspaceRepository.addWithOwner).toHaveBeenCalledWith(ada.id, workspace);
+		expect(events).toEqual([
+			{
+				type: 'workspaces.workspace_created',
+				workspaceId: newId(),
+				workspaceName: 'Acme',
+				actor: { id: ada.id, name: 'Ada' }
+			}
+		]);
+		expect(currentSession.setActiveWorkspace).toHaveBeenCalledWith(workspace.id);
 	});
 
 	test('needs a name', async () => {
-		await expect(makeCreateWorkspace(deps())(ada, { name: ' ' })).rejects.toBeInstanceOf(
+		await expect(setup().createWorkspace(ada, { name: ' ' })).rejects.toBeInstanceOf(
 			ValidationError
 		);
 	});
 
 	test('is refused when the app does not let people create workspaces', async () => {
-		const d = deps(false);
-		await expect(makeCreateWorkspace(d)(ada, { name: 'Acme' })).rejects.toBeInstanceOf(
-			ForbiddenError
-		);
-		expect(d.workspaceRepository.addWithOwner).not.toHaveBeenCalled();
+		const { createWorkspace, workspaceRepository } = setup(false);
+		await expect(createWorkspace(ada, { name: 'Acme' })).rejects.toBeInstanceOf(ForbiddenError);
+		expect(workspaceRepository.addWithOwner).not.toHaveBeenCalled();
 	});
 });

@@ -29,6 +29,8 @@ const pascal = (text: string) =>
 	text.replace(/(^|-)([a-z0-9])/g, (_, _dash: string, letter: string) => letter.toUpperCase());
 const camel = (text: string) => text.replace(/^./, (letter) => letter.toLowerCase());
 const toKebab = (text: string) => text.replace(/(?<!^)([A-Z])/g, '-$1').toLowerCase();
+/** An entity's name as words in a sentence: AuditEntry → "audit entry". */
+const words = (entity: string) => toKebab(entity).replace(/-/g, ' ');
 const article = (word: string) => (/^[AEIOU]/.test(word) ? 'an' : 'a');
 
 if (!feature || !kebab.test(feature)) fail('Give the feature as lower-case words joined by -.');
@@ -119,9 +121,9 @@ export type ${entity} = {
 	readonly id: ${entity}Id;
 };
 
-/** Checks that a value is ${article(entity)} ${entity.toLowerCase()} id. */
+/** Checks that a value is ${article(entity)} ${words(entity)} id. */
 export function ${camel(entity)}Id(value: string): ${entity}Id {
-	if (!isUuid(value)) throw new ValidationError('${article(entity).replace(/^./, (letter) => letter.toUpperCase())} ${entity.toLowerCase()} id must be a UUID');
+	if (!isUuid(value)) throw new ValidationError('${article(entity).replace(/^./, (letter) => letter.toUpperCase())} ${words(entity)} id must be a UUID');
 	return value as ${entity}Id;
 }
 `
@@ -136,7 +138,7 @@ import type { ${entity}, ${entity}Id } from '../../domain/${file}.ts';
 // calls, with Pick<${entity}Repository, …>.
 
 export type ${entity}Repository = {
-	/** The ${entity.toLowerCase()} with this id, if it is in this workspace. */
+	/** The ${words(entity)} with this id, if it is in this workspace. */
 	getInWorkspace(workspaceId: WorkspaceId, id: ${entity}Id): Promise<${entity} | undefined>;
 };
 `
@@ -176,7 +178,7 @@ export function make${listName}({
 import type { ${entity}Repository } from '../application/ports/${file}-repository.ts';
 
 /**
- * The ${entity.toLowerCase()} repository on Postgres. Add the table to
+ * The ${words(entity)} repository on Postgres. Add the table to
  * src/lib/server/db/app.schema.ts (with an organization_id column, and its columns typed with $type<${entity}Id>()), then
  * write each method. Check ownership inside the query.
  */
@@ -193,7 +195,7 @@ export function makeDrizzle${entity}Repository(_db: Database): ${entity}Reposito
 import type { ${entity}ReadModel } from '../application/ports/${file}-read-model.ts';
 
 /**
- * The ${entity.toLowerCase()} read model on Postgres. Add the table to
+ * The ${words(entity)} read model on Postgres. Add the table to
  * src/lib/server/db/app.schema.ts, then write each method. Decide who sees what inside the query.
  */
 export function makeDrizzle${entity}ReadModel(_db: Database): ${entity}ReadModel {

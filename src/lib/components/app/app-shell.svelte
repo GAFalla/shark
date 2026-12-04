@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
+	import HistoryIcon from '@lucide/svelte/icons/history';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
@@ -29,22 +30,43 @@
 		workspaces,
 		children
 	}: {
-		user: { name: string; email: string; isStaff: boolean };
+		/** From getUser() in src/lib/auth.remote.ts. */
+		user: { name: string; email: string; isStaff: boolean; sections: string[] };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
 		/** The user's workspaces, from getWorkspaces() in src/lib/workspaces.remote.ts. */
 		workspaces: {
 			list: ComponentProps<typeof WorkspaceSwitcher>['workspaces'];
 			canCreate: boolean;
+			leave: ComponentProps<typeof WorkspaceSwitcher>['leave'];
 		};
 		children: Snippet;
 	} = $props();
 
-	// The pages in the sidebar. Add a page here when it should be reachable from everywhere.
+	// The pages in the sidebar. Add a page here when it should be reachable from everywhere. Each
+	// shows only to those who may open its section (src/lib/server/page-permissions.ts).
 	const links = $derived([
-		{ href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
-		{ href: resolve('/(app)/notes'), label: m.nav_notes(), icon: StickyNoteIcon },
-		{ href: resolve('/(app)/members'), label: m.nav_members(), icon: UsersIcon },
+		...[
+			{ section: '/(app)', href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
+			{
+				section: '/(app)/notes',
+				href: resolve('/(app)/notes'),
+				label: m.nav_notes(),
+				icon: StickyNoteIcon
+			},
+			{
+				section: '/(app)/members',
+				href: resolve('/(app)/members'),
+				label: m.nav_members(),
+				icon: UsersIcon
+			},
+			{
+				section: '/(app)/activity',
+				href: resolve('/(app)/activity'),
+				label: m.nav_activity(),
+				icon: HistoryIcon
+			}
+		].filter((link) => user.sections.includes(link.section)),
 		...(user.isStaff
 			? [{ href: resolve('/(staff)/staff'), label: m.nav_staff(), icon: ShieldIcon }]
 			: [])
@@ -89,7 +111,11 @@
 		<Sidebar.Header>
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
-					<WorkspaceSwitcher workspaces={workspaces.list} canCreate={workspaces.canCreate} />
+					<WorkspaceSwitcher
+						workspaces={workspaces.list}
+						canCreate={workspaces.canCreate}
+						leave={workspaces.leave}
+					/>
 				</Sidebar.MenuItem>
 			</Sidebar.Menu>
 		</Sidebar.Header>

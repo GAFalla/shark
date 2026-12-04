@@ -1,61 +1,17 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
+import { makeTestApp } from '#lib/server/app-testing.ts';
 import type { Database } from '#lib/server/db/index.ts';
 import { addTestActor, inRolledBackTransaction } from '#lib/server/db/testing.ts';
-import {
-	DELIVERY_GAVE_UP,
-	makeOutboxWorker,
-	PermanentFailure,
-	type DeliveryGaveUp,
-	type EventHandlers
-} from '#lib/server/outbox/index.ts';
+import { PermanentFailure } from '#lib/server/outbox/index.ts';
 import type { Actor } from '#lib/server/shared/actor.ts';
 import { ForbiddenError, NotFoundError, ValidationError } from '#lib/server/shared/errors.ts';
-import { newUuid } from '#lib/server/uuid.ts';
-import { AlreadyMemberError, makeWorkspaces, type WorkspaceEvent } from './index.ts';
+import { AlreadyMemberError } from './index.ts';
 
-// Invitations and members end to end on Postgres: the real use cases, adapters and outbox, with
-// a fake mailer and session, in a transaction that is rolled back.
+// Invitations and members end to end on Postgres: the real use cases, adapters, outbox and
+// handler list, with a fake mailer and session, in a transaction that is rolled back.
 
-const silent = { warn: () => {}, error: () => {} };
-
-function setup(tx: Database, options: { failWith?: Error; now?: () => Date } = {}) {
-	const invitationMailer = {
-		sendInvitation: vi.fn(() =>
-			options.failWith ? Promise.reject(options.failWith) : Promise.resolve()
-		),
-		sendUndeliverableNotice: vi.fn(() => Promise.resolve())
-	};
-	const currentSession = { setActiveWorkspace: vi.fn(() => Promise.resolve()) };
-	const workspaces = makeWorkspaces({
-		db: tx,
-		newId: newUuid,
-		now: options.now,
-		invitationMailer,
-		currentSession
-	});
-
-	// The same reactions src/lib/server/event-handlers.ts lists, on this feature.
-	const handlers: EventHandlers<WorkspaceEvent | DeliveryGaveUp<WorkspaceEvent>> = {
-		'workspaces.invitation_sent': { email: (event) => workspaces.emailInvitation(event) },
-		'workspaces.invitation_undeliverable': {
-			tell: (event) => workspaces.tellInviterUndeliverable(event)
-		},
-		[DELIVERY_GAVE_UP]: {
-			mark: async ({ handler, event }) => {
-				if (handler === 'email' && event.type === 'workspaces.invitation_sent') {
-					await workspaces.markInvitationUndeliverable(event);
-				}
-			}
-		}
-	};
-	const outbox = makeOutboxWorker({ db: tx, handlers, newId: newUuid, log: silent });
-	/** Runs the outbox until it has nothing left that is due. */
-	const deliver = async () => {
-		while ((await outbox.runOnce()) > 0);
-	};
-
-	return { workspaces, invitationMailer, currentSession, deliver };
-}
+const setup = (tx: Database, options: { failWith?: Error; now?: () => Date } = {}) =>
+	makeTestApp(tx, { failEmailsWith: options.failWith, now: options.now });
 
 describe('invitations', () => {
 	test('an invited person gets an email, accepts, and joins with the role given', () =>
@@ -242,5 +198,32 @@ describe('members', () => {
 				NotFoundError
 			);
 			expect(await roles(workspaces, cid)).toEqual(['Cid:owner']);
+		}));
+
+	test('says who may leave: not the last owner, and not from their only workspace', () =>
+		inRolledBackTransaction(async (tx) => {
+			const { workspaces } = setup(tx);
+			const ada = await addTestActor(tx, 'Ada');
+			const bob = await addTestActor(tx, 'Bob', { workspace: ada.workspace });
+			const sam = await addTestActor(tx, 'Sam');
+			await workspaces.inviteMember(ada, { email: sam.email, role: 'member', locale: 'en' });
+			const [invitation] = await workspaces.listMyInvitations(sam);
+			await workspaces.acceptInvitation(sam, { id: invitation.id });
+			const samHere: Actor = { ...sam, workspace: { ...ada.workspace, role: 'member' } };
+
+			expect(await workspaces.leaveStatus(ada)).toEqual({
+				canLeave: false,
+				blocker: 'last-owner'
+			});
+			expect(await workspaces.leaveStatus(bob)).toEqual({
+				canLeave: false,
+				blocker: 'only-workspace'
+			});
+			await expect(workspaces.leaveWorkspace(bob)).rejects.toBeInstanceOf(ForbiddenError);
+
+			// Sam has a workspace of his own to go back to.
+			expect(await workspaces.leaveStatus(samHere)).toEqual({ canLeave: true });
+			await workspaces.leaveWorkspace(samHere);
+			expect(await roles(workspaces, ada)).toEqual(['Ada:owner', 'Bob:member']);
 		}));
 });

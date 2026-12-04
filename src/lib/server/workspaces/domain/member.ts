@@ -11,6 +11,8 @@ export type Member = {
 	readonly id: MemberId;
 	readonly workspaceId: WorkspaceId;
 	readonly userId: UserId;
+	/** The user's name, for the events that mention them. */
+	readonly name: string;
 	readonly role: WorkspaceRole;
 };
 

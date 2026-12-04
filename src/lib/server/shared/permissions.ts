@@ -16,7 +16,8 @@ export const permissions = {
 	member: ['create', 'update', 'delete'],
 	invitation: ['create', 'cancel'],
 	ac: ['create', 'read', 'update', 'delete'],
-	note: ['read', 'create', 'deleteOwn', 'deleteAny']
+	note: ['read', 'create', 'deleteOwn', 'deleteAny'],
+	audit: ['read']
 } as const;
 
 export type Resource = keyof typeof permissions;
@@ -39,7 +40,8 @@ export const roleGrants = {
 		member: ['create', 'update', 'delete'],
 		invitation: ['create', 'cancel'],
 		ac: ['create', 'read', 'update', 'delete'],
-		note: ['read', 'create', 'deleteOwn', 'deleteAny']
+		note: ['read', 'create', 'deleteOwn', 'deleteAny'],
+		audit: ['read']
 	},
 	member: {
 		ac: ['read'],

@@ -26,10 +26,10 @@ export function makeDrizzleWorkspaceRepository(
 					.where(eq(member.userId, userId))
 					.orderBy(asc(member.createdAt))
 					.limit(1);
-				if (existing) return workspaceId(existing.id);
+				if (existing) return { id: workspaceId(existing.id), added: false };
 
 				await addWithOwner(tx, userId, workspace);
-				return workspace.id;
+				return { id: workspace.id, added: true };
 			}),
 
 		addWithOwner: (userId, workspace) =>

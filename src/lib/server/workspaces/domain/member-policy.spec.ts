@@ -2,12 +2,13 @@ import { describe, expect, test } from 'vitest';
 import type { WorkspaceRole } from '#lib/server/shared/actor.ts';
 import { testActor, workspaceA, workspaceB } from '#lib/server/shared/testing.ts';
 import type { Member } from './member.ts';
-import { canChangeRole, canRemoveMember } from './member-policy.ts';
+import { canChangeRole, canRemoveMember, leaveBlocker } from './member-policy.ts';
 
 const member = (role: WorkspaceRole, workspaceId = workspaceA): Member => ({
 	id: '01a23c2d-0000-7000-8000-000000000001' as Member['id'],
 	workspaceId,
 	userId: 'sam' as Member['userId'],
+	name: 'Sam',
 	role
 });
 
@@ -51,5 +52,21 @@ describe('removing a member', () => {
 		expect(canRemoveMember(admin, member('owner'), 2)).toBe(false);
 		expect(canRemoveMember(owner, member('owner'), 2)).toBe(true);
 		expect(canRemoveMember(owner, member('owner'), 1)).toBe(false);
+	});
+});
+
+describe('leaving', () => {
+	test('nobody removes themselves: they leave instead', () => {
+		expect(canRemoveMember(owner, { ...member('admin'), userId: owner.id }, 2)).toBe(false);
+	});
+
+	test('the last owner must hand ownership on first', () => {
+		expect(leaveBlocker('owner', 1, 3)).toBe('last-owner');
+		expect(leaveBlocker('owner', 2, 3)).toBeUndefined();
+	});
+
+	test('nobody leaves their only workspace', () => {
+		expect(leaveBlocker('member', 1, 1)).toBe('only-workspace');
+		expect(leaveBlocker('member', 1, 2)).toBeUndefined();
 	});
 });

@@ -40,6 +40,7 @@ describe('when an invitation email cannot be delivered', () => {
 			{
 				type: 'workspaces.invitation_undeliverable',
 				invitationId,
+				workspaceId: workspaceA,
 				workspaceName: 'Acme',
 				email: 'sam@example.com',
 				inviter,

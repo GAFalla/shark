@@ -16,8 +16,15 @@ export const pagePermissions: Record<string, Permission | 'signed-in'> = {
 	// Everyone sees who they work with; what they may change there is up to their role.
 	'/(app)/members': 'signed-in',
 	// An invitation is answered by the person it is addressed to, whatever workspace they are in.
-	'/(app)/invitations': 'signed-in'
+	'/(app)/invitations': 'signed-in',
+	// The audit log, for those who run the workspace.
+	'/(app)/activity': ['audit', 'read']
 };
+
+/** The sections of src/routes/(app)/ the actor may open, for the sidebar to show. */
+export function openableSections(actor: Actor) {
+	return Object.keys(pagePermissions).filter((section) => mayOpen(actor, section));
+}
 
 /**
  * Whether the actor may open the page with this route id. The longest listed prefix decides:

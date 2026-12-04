@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
-import { member } from '#lib/server/db/schema.ts';
+import { member, user } from '#lib/server/db/schema.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import type { MemberRepository } from '../application/ports/member-repository.ts';
 import { memberId, type Member } from '../domain/member.ts';
@@ -10,6 +10,7 @@ const columns = {
 	id: member.id,
 	workspaceId: member.organizationId,
 	userId: member.userId,
+	name: user.name,
 	role: member.role
 };
 
@@ -18,12 +19,14 @@ const toMember = (row: {
 	id: string;
 	workspaceId: string;
 	userId: string;
+	name: string;
 	role: string;
 }): Member => ({
 	id: memberId(row.id),
 	workspaceId: workspaceId(row.workspaceId),
 	// The foreign key to the user table is the check.
 	userId: row.userId as UserId,
+	name: row.name,
 	role: workspaceRole(row.role)
 });
 
@@ -33,6 +36,7 @@ export function makeDrizzleMemberRepository(db: Database): MemberRepository {
 		const [row] = await db
 			.select(columns)
 			.from(member)
+			.innerJoin(user, eq(member.userId, user.id))
 			.where(and(...conditions))
 			.limit(1);
 		return row && toMember(row);
@@ -53,6 +57,14 @@ export function makeDrizzleMemberRepository(db: Database): MemberRepository {
 				.where(eq(member.organizationId, workspaceId))
 				.for('update');
 			return rows.filter((row) => workspaceRole(row.role) === 'owner').length;
+		},
+
+		countWorkspacesOf: async (userId) => {
+			const [row] = await db
+				.select({ workspaces: count() })
+				.from(member)
+				.where(eq(member.userId, userId));
+			return row?.workspaces ?? 0;
 		},
 
 		add: async (added) => {

@@ -14,7 +14,9 @@ export type MemberRepository = {
 	 * commands cannot each remove an owner believing another is left. Use it in a unit of work.
 	 */
 	lockOwners(workspaceId: WorkspaceId): Promise<number>;
-	add(member: Member): Promise<void>;
+	/** How many workspaces the user belongs to. */
+	countWorkspacesOf(userId: UserId): Promise<number>;
+	add(member: Omit<Member, 'name'>): Promise<void>;
 	setRole(id: MemberId, role: WorkspaceRole): Promise<void>;
 	remove(id: MemberId): Promise<void>;
 };

@@ -132,7 +132,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/routes/(app)/` — signed-in pages, shown inside the app shell
 - `src/routes/(staff)/` — pages only staff can open
 - `src/lib/auth.remote.ts` — server functions for sign-in, sign-up and sign-out
-- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`), the outbox (`outbox/`) and the list of who reacts to which event (`event-handlers.ts`), and one folder per feature laid out as described under "Architecture" in `AGENTS.md` (`notes/`, `workspaces/`)
+- `src/lib/server/` — server-only code: database (`db/`), auth (`auth.ts`), email (`email.ts`), the access wrappers for remote functions (`access.ts`), the outbox (`outbox/`) and the list of who reacts to which event (`event-handlers.ts`), and one folder per feature laid out as described under "Architecture" in `AGENTS.md` (`notes/`, `workspaces/`, `audit/`)
 - `src/hooks.server.ts` — session lookup and the route guard
 - `src/env.ts` — declared environment variables
 - `playwright/` — shared setup for the end-to-end tests; the tests themselves sit next to the routes as `*.e2e.ts`
@@ -150,7 +150,9 @@ Every user works in a **workspace** (an _organization_ in Better Auth's organiza
 
 What each role may do is a list of permissions in `src/lib/server/shared/permissions.ts`: owners everything, admins everything but delete the workspace, members use it.
 
-Owners and admins invite people from the **Members** page, by email address and with a role. The email links to the invitation; someone without an account signs up with that address and finds the invitation on their home page. The same page lets them change roles and remove people. Only owners can make someone an owner or change an owner, and a workspace always keeps at least one.
+Owners and admins invite people from the **Members** page, by email address and with a role. The email links to the invitation; someone without an account signs up with that address and finds the invitation on their home page. The same page lets them change roles and remove people. Only owners can make someone an owner or change an owner, and a workspace always keeps at least one. Anyone can leave a workspace from the switcher, unless they are its last owner or it is their only workspace.
+
+Owners and admins see the workspace's **Activity**: who invited, joined, left, was removed or changed role, and when. It is an audit log (`src/lib/server/audit/`) made from the events the changes record, so it keeps people's names as they were and is never edited.
 
 Separately, **staff** are the people who run the app, across every workspace: users with Better Auth's site-wide `admin` role. Nobody can promote themselves, so make the first staff member with `pnpm auth:make-staff <email>` after that person has signed up.
 
