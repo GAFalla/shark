@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import postgres from 'postgres';
+import { e2eDatabaseUrl } from './database.ts';
 
 export { expect };
 
@@ -52,15 +53,9 @@ export const test = base.extend({
 	}
 });
 
+/** Connects to the test server's database, which is not the one `pnpm dev` uses. */
 async function withDatabase<Result>(run: (sql: postgres.Sql) => Promise<Result>) {
-	// Locally the connection string is in .env. In CI it is already in the environment.
-	try {
-		process.loadEnvFile();
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-	}
-
-	const sql = postgres(process.env.DATABASE_URL!);
+	const sql = postgres(e2eDatabaseUrl());
 	try {
 		return await run(sql);
 	} finally {
