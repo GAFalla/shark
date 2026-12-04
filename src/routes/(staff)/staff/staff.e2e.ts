@@ -57,13 +57,17 @@ test.describe('as staff', () => {
 test('an ordinary user cannot open the staff page and is not offered it', async ({ page }) => {
 	const response = await page.goto('/staff');
 	expect(response?.status()).toBe(403);
-	// The route guard refuses before the app renders, so this is SvelteKit's built-in error page,
-	// not src/routes/+error.svelte.
-	await expect(page.getByText('You do not have access to this page.')).toBeVisible();
-
-	await page.goto('/');
-	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
+	// The app's error page, inside the app, so the way back is the sidebar.
+	await expect(page.getByRole('heading', { name: 'No access' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Staff' })).toBeHidden();
+
+	await page.getByRole('link', { name: 'Notes' }).click();
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+
+	// Anything but a browser asking for the page, such as its data, is refused by the route guard.
+	const asJson = await page.request.get('/staff', { headers: { accept: 'application/json' } });
+	expect(asJson.status()).toBe(403);
+	expect((await page.request.get('/staff/__data.json')).status()).toBe(403);
 });
 
 test.describe('signed out', () => {

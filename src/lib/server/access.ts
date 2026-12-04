@@ -3,6 +3,7 @@ import { getRequestEvent } from '$app/server';
 import { m } from '#lib/paraglide/messages.js';
 import type { User } from '#lib/server/auth.ts';
 import { withHttpErrors } from '#lib/server/http.ts';
+import { mayOpen } from '#lib/server/page-permissions.ts';
 import type { Actor, StaffActor } from '#lib/server/shared/actor.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import { workspaces } from '#lib/server/workspaces/index.ts';
@@ -52,6 +53,27 @@ export async function actorFor(user: User, activeWorkspaceId: string | null | un
  */
 export function asStaff(actor: Actor | undefined): StaffActor | undefined {
 	return actor?.siteRoles.includes('admin') ? (actor as StaffActor) : undefined;
+}
+
+/**
+ * Whether a signed-in actor may open the route: a staff route if they are staff, a route in
+ * (app) if their role has the permission its section lists (src/lib/server/page-permissions.ts).
+ */
+export function mayOpenRoute(actor: Actor, routeId: string) {
+	if (routeId.startsWith('/(staff)')) return !!asStaff(actor);
+	return mayOpen(actor, routeId);
+}
+
+/**
+ * The page guard for a layout's server `load`: a 403 for a page the actor may not open. The route
+ * guard in src/hooks.server.ts leaves pages to this, because an error thrown in a hook is shown
+ * with SvelteKit's bare fallback page, while one thrown here is shown with the app's error page,
+ * inside the app. Signed-out visitors never get here: the hook sends them to sign in.
+ */
+export function guardPage({ locals, route }: { locals: App.Locals; route: { id: string | null } }) {
+	if (locals.actor && route.id && !mayOpenRoute(locals.actor, route.id)) {
+		error(403, m.error_no_access_page());
+	}
 }
 
 /** Marks a remote function as public on purpose: anyone can call it, signed in or not. */

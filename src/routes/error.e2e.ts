@@ -1,9 +1,11 @@
-import { expect, sharedUser, test } from '../../playwright/fixtures.ts';
+import { expect, sharedUser, signedOut, test } from '../../playwright/fixtures.ts';
 
 test('an unknown address shows the error page with a way back', async ({ page }) => {
 	const response = await page.goto('/no-such-page');
 	expect(response?.status()).toBe(404);
 	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+	// A signed-in visitor keeps the sidebar.
+	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Go to the home page' }).click();
 	await expect(page.getByText('Signed in as')).toBeVisible();
@@ -19,11 +21,8 @@ test('a session that ends mid-visit leads to sign-in and back to the page', asyn
 	// The browser loses its session cookie. The shared account's session itself is untouched.
 	await context.clearCookies();
 
-	// Moving to another page inside the app now fails to load its data.
+	// Moving to another page inside the app asks the server, which sends them to sign in.
 	await page.getByRole('link', { name: 'Notes' }).click();
-	await expect(page.getByRole('heading', { name: 'Your session has ended' })).toBeVisible();
-
-	await page.getByRole('link', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fnotes$/);
 
 	// Signing in again returns to the page the visitor was on.
@@ -32,4 +31,16 @@ test('a session that ends mid-visit leads to sign-in and back to the page', asyn
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/notes$/);
 	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+});
+
+test.describe('signed out', () => {
+	test.use({ storageState: signedOut });
+
+	test('an unknown address shows the error page without the app around it', async ({ page }) => {
+		// Signed out, the guard sends private addresses to sign-in; an unknown one is a 404.
+		const response = await page.goto('/no-such-page');
+		expect(response?.status()).toBe(404);
+		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Notes' })).toBeHidden();
+	});
 });
