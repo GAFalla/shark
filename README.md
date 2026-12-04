@@ -9,8 +9,11 @@ Requires Node 24, pnpm, and Docker for the database and mail catcher. The Node v
 ```sh
 pnpm install     # also generates the files lint and type-check need
 pnpm bootstrap   # creates .env, starts Postgres and the mail catcher, applies migrations
+pnpm db:seed     # optional: sample people, workspaces and notes to try the app with
 pnpm dev
 ```
+
+`pnpm db:seed` makes four people whose password is `seed-password`: `ada@seed.example` owns two workspaces, `grace@seed.example` is an admin and staff, `alan@seed.example` a member, and `katherine@seed.example` has an invitation waiting. Running it again starts them afresh; it touches nothing else, and refuses a database that is not on this machine.
 
 `pnpm bootstrap` is safe to run again. It keeps an existing `.env` and lists any settings it lacks that `.env.example` has, which is how you find out about a setting added since you last pulled.
 
@@ -35,6 +38,7 @@ pnpm dev
 | `pnpm db:generate`             | Write a migration for changes made to the schema         |
 | `pnpm db:migrate`              | Apply migrations that the database has not had yet       |
 | `pnpm db:studio`               | Open Drizzle Studio                                      |
+| `pnpm db:seed`                 | Sample people, workspaces and notes (see Setup)          |
 | `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
 | `pnpm auth:make-staff <email>` | Make an existing account staff (runs the app)            |
 | `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |

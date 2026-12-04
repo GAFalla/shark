@@ -1,7 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
-import { actorFor, asStaff } from '#lib/server/access.ts';
-import { mayOpen } from '#lib/server/page-permissions.ts';
+import { actorFor, mayOpenRoute } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { eventHandlers } from '#lib/server/event-handlers.ts';
@@ -81,6 +80,37 @@ const handleSession: Handle = async ({ event, resolve }) => {
 // functions, and must not try to: a remote call reports the page it came from in a header the
 // client controls. Remote functions are guarded one by one with `authed` or `staff` instead
 // (src/lib/server/access.ts).
+/** A route file's route id: '/src/routes/(app)/notes/+page.svelte' → '/(app)/notes'. */
+const routeOf = (file: string) => file.slice('/src/routes'.length, file.lastIndexOf('/')) || '/';
+
+// Folders whose layout resets the layouts above it (`+layout@.svelte`), so the guarding layout
+// above does not run for the pages inside. The hook keeps refusing those itself.
+const resetFolders = Object.keys(import.meta.glob('/src/routes/**/+layout@*.svelte')).map(routeOf);
+
+// The routes whose page runs a guarding layout, worked out when the server is built. A page that
+// resets its layouts (`+page@.svelte`) is not one of them, and neither is one inside a folder
+// above.
+const pageRoutes = new Set(
+	Object.keys(import.meta.glob('/src/routes/**/+page.svelte'))
+		.map(routeOf)
+		.filter((route) => !resetFolders.some((folder) => `${route}/`.startsWith(`${folder}/`)))
+);
+
+/**
+ * Whether SvelteKit will answer the request with a page rather than an endpoint or data: a
+ * browser asking for HTML, on a route that has a page. Such a page is refused by its layout
+ * instead (`guardPage` in src/lib/server/access.ts), so the refusal shows the app's error page.
+ */
+function servesPage(event: Parameters<Handle>[0]['event'], routeId: string) {
+	const { method, headers } = event.request;
+	return (
+		pageRoutes.has(routeId) &&
+		!event.isDataRequest &&
+		(method === 'GET' || method === 'HEAD') &&
+		(headers.get('accept') ?? '').includes('text/html')
+	);
+}
+
 const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const routeId = event.route.id;
 
@@ -99,10 +129,14 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
 	}
 
+	// Staff routes need staff, and routes in (app) the permission their section lists in
+	// src/lib/server/page-permissions.ts. Pages are refused by their layout instead, so the
+	// visitor sees the app's error page; everything else, such as endpoints and the data of a
+	// page, is refused here.
 	const { actor } = event.locals;
-	if (routeId.startsWith('/(staff)') && !asStaff(actor)) error(403, m.error_no_access_page());
-	// Pages in (app) need the permission listed in src/lib/server/page-permissions.ts.
-	if (actor && !mayOpen(actor, routeId)) error(403, m.error_no_access_page());
+	if (actor && !mayOpenRoute(actor, routeId) && !servesPage(event, routeId)) {
+		error(403, m.error_no_access_page());
+	}
 
 	return resolve(event);
 };

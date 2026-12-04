@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
+	import AppShell from '#lib/components/app/app-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getShell } from '#lib/shell.remote.ts';
+	import { getTheme } from '#lib/theme.remote.ts';
 
 	// What to say for the errors a visitor is likely to meet. Anything else shows the error's own
 	// message, which for unexpected errors is SvelteKit's generic "Internal Error".
@@ -16,34 +19,52 @@
 	const details = $derived(
 		known[page.status] ?? { title: m.error_generic_title(), message: page.error?.message ?? '' }
 	);
+
+	// Signed-in visitors see the error inside the app, with the sidebar to go elsewhere. This is
+	// the only error page, so it covers every route, and errors from the route guard too.
+	const shell = $derived(await getShell());
+	const theme = $derived(await getTheme());
 </script>
 
 <svelte:head>
 	<title>{m.page_title({ page: details.title })}</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
-	<Card.Root class="w-full">
-		<Card.Header>
+{#snippet action()}
+	{#if page.status === 401}
+		<!-- A full page load, so the server sees the missing session and shows the form. Signing in
+			there comes back to this page. -->
+		<Button
+			href={resolve(
+				`/(public)/sign-in?redirectTo=${encodeURIComponent(page.url.pathname + page.url.search)}`
+			)}
+			data-sveltekit-reload
+		>
+			{m.error_sign_in()}
+		</Button>
+	{:else}
+		<Button href={resolve('/(app)')} data-sveltekit-reload>{m.error_home()}</Button>
+	{/if}
+{/snippet}
+
+{#if shell}
+	<AppShell user={shell.user} {theme} workspaces={shell.workspaces}>
+		<header class="grid gap-1">
 			<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
 			<h1 class="text-heading">{details.title}</h1>
-			<Card.Description>{details.message}</Card.Description>
-		</Card.Header>
-		<Card.Footer class="gap-2">
-			{#if page.status === 401}
-				<!-- A full page load, so the server sees the missing session and shows the form. Signing in
-					there comes back to this page. -->
-				<Button
-					href={resolve(
-						`/(public)/sign-in?redirectTo=${encodeURIComponent(page.url.pathname + page.url.search)}`
-					)}
-					data-sveltekit-reload
-				>
-					{m.error_sign_in()}
-				</Button>
-			{:else}
-				<Button href={resolve('/(app)')} data-sveltekit-reload>{m.error_home()}</Button>
-			{/if}
-		</Card.Footer>
-	</Card.Root>
-</main>
+			<p class="text-body text-muted-foreground">{details.message}</p>
+		</header>
+		<div>{@render action()}</div>
+	</AppShell>
+{:else}
+	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
+		<Card.Root class="w-full">
+			<Card.Header>
+				<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
+				<h1 class="text-heading">{details.title}</h1>
+				<Card.Description>{details.message}</Card.Description>
+			</Card.Header>
+			<Card.Footer class="gap-2">{@render action()}</Card.Footer>
+		</Card.Root>
+	</main>
+{/if}
