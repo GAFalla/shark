@@ -6,7 +6,8 @@
 	// Set by the pages that send people here after they have done something.
 	const notices: Record<string, () => string> = {
 		'password-changed': m.sign_in_notice_password_changed,
-		'link-expired': m.sign_in_notice_link_expired
+		'link-expired': m.sign_in_notice_link_expired,
+		'account-deleted': m.sign_in_notice_account_deleted
 	};
 	const notice = $derived(notices[page.url.searchParams.get('notice') ?? '']?.());
 </script>

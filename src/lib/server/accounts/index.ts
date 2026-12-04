@@ -1,0 +1,51 @@
+import { db as appDatabase, type Database } from '#lib/server/db/index.ts';
+import { makeUnitOfWork } from '#lib/server/db/unit-of-work.ts';
+import { makeEventRecorder } from '#lib/server/outbox/index.ts';
+import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import { newUuid } from '#lib/server/uuid.ts';
+import { makeChangePassword } from './application/commands/change-password.ts';
+import { makeDeleteAccount } from './application/commands/delete-account.ts';
+import { makeRenameAccount } from './application/commands/rename-account.ts';
+import { makeRequestEmailChange } from './application/commands/request-email-change.ts';
+import type { Credentials } from './application/ports/credentials.ts';
+import { makeGetAccount } from './application/queries/get-account.ts';
+import type { AccountEvent } from './domain/events.ts';
+import { makeBetterAuthCredentials } from './infrastructure/better-auth-credentials.ts';
+import { makeDrizzleAccountReadModel } from './infrastructure/drizzle-account-read-model.ts';
+import { makeDrizzleAccountRepository } from './infrastructure/drizzle-account-repository.ts';
+
+// The accounts feature as the rest of the app sees it: a person's name, sign-in details, and
+// deleting their account. Entry points import from this file only.
+
+/**
+ * Plugs the adapters into the use cases. `db` is the app's database or a transaction inside it.
+ * Tests may replace the credentials, which belong to a request.
+ */
+export function makeAccounts(deps: {
+	db: Database;
+	newId: IdGenerator;
+	credentials?: Credentials;
+}) {
+	const { db, newId } = deps;
+	const credentials = deps.credentials ?? makeBetterAuthCredentials();
+	const accountRepository = makeDrizzleAccountRepository(db);
+	const accountReadModel = makeDrizzleAccountReadModel(db);
+	const unitOfWork = makeUnitOfWork(db, (tx) => ({
+		accountRepository: makeDrizzleAccountRepository(tx),
+		events: makeEventRecorder<AccountEvent>(tx, newId)
+	}));
+
+	return {
+		getAccount: makeGetAccount({ accountReadModel }),
+		renameAccount: makeRenameAccount({ accountRepository }),
+		changePassword: makeChangePassword({ credentials }),
+		requestEmailChange: makeRequestEmailChange({ credentials }),
+		deleteAccount: makeDeleteAccount({ unitOfWork, credentials })
+	};
+}
+
+/** The accounts feature on the app's database, for the entry points. */
+export const accounts = makeAccounts({ db: appDatabase, newId: newUuid });
+
+export { PERSON_NAME_MAX_LENGTH, SameEmailError, WrongPasswordError } from './domain/account.ts';
+export type { AccountDeleted, AccountEvent } from './domain/events.ts';

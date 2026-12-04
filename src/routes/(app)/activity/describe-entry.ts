@@ -32,5 +32,7 @@ export function describeEntry(entry: Entry): string {
 			return m.audit_member_removed({ actor, subject });
 		case 'member.left':
 			return m.audit_member_left({ actor });
+		case 'member.account_deleted':
+			return m.audit_member_account_deleted({ actor });
 	}
 }

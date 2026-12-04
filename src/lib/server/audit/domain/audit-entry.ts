@@ -27,7 +27,8 @@ export const auditActions = [
 	'member.joined',
 	'member.role_changed',
 	'member.removed',
-	'member.left'
+	'member.left',
+	'member.account_deleted'
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -38,7 +39,7 @@ export type AuditActor = { readonly id: UserId | null; readonly name: string };
 export type AuditEntry = {
 	readonly id: AuditEntryId;
 	readonly workspaceId: WorkspaceId;
-	/** The event it was made from. One event makes at most one entry. */
+	/** The event it was made from. One event makes at most one entry in each workspace. */
 	readonly eventId: string;
 	readonly occurredAt: Date;
 	/** `null` when the app itself did it, such as an email it could not deliver. */

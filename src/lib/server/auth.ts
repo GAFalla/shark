@@ -17,13 +17,14 @@ import { m } from '#lib/paraglide/messages.js';
 /** Header that carries the client address on the internal requests made by `callAuth`. */
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
 
-/** A link to one of this app's pages, carrying the token from an email. */
 /** Better Auth's view of the app's permissions (src/lib/server/shared/permissions.ts). */
 const accessControl = createAccessControl(permissions);
 
-function appUrl(path: `/${string}`, token?: string) {
+/** A link to one of this app's pages, carrying the token from an email, and any other values. */
+function appUrl(path: `/${string}`, token?: string, more: Record<string, string> = {}) {
 	const url = new URL(path, ORIGIN);
 	if (token) url.searchParams.set('token', token);
+	for (const [name, value] of Object.entries(more)) url.searchParams.set(name, value);
 	return url.href;
 }
 
@@ -59,18 +60,51 @@ export const auth = betterAuth({
 			)
 	},
 	emailVerification: {
+		// Also the second step of changing an address (see `user.changeEmail`): then `user` is the
+		// confirmed account, with the new address in place of its own.
 		sendVerificationEmail: ({ user, token }) =>
 			Promise.resolve(
-				sendEmail({
-					to: user.email,
-					subject: m.email_verify_subject(),
-					text: m.email_verify_body({ name: user.name, url: appUrl('/verify-email', token) })
-				})
+				sendEmail(
+					user.emailVerified
+						? {
+								to: user.email,
+								subject: m.email_change_verify_subject(),
+								text: m.email_change_verify_body({
+									name: user.name,
+									url: appUrl('/verify-email', token, { change: 'verify' })
+								})
+							}
+						: {
+								to: user.email,
+								subject: m.email_verify_subject(),
+								text: m.email_verify_body({ name: user.name, url: appUrl('/verify-email', token) })
+							}
+				)
 			),
 		// Someone who tries to sign in before confirming is sent a fresh link.
 		sendOnSignIn: true,
 		// Following the link signs the person in, so they do not have to type the password again.
 		autoSignInAfterVerification: true
+	},
+	// Changing the address takes two links: the current address approves it, so someone who has
+	// taken over a session cannot move the account away, then the new address confirms it is
+	// theirs. Only then does it change (src/lib/server/accounts/).
+	user: {
+		changeEmail: {
+			enabled: true,
+			sendChangeEmailConfirmation: ({ user, newEmail, token }) =>
+				Promise.resolve(
+					sendEmail({
+						to: user.email,
+						subject: m.email_change_confirm_subject(),
+						text: m.email_change_confirm_body({
+							name: user.name,
+							newEmail,
+							url: appUrl('/verify-email', token, { change: 'confirm' })
+						})
+					})
+				)
+		}
 	},
 	rateLimit: {
 		// Off in `pnpm dev` only. The production build always limits, including under e2e tests.
@@ -82,7 +116,11 @@ export const auth = betterAuth({
 			'/sign-up/email': { window: 60, max: 5 },
 			// Each of these sends an email, so they are tighter.
 			'/request-password-reset': { window: 60, max: 3 },
-			'/reset-password': { window: 60, max: 5 }
+			'/reset-password': { window: 60, max: 5 },
+			// A signed-in person's password is checked here, so these stop guessing it.
+			'/verify-password': { window: 60, max: 5 },
+			'/change-password': { window: 60, max: 5 },
+			'/change-email': { window: 60, max: 3 }
 		}
 	},
 	advanced: {

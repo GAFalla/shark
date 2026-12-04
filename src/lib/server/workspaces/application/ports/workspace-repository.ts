@@ -12,6 +12,8 @@ export type WorkspaceRepository = {
 	addFirstFor(userId: UserId, workspace: Workspace): Promise<{ id: WorkspaceId; added: boolean }>;
 	/** Adds a workspace with this user as its owner. */
 	addWithOwner(userId: UserId, workspace: Workspace): Promise<void>;
+	/** Deletes those of these workspaces that have no members, with everything in them. */
+	deleteIfEmpty(workspaceIds: readonly WorkspaceId[]): Promise<void>;
 	/** Whether the user belongs to the workspace. */
 	isMember(userId: UserId, workspaceId: WorkspaceId): Promise<boolean>;
 };

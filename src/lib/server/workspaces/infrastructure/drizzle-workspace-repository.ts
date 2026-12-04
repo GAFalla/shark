@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notExists, sql } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { member, organization } from '#lib/server/db/schema.ts';
 import type { IdGenerator, UserId } from '#lib/server/shared/ids.ts';
@@ -34,6 +34,22 @@ export function makeDrizzleWorkspaceRepository(
 
 		addWithOwner: (userId, workspace) =>
 			db.transaction((tx) => addWithOwner(tx, userId, workspace)),
+
+		deleteIfEmpty: async (workspaceIds) => {
+			await db
+				.delete(organization)
+				.where(
+					and(
+						inArray(organization.id, [...workspaceIds]),
+						notExists(
+							db
+								.select({ id: member.id })
+								.from(member)
+								.where(eq(member.organizationId, organization.id))
+						)
+					)
+				);
+		},
 
 		isMember: async (userId, workspaceId) => {
 			const [found] = await db

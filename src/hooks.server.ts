@@ -74,7 +74,8 @@ const handleSession: Handle = async ({ event, resolve }) => {
 
 // Every route is private unless it sits in the `(public)` route group, routes in the `(staff)`
 // group are for staff only, and routes in `(app)` need the permission their section lists in
-// src/lib/server/page-permissions.ts.
+// src/lib/server/page-permissions.ts. Routes in `(open)` are for everyone, signed in or not:
+// the links in emails that must work either way.
 //
 // This covers pages, load functions and `+server.ts` endpoints. It does not cover remote
 // functions, and must not try to: a remote call reports the page it came from in a header the
@@ -84,7 +85,9 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const routeId = event.route.id;
 
 	// Unknown URLs fall through to the normal 404.
-	if (event.isRemoteRequest || routeId === null) return resolve(event);
+	if (event.isRemoteRequest || routeId === null || routeId.startsWith('/(open)')) {
+		return resolve(event);
+	}
 
 	const isPublic = routeId.startsWith('/(public)');
 	const isSignedIn = !!event.locals.user;

@@ -18,7 +18,9 @@ export const pagePermissions: Record<string, Permission | 'signed-in'> = {
 	// An invitation is answered by the person it is addressed to, whatever workspace they are in.
 	'/(app)/invitations': 'signed-in',
 	// The audit log, for those who run the workspace.
-	'/(app)/activity': ['audit', 'read']
+	'/(app)/activity': ['audit', 'read'],
+	// Your own account, whatever your role.
+	'/(app)/account': 'signed-in'
 };
 
 /** The sections of src/routes/(app)/ the actor may open, for the sidebar to show. */
