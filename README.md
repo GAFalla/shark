@@ -15,6 +15,8 @@ pnpm dev
 
 `pnpm db:seed` makes four people whose password is `seed-password`: `ada@seed.example` owns two workspaces, `grace@seed.example` is an admin and staff, `alan@seed.example` a member, and `katherine@seed.example` has an invitation waiting. Running it again starts them afresh; it touches nothing else, and refuses a database that is not on this machine.
 
+To start the whole local database again, `pnpm db:reset` deletes it, creates it empty, applies the migrations and seeds it, after asking. `--empty` leaves out the sample data. It only touches the app's database on this machine: the end-to-end tests' database and the mail catcher are left alone, and a running `pnpm dev` reconnects by itself.
+
 `pnpm bootstrap` is safe to run again. It keeps an existing `.env` and lists any settings it lacks that `.env.example` has, which is how you find out about a setting added since you last pulled.
 
 ## Scripts
@@ -39,6 +41,7 @@ pnpm dev
 | `pnpm db:migrate`              | Apply migrations that the database has not had yet       |
 | `pnpm db:studio`               | Open Drizzle Studio                                      |
 | `pnpm db:seed`                 | Sample people, workspaces and notes (see Setup)          |
+| `pnpm db:reset`                | Start the local database again: empty, migrated, seeded  |
 | `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
 | `pnpm auth:make-staff <email>` | Make an existing account staff (runs the app)            |
 | `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |
