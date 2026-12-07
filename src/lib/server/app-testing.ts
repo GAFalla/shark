@@ -40,11 +40,18 @@ export function makeTestApp(
 		requestEmailChange: vi.fn(() => Promise.resolve()),
 		signOut: vi.fn(() => Promise.resolve())
 	};
-	const accounts = makeAccounts({ db: tx, newId: newUuid, credentials });
+	const accountMailer = { sendPasswordChanged: vi.fn(() => Promise.resolve()) };
+	const accounts = makeAccounts({
+		db: tx,
+		newId: newUuid,
+		now: options.now,
+		credentials,
+		accountMailer
+	});
 
 	const outbox = makeOutboxWorker({
 		db: tx,
-		handlers: makeEventHandlers({ workspaces, audit }),
+		handlers: makeEventHandlers({ workspaces, audit, accounts }),
 		newId: newUuid,
 		log: silent
 	});
@@ -54,6 +61,7 @@ export function makeTestApp(
 		audit,
 		accounts,
 		credentials,
+		accountMailer,
 		invitationMailer,
 		currentSession,
 		/** Runs the outbox until it has nothing left that is due, as the worker would after commit. */

@@ -1,4 +1,4 @@
-import type { AccountEvent } from '#lib/server/accounts/index.ts';
+import { accounts, type AccountEvent } from '#lib/server/accounts/index.ts';
 import { audit, type AuditEntryInput } from '#lib/server/audit/index.ts';
 import {
 	DELIVERY_GAVE_UP,
@@ -39,10 +39,15 @@ type Features = {
 		| 'deleteAbandonedWorkspaces'
 	>;
 	audit: Pick<typeof audit, 'recordAuditEntry'>;
+	accounts: Pick<typeof accounts, 'emailPasswordChanged'>;
 };
 
 /** The handler list, calling these features. */
-export function makeEventHandlers({ workspaces, audit }: Features): EventHandlers<AppEvent> {
+export function makeEventHandlers({
+	workspaces,
+	audit,
+	accounts
+}: Features): EventHandlers<AppEvent> {
 	/** A handler that adds the event to its workspace's audit log, in the words `entry` gives. */
 	function auditLog<Event extends RecordedEvent>(
 		entry: (event: Event) => Omit<AuditEntryInput, 'eventId' | 'occurredAt'>
@@ -117,6 +122,9 @@ export function makeEventHandlers({ workspaces, audit }: Features): EventHandler
 			action: 'member.left',
 			previousRole: event.role
 		})),
+		'accounts.password_changed': {
+			'accounts.email-password-changed': (event) => accounts.emailPasswordChanged(event)
+		},
 		'accounts.account_deleted': {
 			// Workspaces with nobody else in them go with the account.
 			'workspaces.delete-abandoned': (event) =>
@@ -152,4 +160,4 @@ export function makeEventHandlers({ workspaces, audit }: Features): EventHandler
 }
 
 /** The handler list on the app's own features, which the outbox runs. */
-export const eventHandlers = makeEventHandlers({ workspaces, audit });
+export const eventHandlers = makeEventHandlers({ workspaces, audit, accounts });

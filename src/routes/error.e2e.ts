@@ -33,6 +33,28 @@ test('a session that ends mid-visit leads to sign-in and back to the page', asyn
 	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 });
 
+test('a form sent after the session has ended leads to sign-in and back', async ({
+	page,
+	context
+}) => {
+	await page.goto('/notes');
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+	await context.clearCookies();
+
+	// Not "could not add the note": trying again would never work.
+	await page.getByLabel('New note').fill('Written after the session ended');
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fnotes$/);
+	await expect(page.getByText('Could not add the note')).toBeHidden();
+
+	await page.getByLabel('Email').fill(sharedUser.email);
+	await page.getByLabel('Password').fill(sharedUser.password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/notes$/);
+	// The note was never saved.
+	await expect(page.getByText('Written after the session ended')).toBeHidden();
+});
+
 test.describe('signed out', () => {
 	test.use({ storageState: signedOut });
 
