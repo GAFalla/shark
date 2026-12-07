@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import { databaseIsReachable } from '#lib/server/health.ts';
 import type { RequestHandler } from './$types';
 
@@ -7,7 +6,7 @@ import type { RequestHandler } from './$types';
 // the app beyond up or down.
 export const GET: RequestHandler = async () => {
 	const ok = await databaseIsReachable();
-	return json(
+	return Response.json(
 		{ status: ok ? 'ok' : 'unavailable' },
 		{ status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } }
 	);

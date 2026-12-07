@@ -27,7 +27,7 @@
 		</Table.Header>
 		<Table.Body>
 			{#each invitations as invitation (invitation.id)}
-				{const cancel = cancelInvitation.for(invitation.id)}
+				{const cancel = $derived(cancelInvitation.for(invitation.id))}
 				<Table.Row>
 					<!-- The role sits under the address, so the table fits a phone without scrolling. -->
 					<Table.Cell class="whitespace-normal">

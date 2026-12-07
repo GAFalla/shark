@@ -34,14 +34,15 @@ After completing the code, ask the user if they want a playground link. Only cal
 
 ## Svelte rules
 
-The project runs Svelte 5 with `experimental.async` and SvelteKit with remote functions. Write the current form of each feature, not the form older code or older training data uses. `pnpm lint` enforces rules 1 and 5, and `pnpm check` fails on any compiler warning.
+The project runs Svelte 5 with `experimental.async` and SvelteKit with remote functions. Write the current form of each feature, not the form older code or older training data uses. `pnpm lint` enforces rules 1, 5 and 9, and `pnpm check` fails on any compiler warning.
 
 1. **Where Svelte has replaced a feature, use the replacement.**
-   - `{const x = …}`, not `{@const x = …}`
+   - `{const x = $derived(…)}`, not `{@const x = …}`. Unlike `{@const}`, a declaration tag is worked out once: `{const x = …}` keeps its first value when what it reads changes. Wrap anything that reads state, props or a block's item in `$derived`: `{const remove = $derived(removeNote.for(note.id))}`. The compiler warns (`state_referenced_locally`) when it is missing.
    - `class={['base', { active }]}`, not `class:active`
    - `{@attach …}`, not `use:`
    - a class with `$state` fields in a `.svelte.ts` file, or `createContext`, not `svelte/store`, `setContext` or `getContext`
    - `$app/state`, not `$app/stores`
+   - `$inspect(…)`, not `{@debug …}`
    - `<svelte:window>` or `on` from `svelte/events`, not `addEventListener`
 2. **Read data with a remote `query` awaited in the component**: `const notes = $derived(await getNotes())`. Do not add `load` functions for new pages. (The only ones are the page guards in `src/routes/(app)/+layout.server.ts` and `src/routes/(staff)/+layout.server.ts`, which load nothing.)
 3. **Change data with a remote `form`**, or with a `command` when there is no form. In the handler, refresh the queries the change affects (`void getNotes().refresh()`), so the new data comes back in the same response.
@@ -50,6 +51,7 @@ The project runs Svelte 5 with `experimental.async` and SvelteKit with remote fu
 6. **Compute values with `$derived`.** Use `$effect` only to sync with something outside Svelte, and never to set state.
 7. **Before using a feature for the first time, read its page** with the Svelte MCP tools above. The autofixer does not know every replacement: it did not flag `{@const}`.
 8. **Every rule `eslint-plugin-svelte` offers is switched on or off in `eslint.config.js`.** When an update brings a new rule, `src/lint-rules.spec.ts` fails and names it. Read the rule's docs, then add it to the Svelte rule blocks: on, or off with a comment saying why. Do not turn a rule off just to make the test pass.
+9. **Nothing deprecated.** `pnpm lint` rejects any deprecated function or type (`@typescript-eslint/no-deprecated`), such as SvelteKit's `invalidateAll` (use `refreshAll`) or `json` (use `Response.json`). After an update, use the replacement its deprecation note names.
 
 ## Text and languages
 
