@@ -26,6 +26,8 @@
 		const button = within(canvasElement).getByRole('button', { name: 'Button' });
 		await userEvent.click(button);
 		await expect(args.onclick).toHaveBeenCalledOnce();
+		// Clickable things show the pointing hand, buttons as well as links (src/routes/layout.css).
+		await expect(getComputedStyle(button).cursor).toBe('pointer');
 	}}
 >
 	{#snippet template(args)}
