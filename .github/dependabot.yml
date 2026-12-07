@@ -30,6 +30,11 @@ updates:
       # them by hand when the Node version in package.json and CI goes up.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # TypeScript 7.0 has no API for tools: SvelteKit needs 7.1 or later, and typescript-eslint
+      # and svelte-check still need TypeScript 6. Dependabot proposes 7.1 once it is out; merge it
+      # when CI passes, which needs typescript-eslint to support it. Remove this rule then.
+      - dependency-name: 'typescript'
+        versions: ['7.0.x']
     groups:
       minor-and-patch:
         applies-to: version-updates
