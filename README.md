@@ -51,7 +51,7 @@ To start the whole local database again, `pnpm db:reset` deletes it, creates it 
 
 ## Email
 
-The app sends email over SMTP, set by `SMTP_URL` and `EMAIL_FROM`. `src/lib/server/email.ts` is the one place that sends.
+The app sends email over SMTP, set by `SMTP_URL` and `EMAIL_FROM`. `src/lib/server/email.ts` is the one place that sends. Each email goes as plain text and as HTML made from the same words (`src/lib/server/emails/`), in the reader's language; the Emails stories in Storybook show how each looks.
 
 Emails that follow from something a person did, such as an invitation, go through the **outbox**: the event is saved with the change, and a worker in the server sends the email afterwards, retrying for about two hours if the provider is down. If it gives up, or the provider refuses the address, the invitation is marked as not delivered and the inviter is emailed. Deliveries that failed are kept for 30 days in the `outbox_delivery` table, with their last error. See "Events and the outbox" in `AGENTS.md`.
 

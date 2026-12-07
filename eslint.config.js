@@ -495,5 +495,15 @@ export default defineConfig(
 			// Marker classes the components use as hooks, not Tailwind utilities.
 			'better-tailwindcss/no-unknown-classes': ['error', { ignore: ['cn-rtl-flip', 'toaster'] }]
 		}
+	},
+	{
+		// Emails are read in mail apps, which ignore stylesheets and classes, so every style is
+		// on its element; and their links are absolute addresses opened from outside the app.
+		// See src/lib/server/emails/EmailLayout.svelte.
+		files: ['src/lib/server/emails/**'],
+		rules: {
+			'svelte/no-inline-styles': 'off',
+			'svelte/no-navigation-without-resolve': 'off'
+		}
 	}
 );

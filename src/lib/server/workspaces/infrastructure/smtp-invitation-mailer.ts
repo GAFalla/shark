@@ -1,57 +1,47 @@
 import { ORIGIN } from '$app/env/private';
-import { deliverEmail } from '#lib/server/email.ts';
+import { deliverEmail, emails } from '#lib/server/email.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { baseLocale, isLocale } from '#lib/paraglide/runtime.js';
 import type { InvitationMailer } from '../application/ports/invitation-mailer.ts';
 import { INVITATION_LIFETIME_DAYS, type InvitedRole } from '../domain/invitation.ts';
 
 /**
- * The invitation emails, written with messages/ in the language each event carries (the app's
- * own language if that one has since been removed), and sent over SMTP.
+ * The invitation emails (src/lib/server/emails/templates.ts), in the language each event
+ * carries, sent as plain text and HTML.
  */
 export function makeSmtpInvitationMailer(): InvitationMailer {
-	const options = (locale: string) => ({ locale: isLocale(locale) ? locale : baseLocale });
-	const roleName = (role: InvitedRole, locale: string) =>
-		role === 'admin' ? m.role_admin({}, options(locale)) : m.role_member({}, options(locale));
+	const roleName = (role: InvitedRole, requested: string) => {
+		const locale = isLocale(requested) ? requested : baseLocale;
+		return role === 'admin' ? m.role_admin({}, { locale }) : m.role_member({}, { locale });
+	};
 	const link = (path: `/${string}`) => new URL(path, ORIGIN).href;
 
 	return {
 		sendInvitation: (event) =>
-			deliverEmail({
-				to: event.email,
-				subject: m.email_invitation_subject(
-					{ inviter: event.inviter.name, workspace: event.workspaceName },
-					options(event.locale)
-				),
-				text: m.email_invitation_body(
+			deliverEmail(
+				event.email,
+				emails.invitation(
 					{
 						inviter: event.inviter.name,
 						workspace: event.workspaceName,
 						role: roleName(event.role, event.locale),
 						email: event.email,
-						days: INVITATION_LIFETIME_DAYS,
-						url: link(`/invitations/${event.invitationId}`)
+						days: INVITATION_LIFETIME_DAYS
 					},
-					options(event.locale)
+					link(`/invitations/${event.invitationId}`),
+					event.locale
 				)
-			}),
+			),
 
 		sendUndeliverableNotice: (event) =>
-			deliverEmail({
-				to: event.inviter.email,
-				subject: m.email_invitation_undeliverable_subject(
-					{ email: event.email },
-					options(event.locale)
-				),
-				text: m.email_invitation_undeliverable_body(
-					{
-						name: event.inviter.name,
-						email: event.email,
-						workspace: event.workspaceName,
-						url: link('/members')
-					},
-					options(event.locale)
+			deliverEmail(
+				event.inviter.email,
+				emails.invitationUndeliverable(
+					event.inviter,
+					{ email: event.email, workspace: event.workspaceName },
+					link('/members'),
+					event.locale
 				)
-			})
+			)
 	};
 }
