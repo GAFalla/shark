@@ -235,6 +235,8 @@
 	"error_not_found_title": "Page not found",
 	"error_not_found_message": "There is nothing at this address.",
 	"error_generic_title": "Something went wrong",
+	"error_unexpected": "Something went wrong on our side. Try again in a moment.",
+	"error_reference": "If it keeps happening and you get in touch, quote the reference {reference}.",
 	"error_sign_in": "Sign in",
 	"error_home": "Go to the home page",
 	"error_sign_in_to_continue": "Sign in to continue.",

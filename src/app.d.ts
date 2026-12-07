@@ -15,7 +15,10 @@ declare global {
 			log?: Logger;
 		}
 
-		// interface Error {}
+		interface Error {
+			/** For an unexpected error: the code the server logged it under, shown on the error page. */
+			reference?: string;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

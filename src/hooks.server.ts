@@ -8,10 +8,16 @@ import { log, rootLogger } from '#lib/server/log.ts';
 import { startOutbox } from '#lib/server/outbox/index.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
+import { reportUnexpectedError } from '#lib/server/unexpected-error.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
+import {
+	type Handle,
+	type HandleServerError,
+	type ServerInit,
+	sequence
+} from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 
@@ -25,6 +31,11 @@ export const init: ServerInit = async () => {
 	await startOutbox(eventHandlers);
 	log.info('Server started');
 };
+
+// An error nobody expected is logged with a reference, and the visitor sees only the reference.
+// Errors raised on purpose (`error(404, …)`) and SvelteKit's own pass through unchanged.
+export const handleError: HandleServerError = ({ kind, error }) =>
+	kind === 'unknown' ? reportUnexpectedError(error) : undefined;
 
 // The Node server announces this when the host asks it to stop (SIGTERM).
 process.on('sveltekit:shutdown', () => log.info('Server shutting down'));
