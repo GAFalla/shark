@@ -30,7 +30,7 @@ test.describe('as staff', () => {
 			page.waitForRequest((request) => request.url().includes('/getAllNotes')),
 			page.getByRole('link', { name: 'Staff' }).click()
 		]);
-		const note = page.locator('li', { hasText: text });
+		const note = page.getByRole('listitem').filter({ hasText: text });
 		await expect(note).toBeVisible();
 		await expect(note).toContainText(sharedUser.email);
 

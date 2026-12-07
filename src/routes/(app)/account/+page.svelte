@@ -1,5 +1,7 @@
 <script lang="ts">
+	import InfoIcon from '@lucide/svelte/icons/info';
 	import { page } from '$app/state';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getAccount } from './account.remote.ts';
 	import DeleteAccount from './delete-account.svelte';
@@ -28,7 +30,10 @@
 </header>
 
 {#if notice}
-	<p class="text-body" role="status">{notice}</p>
+	<Alert.Root role="status">
+		<InfoIcon />
+		<Alert.Description>{notice}</Alert.Description>
+	</Alert.Root>
 {/if}
 
 <NameForm name={account.name} />

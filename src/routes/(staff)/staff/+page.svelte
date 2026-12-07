@@ -1,4 +1,7 @@
 <script lang="ts">
+	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+	import * as Empty from '#lib/components/ui/empty/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getAllNotes } from './staff.remote.ts';
 
@@ -15,14 +18,22 @@
 </header>
 
 {#if notes.length}
-	<ul class="grid gap-field">
+	<Item.Group class="gap-2">
 		{#each notes as note (note.id)}
-			<li class="grid">
-				<span class="text-body">{note.text}</span>
-				<span class="text-caption text-muted-foreground">{note.owner}</span>
-			</li>
+			<Item.Root variant="outline" size="sm" role="listitem">
+				<Item.Content>
+					<Item.Title>{note.text}</Item.Title>
+					<Item.Description>{note.owner}</Item.Description>
+				</Item.Content>
+			</Item.Root>
 		{/each}
-	</ul>
+	</Item.Group>
 {:else}
-	<p class="text-body text-muted-foreground">{m.staff_empty()}</p>
+	<Empty.Root>
+		<Empty.Header>
+			<Empty.Media variant="icon"><StickyNoteIcon /></Empty.Media>
+			<Empty.Title>{m.staff_empty_title()}</Empty.Title>
+			<Empty.Description>{m.staff_empty_description()}</Empty.Description>
+		</Empty.Header>
+	</Empty.Root>
 {/if}

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import InfoIcon from '@lucide/svelte/icons/info';
 	import { goto } from '$app/navigation';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InvitationCard from '#lib/components/app/invitation-card.svelte';
@@ -27,10 +29,14 @@
 
 <header class="grid gap-1">
 	<h1 class="text-heading">{m.invitation_title()}</h1>
-	{#if closed}
-		<p class="text-body text-muted-foreground">{closed}</p>
-	{/if}
 </header>
+
+{#if closed}
+	<Alert.Root role="status">
+		<InfoIcon />
+		<Alert.Description>{closed}</Alert.Description>
+	</Alert.Root>
+{/if}
 
 {#if invitation.state === 'open'}
 	<InvitationCard {invitation} onAccepted={() => goto(resolve('/(app)'))} />
