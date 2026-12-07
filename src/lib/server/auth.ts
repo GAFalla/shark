@@ -9,10 +9,10 @@ import { organization } from 'better-auth/plugins/organization';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
-import { sendEmail } from '#lib/server/email.ts';
+import { emails, sendEmail } from '#lib/server/email.ts';
 import { permissions, roleGrants } from '#lib/server/shared/permissions.ts';
 import { newUuid } from '#lib/server/uuid.ts';
-import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 /** Header that carries the client address on the internal requests made by `callAuth`. */
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
@@ -42,21 +42,16 @@ export const auth = betterAuth({
 		revokeSessionsOnPasswordReset: true,
 		sendResetPassword: ({ user, token }) =>
 			Promise.resolve(
-				sendEmail({
-					to: user.email,
-					subject: m.email_reset_subject(),
-					text: m.email_reset_body({ name: user.name, url: appUrl('/reset-password', token) })
-				})
+				sendEmail(
+					user.email,
+					emails.resetPassword(user, appUrl('/reset-password', token), getLocale())
+				)
 			),
 		// Signing up with an address that already has an account looks the same as a new sign-up,
 		// so the form cannot be used to find out who has an account. The owner is told instead.
 		onExistingUserSignUp: ({ user }) =>
 			Promise.resolve(
-				sendEmail({
-					to: user.email,
-					subject: m.email_existing_account_subject(),
-					text: m.email_existing_account_body({ name: user.name, url: appUrl('/sign-in') })
-				})
+				sendEmail(user.email, emails.existingAccount(user, appUrl('/sign-in'), getLocale()))
 			)
 	},
 	emailVerification: {
@@ -65,20 +60,14 @@ export const auth = betterAuth({
 		sendVerificationEmail: ({ user, token }) =>
 			Promise.resolve(
 				sendEmail(
+					user.email,
 					user.emailVerified
-						? {
-								to: user.email,
-								subject: m.email_change_verify_subject(),
-								text: m.email_change_verify_body({
-									name: user.name,
-									url: appUrl('/verify-email', token, { change: 'verify' })
-								})
-							}
-						: {
-								to: user.email,
-								subject: m.email_verify_subject(),
-								text: m.email_verify_body({ name: user.name, url: appUrl('/verify-email', token) })
-							}
+						? emails.confirmNewEmail(
+								user,
+								appUrl('/verify-email', token, { change: 'verify' }),
+								getLocale()
+							)
+						: emails.verifyEmail(user, appUrl('/verify-email', token), getLocale())
 				)
 			),
 		// Someone who tries to sign in before confirming is sent a fresh link.
@@ -94,15 +83,15 @@ export const auth = betterAuth({
 			enabled: true,
 			sendChangeEmailConfirmation: ({ user, newEmail, token }) =>
 				Promise.resolve(
-					sendEmail({
-						to: user.email,
-						subject: m.email_change_confirm_subject(),
-						text: m.email_change_confirm_body({
-							name: user.name,
+					sendEmail(
+						user.email,
+						emails.approveEmailChange(
+							user,
 							newEmail,
-							url: appUrl('/verify-email', token, { change: 'confirm' })
-						})
-					})
+							appUrl('/verify-email', token, { change: 'confirm' }),
+							getLocale()
+						)
+					)
 				)
 		}
 	},

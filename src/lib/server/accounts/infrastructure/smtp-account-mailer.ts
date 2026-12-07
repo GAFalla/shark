@@ -1,16 +1,18 @@
 import { ORIGIN } from '$app/env/private';
-import { deliverEmail } from '#lib/server/email.ts';
-import { m } from '#lib/paraglide/messages.js';
+import { deliverEmail, emails } from '#lib/server/email.ts';
 import { baseLocale, isLocale } from '#lib/paraglide/runtime.js';
 import type { AccountMailer } from '../application/ports/account-mailer.ts';
 
-/** The account emails, written with messages/ in the language each event carries. */
+/**
+ * The account emails (src/lib/server/emails/templates.ts), in the language each event carries,
+ * sent as plain text and HTML.
+ */
 export function makeSmtpAccountMailer(): AccountMailer {
 	return {
 		sendPasswordChanged: (event) => {
+			// The time with its zone, since the server's clock may not be the reader's. (Spelt out:
+			// the dateStyle and timeStyle shorthands cannot be combined with a zone name.)
 			const locale = isLocale(event.locale) ? event.locale : baseLocale;
-			// The time with its zone, since the server's clock may not be the reader's.
-			// (Spelt out: the dateStyle and timeStyle shorthands cannot be combined with a zone name.)
 			const time = new Intl.DateTimeFormat(locale, {
 				year: 'numeric',
 				month: 'long',
@@ -21,18 +23,15 @@ export function makeSmtpAccountMailer(): AccountMailer {
 				timeZoneName: 'short'
 			}).format(new Date(event.changedAt));
 
-			return deliverEmail({
-				to: event.email,
-				subject: m.email_password_changed_subject({}, { locale }),
-				text: m.email_password_changed_body(
-					{
-						name: event.actor.name,
-						time,
-						url: new URL('/forgot-password', ORIGIN).href
-					},
-					{ locale }
+			return deliverEmail(
+				event.email,
+				emails.passwordChanged(
+					event.actor,
+					time,
+					new URL('/forgot-password', ORIGIN).href,
+					event.locale
 				)
-			});
+			);
 		}
 	};
 }
