@@ -34,6 +34,7 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"db:seed": "node scripts/seed.ts",
+		"db:reset": "node scripts/reset.ts",
 		"auth:make-staff": "node scripts/make-staff.ts",
 		"make:feature": "node scripts/scaffold.ts feature",
 		"make:command": "node scripts/scaffold.ts command",
