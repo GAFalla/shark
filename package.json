@@ -36,6 +36,8 @@
 		"db:seed": "node scripts/seed.ts",
 		"db:reset": "node scripts/reset.ts",
 		"auth:make-staff": "node scripts/make-staff.ts",
+		"outbox:failed": "node scripts/outbox.ts failed",
+		"outbox:retry": "node scripts/outbox.ts retry",
 		"make:feature": "node scripts/scaffold.ts feature",
 		"make:command": "node scripts/scaffold.ts command",
 		"make:query": "node scripts/scaffold.ts query",

@@ -21,39 +21,41 @@ To start the whole local database again, `pnpm db:reset` deletes it, creates it 
 
 ## Scripts
 
-| Command                        | What it does                                             |
-| ------------------------------ | -------------------------------------------------------- |
-| `pnpm bootstrap`               | Get a fresh clone ready to run (see Setup)               |
-| `pnpm dev`                     | Start the dev server                                     |
-| `pnpm build`                   | Production build (Node adapter), output in `build/`      |
-| `pnpm build:analyze`           | Build, then serve Vite DevTools to inspect the bundle    |
-| `pnpm preview`                 | Serve the production build                               |
-| `pnpm check`                   | Type-check with `svelte-check`                           |
-| `pnpm lint`                    | Prettier and ESLint                                      |
-| `pnpm format`                  | Format with Prettier                                     |
-| `pnpm test:unit`               | Vitest (server, browser component, and Storybook tests)  |
-| `pnpm test:db`                 | Store adapters against Postgres (needs `pnpm db:start`)  |
-| `pnpm test:e2e`                | Playwright end-to-end tests against the production build |
-| `pnpm storybook`               | Storybook on http://localhost:6006                       |
-| `pnpm db:start`                | Start Postgres and the mail catcher in the background    |
-| `pnpm db:stop`                 | Stop them; the data is kept                              |
-| `pnpm db:generate`             | Write a migration for changes made to the schema         |
-| `pnpm db:migrate`              | Apply migrations that the database has not had yet       |
-| `pnpm db:studio`               | Open Drizzle Studio                                      |
-| `pnpm db:seed`                 | Sample people, workspaces and notes (see Setup)          |
-| `pnpm db:reset`                | Start the local database again: empty, migrated, seeded  |
-| `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`            |
-| `pnpm auth:make-staff <email>` | Make an existing account staff (runs the app)            |
-| `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`  |
-| `pnpm make:feature <f> <E>`    | Start a server feature (see Architecture in `AGENTS.md`) |
-| `pnpm make:command <f> <name>` | Add a command to a feature, plugged into its `index.ts`  |
-| `pnpm make:query <f> <name>`   | Add a query to a feature, plugged into its `index.ts`    |
+| Command                        | What it does                                              |
+| ------------------------------ | --------------------------------------------------------- |
+| `pnpm bootstrap`               | Get a fresh clone ready to run (see Setup)                |
+| `pnpm dev`                     | Start the dev server                                      |
+| `pnpm build`                   | Production build (Node adapter), output in `build/`       |
+| `pnpm build:analyze`           | Build, then serve Vite DevTools to inspect the bundle     |
+| `pnpm preview`                 | Serve the production build                                |
+| `pnpm check`                   | Type-check with `svelte-check`                            |
+| `pnpm lint`                    | Prettier and ESLint                                       |
+| `pnpm format`                  | Format with Prettier                                      |
+| `pnpm test:unit`               | Vitest (server, browser component, and Storybook tests)   |
+| `pnpm test:db`                 | Store adapters against Postgres (needs `pnpm db:start`)   |
+| `pnpm test:e2e`                | Playwright end-to-end tests against the production build  |
+| `pnpm storybook`               | Storybook on http://localhost:6006                        |
+| `pnpm db:start`                | Start Postgres and the mail catcher in the background     |
+| `pnpm db:stop`                 | Stop them; the data is kept                               |
+| `pnpm db:generate`             | Write a migration for changes made to the schema          |
+| `pnpm db:migrate`              | Apply migrations that the database has not had yet        |
+| `pnpm db:studio`               | Open Drizzle Studio                                       |
+| `pnpm db:seed`                 | Sample people, workspaces and notes (see Setup)           |
+| `pnpm db:reset`                | Start the local database again: empty, migrated, seeded   |
+| `pnpm auth:schema`             | Regenerate `src/lib/server/db/auth.schema.ts`             |
+| `pnpm auth:make-staff <email>` | Make an existing account staff (runs the app)             |
+| `pnpm outbox:failed`           | List what the outbox gave up on, or is still retrying     |
+| `pnpm outbox:retry <id>…`      | Put failed deliveries back in the queue (`--all` for all) |
+| `pnpm ui:catalog`              | Refresh the shadcn-svelte component list in `AGENTS.md`   |
+| `pnpm make:feature <f> <E>`    | Start a server feature (see Architecture in `AGENTS.md`)  |
+| `pnpm make:command <f> <name>` | Add a command to a feature, plugged into its `index.ts`   |
+| `pnpm make:query <f> <name>`   | Add a query to a feature, plugged into its `index.ts`     |
 
 ## Email
 
 The app sends email over SMTP, set by `SMTP_URL` and `EMAIL_FROM`. `src/lib/server/email.ts` is the one place that sends.
 
-Emails that follow from something a person did, such as an invitation, go through the **outbox**: the event is saved with the change, and a worker in the server sends the email afterwards, retrying for about two hours if the provider is down. If it gives up, or the provider refuses the address, the invitation is marked as not delivered and the inviter is emailed. Deliveries that failed are kept for 30 days in the `outbox_delivery` table, with their last error. See "Events and the outbox" in `AGENTS.md`.
+Emails that follow from something a person did, such as an invitation, go through the **outbox**: the event is saved with the change, and a worker in the server sends the email afterwards, retrying for about two hours if the provider is down. If it gives up, or the provider refuses the address, the invitation is marked as not delivered and the inviter is emailed. Deliveries that failed are kept for 30 days in the `outbox_delivery` table, with their last error: `pnpm outbox:failed` lists them, and `pnpm outbox:retry <id>` (or `--all`) puts them back in the queue once the cause is fixed. Both use `DATABASE_URL`, so run them with production's to look after production. See "Events and the outbox" in `AGENTS.md`.
 
 - **Locally**, `pnpm db:start` also runs a mail catcher. Nothing leaves your machine: read every email the app sends at http://localhost:8125. The end-to-end tests read them from there too.
 - **In production**, point `SMTP_URL` at your email provider (`smtp://user:password@host:587`) and set `EMAIL_FROM` to an address on a domain you have verified with them. Any provider that offers SMTP works, and changing provider needs no code change.
