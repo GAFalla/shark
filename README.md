@@ -81,6 +81,7 @@ Where and how an app built on this is hosted is decided per project. Whatever th
 - **Answers `GET /health`** with 200 when it and its database are up, and 503 when the database cannot be reached. Point the host's health check at it.
 - **Sends security headers** on every response, including a Content Security Policy that only lets pages load scripts, styles, fonts and images from the app itself. Over HTTPS it also tells browsers to refuse plain HTTP for the host. The policy is set in `vite.config.ts`, the other headers in `src/lib/server/security-headers.ts`.
 - **Delivers events in the background**: the outbox worker starts with the server and works through the emails and other reactions that changes recorded. Several instances can run it at once.
+- **Logs JSON lines to standard output**: the server starting and stopping, one line per request (route, status, duration, user id, never the address's query string) and anything that failed. Every line of a request carries its id, which the response also sends as `x-request-id`. `LOG_LEVEL` sets how much. See Logging in AGENTS.md.
 - **Shuts down cleanly** when the host sends SIGTERM: it finishes the requests in progress and the outbox's current round, closes its database connections and exits.
 
 **What each deployment must supply**
@@ -93,6 +94,7 @@ Where and how an app built on this is hosted is decided per project. Whatever th
 | `SMTP_URL`, `EMAIL_FROM`      | Your email provider's SMTP details, and a sender on a domain you have verified with them. See Email.                                                  |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Only behind a reverse proxy or load balancer, which most hosts use. Without them every visitor shares one sign-in rate limit. See Access and sign-in. |
 | `PORT`, `HOST`                | Where the server listens. Many hosts set `PORT` themselves.                                                                                           |
+| `LOG_LEVEL`                   | Optional: `error`, `warn`, `info` (the default), `debug` or `silent`.                                                                                 |
 
 Then make the first staff member: sign up through the app, and run `pnpm auth:make-staff <email>` with `DATABASE_URL` pointing at production.
 

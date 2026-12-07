@@ -10,6 +10,7 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { emails, sendEmail } from '#lib/server/email.ts';
+import { log } from '#lib/server/log.ts';
 import { permissions, roleGrants } from '#lib/server/shared/permissions.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -114,6 +115,15 @@ export const auth = betterAuth({
 			'/change-email': { window: 60, max: 3 }
 		}
 	},
+	// Better Auth's own messages go to the app's log (src/lib/server/log.ts), as JSON lines like
+	// the rest. Of its arguments only an error is kept: the others can quote what people typed.
+	logger: {
+		level: 'warn',
+		log: (level, message, ...args) => {
+			const err = args.find((arg) => arg instanceof Error);
+			log[level](`Better Auth: ${message}`, err ? { err } : undefined);
+		}
+	},
 	advanced: {
 		// Safe to trust because Better Auth's HTTP endpoints are not mounted (see hooks.server.ts):
 		// the only requests it handles are the ones `callAuth` builds.
@@ -197,6 +207,8 @@ export async function callAuth(
 			});
 		}
 	}
+
+	if (response.status === 429) log.warn('Too many attempts; Better Auth refused one', { path });
 
 	const result = (await response.json().catch(() => null)) as {
 		code?: string;

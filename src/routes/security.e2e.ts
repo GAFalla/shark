@@ -32,6 +32,18 @@ test('endpoints carry them too', async ({ request }) => {
 	expect(response.headers()['referrer-policy']).toBe('same-origin');
 });
 
+test('every response names the request, so a report can be matched to its log lines', async ({
+	page,
+	request
+}) => {
+	const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+	const pageResponse = await page.goto('/');
+	expect(pageResponse!.headers()['x-request-id']).toMatch(uuid);
+	const endpoint = await request.get('/health');
+	expect(endpoint.headers()['x-request-id']).toMatch(uuid);
+	expect(endpoint.headers()['x-request-id']).not.toBe(pageResponse!.headers()['x-request-id']);
+});
+
 test('the signed-in pages break no part of the policy', async ({ page }) => {
 	const violations = watchForViolations(page);
 

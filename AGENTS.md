@@ -163,6 +163,16 @@ The app is private by default. Two checks enforce this, and each covers what the
 8. **Better Auth's admin operations** (set a role, ban, impersonate and so on) are reachable only from server code that calls `auth.api.*` behind the `staff` wrapper. Ask before exposing impersonation.
 9. **Pages load nothing from other sites.** The Content Security Policy in `vite.config.ts` only allows scripts, styles, fonts, images and requests from the app itself, and no inline scripts. A web font, analytics script, embedded video or external image needs a change to that policy: ask first, and never loosen `script-src`. `src/routes/security.e2e.ts` fails if a page breaks the policy.
 
+## Logging
+
+The server writes its log as JSON lines on standard output, which every host collects (`src/lib/server/log.ts`, with pino). In `pnpm dev` the same lines print readably. `pnpm lint` enforces rule 1.
+
+1. **Log through `log` from `#lib/server/log.ts`**, never `console`: `log.info('Outbox started')`, `log.error('Could not send an email', { err })`. Scripts in `scripts/` print to the terminal and are exempt.
+2. **A message says what happened, in English; details are ids, counts and durations.** An error goes in `err`, which keeps its stack.
+3. **Never log who people are or what they typed**: no passwords, tokens, email addresses, names, IP addresses, request bodies or full URLs (a query string can hold a reset token). Log the user id or workspace id instead. Fields named `password`, `token`, `email`, `to`, `cookie` and the like are removed, and anything shaped like an email address is masked, but that is a safety net, not permission.
+4. **Pick the level by who needs to act.** `error`: something failed that someone must look at. `warn`: handled, but worth noticing, such as a retry or a rate limit. `info`: the server starting and stopping, and one line per request. `debug`: detail for chasing a problem, off unless `LOG_LEVEL=debug`.
+5. **Each request writes one summary line** (`handleLogging` in `src/hooks.server.ts`): method, route, remote function, status, duration, user and workspace. Every line written during the request carries its `requestId`, and the response sends it back in `x-request-id`, so a report can be matched to its lines. Do not add a line per request elsewhere.
+
 ## Email rules
 
 1. **Send email only through `src/lib/server/email.ts`.** An email that follows from a change goes through the outbox ("Events and the outbox"): a handler calls a mailer port whose adapter uses `deliverEmail`, which waits and throws, so failures are retried. Better Auth's own emails use `sendEmail`, which does not make the caller wait, so a request takes the same time whether or not an email goes out.

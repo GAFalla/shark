@@ -180,6 +180,12 @@ export default defineConfig(
 		}
 	},
 	{
+		// The app logs through src/lib/server/log.ts, which writes JSON lines and keeps personal
+		// data out (see "Logging" in AGENTS.md). Scripts run by hand print to the terminal.
+		files: ['src/**'],
+		rules: { 'no-console': 'error' }
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
