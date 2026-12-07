@@ -174,6 +174,16 @@ The server writes its log as JSON lines on standard output, which every host col
 5. **Each request writes one summary line** (`handleLogging` in `src/hooks.server.ts`): method, route, remote function, status, duration, user and workspace. Every line written during the request carries its `requestId`, and the response sends it back in `x-request-id`, so a report can be matched to its lines. Do not add a line per request elsewhere.
 6. **Let unexpected errors reach `handleError`; do not catch them to log them.** `src/hooks.server.ts` logs each with its stack and a short reference (`K7Q2-M9XD`, `src/lib/server/unexpected-error.ts`), and the visitor sees only a plain message and the reference, which they can quote. Catch an error only to handle it: retry, turn it into a domain error, or tell the person what to do. Errors in the browser get a reference too (`src/hooks.client.ts`), but are only written to the browser's console.
 
+### Tracing
+
+Traces use OpenTelemetry and are off unless `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector (`src/instrumentation.server.ts`, `src/lib/server/tracing.ts`).
+
+1. **What is traced**: SvelteKit's spans for each request, hook, remote function, endpoint and `load` (`tracing.server` in `vite.config.ts`); Better Auth's own, including its database calls; and one span per outbox delivery, linked to the trace of the request that recorded the event (the event stores it in `trace_parent`). The app's own database queries are not traced: Drizzle's tracing is switched off in its current release, and postgres.js has none.
+2. **Logs and traces find each other.** Every log line written inside a trace carries its `traceId`, and each request's root span carries `app.request.id`, `user.id` and `app.workspace.id`.
+3. **Spans follow the logging rules**: attributes are ids, never what people typed or who they are. On the way out, addresses lose their query string and email addresses are masked, in attributes, errors and status messages (`PrivateSpanProcessor`), but that is a safety net, not permission.
+4. **To trace work of your own**, start a span in an adapter or entry point with `trace.getTracer('shark.<feature>').startActiveSpan(…)` from `@opentelemetry/api`, never in `domain/` or `application/` (Architecture rule 1). Without a collector, it costs next to nothing.
+5. **To see traces locally**, run `docker compose --profile tracing up -d`, put `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `.env`, restart `pnpm dev`, and open http://localhost:16686. Jaeger keeps them in memory only.
+
 ## Email rules
 
 1. **Send email only through `src/lib/server/email.ts`.** An email that follows from a change goes through the outbox ("Events and the outbox"): a handler calls a mailer port whose adapter uses `deliverEmail`, which waits and throws, so failures are retried. Better Auth's own emails use `sendEmail`, which does not make the caller wait, so a request takes the same time whether or not an email goes out.

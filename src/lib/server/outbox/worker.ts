@@ -1,8 +1,10 @@
+import { SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { outboxDelivery, outboxEvent } from '#lib/server/db/schema.ts';
 import { log as appLog, type Log as AppLog } from '#lib/server/log.ts';
 import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import { linkTo } from '#lib/server/tracing.ts';
 import { DELIVERY_GAVE_UP, type DeliveryGaveUp } from './application-events.ts';
 import { PermanentFailure } from './errors.ts';
 import { recordEvent } from './event-recorder.ts';
@@ -53,6 +55,8 @@ export const defaultSettings: OutboxSettings = {
 
 type Log = Pick<AppLog, 'warn' | 'error'>;
 
+const tracer = trace.getTracer('shark.outbox');
+
 type ClaimedDelivery = {
 	id: string;
 	handler: string;
@@ -62,6 +66,7 @@ type ClaimedDelivery = {
 	type: string;
 	payload: unknown;
 	occurredAt: Date;
+	traceParent: string | null;
 };
 
 export function makeOutboxWorker({
@@ -138,12 +143,42 @@ export function makeOutboxWorker({
 				kind: outboxEvent.kind,
 				type: outboxEvent.type,
 				payload: outboxEvent.payload,
-				occurredAt: outboxEvent.occurredAt
+				occurredAt: outboxEvent.occurredAt,
+				traceParent: outboxEvent.traceParent
 			});
 	}
 
+	/**
+	 * Runs one delivery in a span of its own, linked to the trace of the request that recorded
+	 * the event. A link rather than a parent: the delivery may come much later, or be retried.
+	 */
+	function deliver(delivery: ClaimedDelivery) {
+		return tracer.startActiveSpan(
+			`outbox ${delivery.handler}`,
+			{
+				kind: SpanKind.CONSUMER,
+				links: linkTo(delivery.traceParent),
+				attributes: {
+					'messaging.system': 'outbox',
+					'messaging.operation.type': 'process',
+					'messaging.message.id': delivery.eventId,
+					'app.outbox.event_type': delivery.type,
+					'app.outbox.handler': delivery.handler,
+					'app.outbox.attempt': delivery.attempts
+				}
+			},
+			async (span) => {
+				try {
+					await attempt(delivery, span);
+				} finally {
+					span.end();
+				}
+			}
+		);
+	}
+
 	/** Runs one delivery's handler, and records how it went. */
-	async function deliver(delivery: ClaimedDelivery) {
+	async function attempt(delivery: ClaimedDelivery, span: Span) {
 		// Only while this worker still holds it: if its lease ran out, another worker has it now.
 		const stillOurs = and(
 			eq(outboxDelivery.id, delivery.id),
@@ -166,6 +201,8 @@ export function makeOutboxWorker({
 				.where(stillOurs);
 		} catch (caught) {
 			const error = caught instanceof Error ? `${caught.name}: ${caught.message}` : String(caught);
+			span.recordException(caught instanceof Error ? caught : error);
+			span.setStatus({ code: SpanStatusCode.ERROR });
 			const where = {
 				handler: delivery.handler,
 				eventType: delivery.type,

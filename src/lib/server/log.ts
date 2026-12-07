@@ -1,3 +1,4 @@
+import { isSpanContextValid, trace } from '@opentelemetry/api';
 import { pino, type DestinationStream, type Logger } from 'pino';
 import { dev } from '$app/env';
 import { LOG_LEVEL } from '$app/env/private';
@@ -48,6 +49,13 @@ export function makeLogger(level: string, destination?: DestinationStream): Logg
 			base: undefined,
 			timestamp: pino.stdTimeFunctions.isoTime,
 			formatters: { level: (label) => ({ level: label }) },
+			// When tracing is on, each line names its trace, so a trace and its lines find each other.
+			mixin: () => {
+				const spanContext = trace.getActiveSpan()?.spanContext();
+				return spanContext && isSpanContextValid(spanContext)
+					? { traceId: spanContext.traceId }
+					: {};
+			},
 			redact: {
 				paths: secretFields.flatMap((field) => [field, `*.${field}`]),
 				censor: '[redacted]'

@@ -47,6 +47,7 @@ process.on('sveltekit:shutdown', () => log.info('Server shutting down'));
 const handleLogging: Handle = async ({ event, resolve }) => {
 	const requestId = newUuid();
 	event.locals.log = rootLogger.child({ requestId });
+	event.tracing.root.setAttribute('app.request.id', requestId);
 	const started = performance.now();
 
 	const finish = (status: number) => {
@@ -127,6 +128,11 @@ const handleSession: Handle = async ({ event, resolve }) => {
 		event.locals.session = session.session;
 		event.locals.user = session.user;
 		event.locals.actor = await actorFor(session.user, session.session.activeOrganizationId);
+		// Ids only, as in the logs: a trace can be searched by who made the request.
+		event.tracing.root.setAttributes({
+			'user.id': event.locals.actor.id,
+			'app.workspace.id': event.locals.actor.workspace.id
+		});
 	}
 
 	return resolve(event);
