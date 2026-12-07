@@ -1,9 +1,10 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import { m } from '#lib/paraglide/messages.js';
 import type { User } from '#lib/server/auth.ts';
 import { withHttpErrors } from '#lib/server/http.ts';
 import { mayOpen } from '#lib/server/page-permissions.ts';
+import { signInReturningTo } from '#lib/server/return-to.ts';
 import type { Actor, StaffActor } from '#lib/server/shared/actor.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import { workspaces } from '#lib/server/workspaces/index.ts';
@@ -94,10 +95,25 @@ export function authed<Args extends unknown[], Out>(
 	handler: (actor: Actor, ...args: Args) => Out
 ): (...args: Args) => Out {
 	return withHttpErrors((...args) => {
-		const { actor } = getRequestEvent().locals;
-		if (!actor) error(401, m.error_sign_in_to_continue());
+		const event = getRequestEvent();
+		const { actor } = event.locals;
+		if (!actor) {
+			// A form sent after the session has ended goes to sign-in, and back to its page after;
+			// a refusal would read as "try again", which can never work. Only forms may redirect.
+			if (isFormSubmission(event.request)) redirect(303, signInReturningTo(event.url));
+			error(401, m.error_sign_in_to_continue());
+		}
 		return handler(actor, ...args);
 	});
+}
+
+/**
+ * Whether the request is a remote form being submitted. Its content type is SvelteKit's own for
+ * enhanced forms; queries are GET and commands send JSON. For a form, SvelteKit sets `event.url`
+ * to the page it was sent from. `src/routes/error.e2e.ts` fails if this stops matching.
+ */
+function isFormSubmission(request: Request) {
+	return request.headers.get('content-type') === 'application/x-sveltekit-formdata';
 }
 
 /**

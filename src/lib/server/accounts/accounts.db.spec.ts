@@ -81,4 +81,26 @@ describe('an account', () => {
 				previousRole: 'admin'
 			});
 		}));
+
+	test('changing the password emails the person, once the outbox runs', () =>
+		inRolledBackTransaction(async (tx) => {
+			const app = makeTestApp(tx, { now: () => new Date('2026-12-07T09:30:00Z') });
+			const ada = await addTestActor(tx, 'Ada');
+
+			await app.accounts.changePassword(ada, {
+				currentPassword: 'old-password',
+				newPassword: 'new-password',
+				locale: 'en'
+			});
+			expect(app.accountMailer.sendPasswordChanged).not.toHaveBeenCalled();
+			await app.deliver();
+
+			expect(app.accountMailer.sendPasswordChanged).toHaveBeenCalledWith(
+				expect.objectContaining({
+					email: ada.email,
+					changedAt: '2026-12-07T09:30:00.000Z',
+					locale: 'en'
+				})
+			);
+		}));
 });

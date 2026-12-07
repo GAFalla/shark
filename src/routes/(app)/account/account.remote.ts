@@ -1,6 +1,7 @@
 import { invalid, redirect } from '@sveltejs/kit';
 import { form, query } from '$app/server';
 import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { authed } from '#lib/server/access.ts';
 import { accounts, SameEmailError, WrongPasswordError } from '#lib/server/accounts/index.ts';
 import {
@@ -41,7 +42,9 @@ export const changePassword = form(
 		try {
 			await accounts.changePassword(actor, {
 				currentPassword: _currentPassword,
-				newPassword: _newPassword
+				newPassword: _newPassword,
+				// The email telling them is written in their language.
+				locale: getLocale()
 			});
 		} catch (caught) {
 			if (caught instanceof WrongPasswordError) {

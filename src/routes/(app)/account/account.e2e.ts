@@ -44,6 +44,10 @@ test('a person renames themselves, changes password and email, then deletes thei
 		await page.getByLabel('New password').fill(newPassword);
 		await page.getByRole('button', { name: 'Change password' }).click();
 		await expect(page.getByText('Password changed.')).toBeVisible();
+		// They are told by email, with a way to reset it if it was not them.
+		expect(await linkFromEmail(account.email, 'Your password was changed')).toMatch(
+			/\/forgot-password$/
+		);
 
 		// Email: the current address approves, then the new one confirms.
 		await page.getByLabel('New email address').fill(newEmail);

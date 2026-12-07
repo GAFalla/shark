@@ -17,4 +17,19 @@ export type AccountDeleted = {
 	}[];
 };
 
-export type AccountEvent = AccountDeleted;
+/**
+ * Someone changed their password. They are emailed, so a change they did not make does not go
+ * unnoticed.
+ */
+export type PasswordChanged = {
+	readonly type: 'accounts.password_changed';
+	readonly actor: { readonly id: UserId; readonly name: string };
+	/** Their address when it happened. */
+	readonly email: string;
+	/** ISO 8601. */
+	readonly changedAt: string;
+	/** Their language, for the email. */
+	readonly locale: string;
+};
+
+export type AccountEvent = AccountDeleted | PasswordChanged;

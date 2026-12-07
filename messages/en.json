@@ -255,5 +255,7 @@
 	"email_invitation_subject": "{inviter} invited you to join {workspace}",
 	"email_invitation_body": "Hello,\n\n{inviter} has invited you to join {workspace} with the role {role}. Answer the invitation here:\n\n{url}\n\nNo account yet? Follow the link and create one with this email address, {email}. The invitation works for {days} days. If you were not expecting it, you can ignore this email.",
 	"email_invitation_undeliverable_subject": "Your invitation to {email} did not arrive",
-	"email_invitation_undeliverable_body": "Hello {name},\n\nThe invitation you sent to {email} to join {workspace} could not be delivered. Check the address, then invite them again from the members page:\n\n{url}"
+	"email_invitation_undeliverable_body": "Hello {name},\n\nThe invitation you sent to {email} to join {workspace} could not be delivered. Check the address, then invite them again from the members page:\n\n{url}",
+	"email_password_changed_subject": "Your password was changed",
+	"email_password_changed_body": "Hello {name},\n\nThe password for your account was changed on {time}, and your other devices were signed out.\n\nIf you made this change, there is nothing to do. If you did not, set a new password now:\n\n{url}"
 }
