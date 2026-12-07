@@ -29,6 +29,13 @@
       "when": 1796387625507,
       "tag": "0003_audit_entry_per_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796641420235,
+      "tag": "0004_rate_limits",
+      "breakpoints": true
     }
   ]
 }

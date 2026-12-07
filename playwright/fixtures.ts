@@ -96,6 +96,15 @@ export async function fillActivity(email: string, count: number) {
 	});
 }
 
+/** How many requests Better Auth has counted from this client address, as stored in Postgres. */
+export async function rateLimitCount(address: string) {
+	return withDatabase(async (sql) => {
+		const rows = await sql<{ count: number }[]>`
+			select count from rate_limit where key like ${`%${address}%`}`;
+		return rows.reduce((total, row) => total + row.count, 0);
+	});
+}
+
 /** Makes an account staff, as `pnpm auth:make-staff` does. */
 export async function makeStaff(email: string) {
 	await withDatabase((sql) => sql`update "user" set role = 'admin' where email = ${email}`);
