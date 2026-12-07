@@ -254,4 +254,28 @@
 	html {
 		@apply font-sans;
 	}
+	/*
+	 * Everything that can be clicked shows the pointing hand, not only links: buttons, menu
+	 * items, options, tabs and the like. Browsers, and Tailwind since version 4, keep the hand
+	 * for links, which made a Button rendered as a link and one rendered as a button look the
+	 * same but behave differently. :where() keeps this weakest, so a component can still set
+	 * its own cursor. Disabled controls keep the default.
+	 */
+	:where(
+		button,
+		summary,
+		select,
+		input:is([type='checkbox'], [type='radio'], [type='submit'], [type='button'], [type='reset']),
+		[role='button'],
+		[role='menuitem'],
+		[role='menuitemradio'],
+		[role='menuitemcheckbox'],
+		[role='option'],
+		[role='tab'],
+		[role='switch'],
+		[role='checkbox'],
+		[role='radio']
+	):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+		cursor: pointer;
+	}
 }

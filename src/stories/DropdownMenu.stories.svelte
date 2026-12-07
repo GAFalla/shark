@@ -20,6 +20,9 @@
 		await waitFor(() =>
 			expect(within(menu).getByRole('menuitem', { name: 'Rename' })).toBeVisible()
 		);
+		// Menu items show the pointing hand too (src/routes/layout.css).
+		const item = within(menu).getByRole('menuitem', { name: 'Rename' });
+		await expect(getComputedStyle(item).cursor).toBe('pointer');
 	}}
 >
 	{#snippet template()}
