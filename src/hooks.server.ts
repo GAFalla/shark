@@ -111,6 +111,16 @@ function servesPage(event: Parameters<Handle>[0]['event'], routeId: string) {
 	);
 }
 
+/**
+ * Whether the request comes from a person's browser and so can follow a redirect to a page:
+ * loading a page or sending a form without JavaScript (both ask for HTML), or SvelteKit's
+ * client fetching a page's data, which it turns into a navigation. A program calling an
+ * endpoint, with `fetch` or curl, asks for something else, usually any type or JSON.
+ */
+function fromBrowser(event: Parameters<Handle>[0]['event']) {
+	return event.isDataRequest || (event.request.headers.get('accept') ?? '').includes('text/html');
+}
+
 const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const routeId = event.route.id;
 
@@ -122,10 +132,16 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 	const isPublic = routeId.startsWith('/(public)');
 	const isSignedIn = !!event.locals.user;
 
-	// After signing in, the visitor comes back to the page they asked for.
-	if (!isPublic && !isSignedIn) redirect(303, signInReturningTo(event.url));
-	// The public pages are only useful to visitors who are signed out.
-	if (isPublic && isSignedIn) {
+	// Redirects are for people in a browser. A program calling an endpoint gets a status it can
+	// act on: told to sign in, it would follow the redirect and read the sign-in page as success.
+	if (!isPublic && !isSignedIn) {
+		if (!fromBrowser(event)) error(401, m.error_sign_in_to_continue());
+		// After signing in, the visitor comes back to the page they asked for.
+		redirect(303, signInReturningTo(event.url));
+	}
+	// The public pages are only useful to visitors who are signed out. Public endpoints, such as
+	// the health check, answer whoever calls.
+	if (isPublic && isSignedIn && fromBrowser(event)) {
 		redirect(303, safeReturnTo(event.url.searchParams.get('redirectTo')) ?? '/');
 	}
 
