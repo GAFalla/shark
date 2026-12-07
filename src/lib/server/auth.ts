@@ -109,8 +109,10 @@ export const auth = betterAuth({
 	rateLimit: {
 		// Off in `pnpm dev` only. The production build always limits, including under e2e tests.
 		enabled: !dev,
-		// Counted per client address and per endpoint, in memory: the counters reset on restart
-		// and are not shared between processes.
+		// Counted per client address and per endpoint, in Postgres (Better Auth's rateLimit table),
+		// so the counts survive a restart and are shared by every server. Better Auth counts
+		// atomically and deletes rows whose window has passed.
+		storage: 'database',
 		customRules: {
 			'/sign-in/email': { window: 60, max: 5 },
 			'/sign-up/email': { window: 60, max: 5 },

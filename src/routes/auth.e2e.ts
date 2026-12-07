@@ -1,8 +1,10 @@
 import {
+	CLIENT_ADDRESS_HEADER,
 	countEmails,
 	deleteUser,
 	expect,
 	linkFromEmail,
+	rateLimitCount,
 	sharedUser,
 	signedOut,
 	signUpAndConfirm,
@@ -221,7 +223,7 @@ test.describe('signed out', () => {
 		expect(session.status()).toBe(404);
 	});
 
-	test('limits sign-in to 5 attempts a minute', async ({ page }) => {
+	test('limits sign-in to 5 attempts a minute', async ({ page, extraHTTPHeaders }) => {
 		const limited = page.getByText(/Too many attempts\. Try again in \d+ seconds\./);
 		const attempt = () =>
 			Promise.all([
@@ -239,5 +241,10 @@ test.describe('signed out', () => {
 
 		await attempt();
 		await expect(limited).toBeVisible();
+
+		// The count is kept in Postgres, so it survives a restart and every server shares it.
+		expect(await rateLimitCount(extraHTTPHeaders![CLIENT_ADDRESS_HEADER])).toBeGreaterThanOrEqual(
+			5
+		);
 	});
 });

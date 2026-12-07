@@ -172,7 +172,7 @@ Separately, **staff** are the people who run the app, across every workspace: us
 
 The notes pages (`/notes` and `/staff`) are a worked example of rows that belong to a workspace, of permissions and a rule about who may change them (the author, or anyone whose role may delete any note), and of a staff-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(staff)/staff/`, the `note` permissions in `src/lib/server/shared/permissions.ts` and its entry in `src/lib/server/page-permissions.ts`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
 
-Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in memory, so they reset on restart and are not shared between processes.
+Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in Postgres (the `rate_limit` table), so they survive a restart and every server shares them.
 
 **Behind a reverse proxy, set `ADDRESS_HEADER`** (and `XFF_DEPTH` where it applies) as described in the [Node adapter docs](https://svelte.dev/docs/kit/adapter-node#Environment-variables). Without it, every visitor appears to come from the proxy's address and shares one limit, so a few failed sign-ins lock everyone out for a minute.
 
