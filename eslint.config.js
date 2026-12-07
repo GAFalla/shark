@@ -173,7 +173,10 @@ export default defineConfig(
 			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-undef-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
 			'no-undef': 'off',
 			// A leading underscore marks an argument that is there for its type only.
-			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
+			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+			// A library update can deprecate what the code uses (SvelteKit's `invalidateAll` and
+			// `json`). `pnpm check` does not report deprecations, so lint does.
+			'@typescript-eslint/no-deprecated': 'error'
 		}
 	},
 	{
@@ -308,6 +311,9 @@ export default defineConfig(
 		ignores: ['src/lib/components/ui/**'],
 		rules: {
 			'svelte/no-at-const-tags': 'error',
+			// {@debug} is deprecated since Svelte 5.60.1; $inspect replaces it. The recommended set
+			// only warns, and warnings do not fail `pnpm lint`.
+			'svelte/no-at-debug-tags': 'error',
 			'svelte/prefer-derived-over-derived-by': 'error',
 			'svelte/no-add-event-listener': 'error',
 			'svelte/no-top-level-browser-globals': 'error',

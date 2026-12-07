@@ -78,7 +78,7 @@
 {#if notes.length}
 	<Item.Group class="gap-2">
 		{#each notes as note (note.id)}
-			{const remove = removeNote.for(note.id)}
+			{const remove = $derived(removeNote.for(note.id))}
 			<Item.Root variant="outline" size="sm" role="listitem">
 				<Item.Content>
 					<Item.Title>{note.text}</Item.Title>

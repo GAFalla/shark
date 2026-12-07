@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -38,7 +38,7 @@
 				}))
 			);
 			// Changing your own role changes what you may do everywhere on the page.
-			if (member.you) await invalidateAll();
+			if (member.you) await refreshAll();
 			toast.success(m.members_role_changed({ name: member.name, role: roleName(role) }));
 		} catch {
 			toast.error(m.members_role_change_failed());
@@ -92,37 +92,44 @@
 <AlertDialog.Root bind:open={confirming}>
 	<AlertDialog.Content>
 		{#if removing}
-			{const member = removing}
-			{const remove = removeMember.for(member.id)}
-			<AlertDialog.Header>
-				<AlertDialog.Title>{m.members_remove_title({ name: member.name })}</AlertDialog.Title>
-				<AlertDialog.Description>
-					{m.members_remove_description({ workspace })}
-				</AlertDialog.Description>
-			</AlertDialog.Header>
-			<form
-				{...remove.enhance(async (form) => {
-					confirming = false;
-					try {
-						// They disappear at once, and come back if the server refuses.
-						await form.submit().updates(
-							getMembers().withOverride((current) => ({
-								...current,
-								members: current.members.filter((each) => each.id !== member.id)
-							}))
-						);
-						toast.success(m.members_removed({ name: member.name }));
-					} catch {
-						toast.error(m.members_remove_failed());
-					}
-				})}
-			>
-				<Input {...remove.fields.memberId.as('hidden', member.id)} />
-				<AlertDialog.Footer>
-					<AlertDialog.Cancel>{m.members_cancel()}</AlertDialog.Cancel>
-					<Button type="submit" variant="destructive">{m.members_remove()}</Button>
-				</AlertDialog.Footer>
-			</form>
+			{@render confirmation(removing)}
 		{/if}
 	</AlertDialog.Content>
 </AlertDialog.Root>
+
+<!-- The member is a parameter, so the dialog follows `removing` if it changes while the
+	dialog is still closing. -->
+{#snippet confirmation(member: Member)}
+	{const remove = $derived(removeMember.for(member.id))}
+	<AlertDialog.Header>
+		<AlertDialog.Title>{m.members_remove_title({ name: member.name })}</AlertDialog.Title>
+		<AlertDialog.Description>
+			{m.members_remove_description({ workspace })}
+		</AlertDialog.Description>
+	</AlertDialog.Header>
+	<form
+		{...remove.enhance(async (form) => {
+			// Read once: the override runs again later, and the dialog may show someone else by then.
+			const { id, name } = member;
+			confirming = false;
+			try {
+				// They disappear at once, and come back if the server refuses.
+				await form.submit().updates(
+					getMembers().withOverride((current) => ({
+						...current,
+						members: current.members.filter((each) => each.id !== id)
+					}))
+				);
+				toast.success(m.members_removed({ name }));
+			} catch {
+				toast.error(m.members_remove_failed());
+			}
+		})}
+	>
+		<Input {...remove.fields.memberId.as('hidden', member.id)} />
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>{m.members_cancel()}</AlertDialog.Cancel>
+			<Button type="submit" variant="destructive">{m.members_remove()}</Button>
+		</AlertDialog.Footer>
+	</form>
+{/snippet}

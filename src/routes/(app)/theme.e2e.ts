@@ -45,6 +45,8 @@ test('the chosen theme is in the page the server sends', async ({ page }) => {
 	await chooseTheme(page, 'Dark');
 	await expect(page.locator('html')).toHaveClass('dark');
 
-	const html = await (await page.request.get('/')).text();
-	expect(html).toMatch(/<html[^>]*class="dark"/);
+	// The page changes at once, and the cookie arrives with the server's answer a moment later.
+	await expect
+		.poll(async () => (await page.request.get('/')).text())
+		.toMatch(/<html[^>]*class="dark"/);
 });
