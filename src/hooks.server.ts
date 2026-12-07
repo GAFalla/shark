@@ -1,12 +1,14 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { actorFor, mayOpenRoute } from '#lib/server/access.ts';
 import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { eventHandlers } from '#lib/server/event-handlers.ts';
+import { log, rootLogger } from '#lib/server/log.ts';
 import { startOutbox } from '#lib/server/outbox/index.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
+import { newUuid } from '#lib/server/uuid.ts';
 import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
@@ -19,8 +21,56 @@ import { paraglideMiddleware } from '#lib/paraglide/server.js';
 export const init: ServerInit = async () => {
 	if (building) return;
 	await applyMigrations();
+	log.info('Database schema is up to date');
 	await startOutbox(eventHandlers);
+	log.info('Server started');
 };
+
+// The Node server announces this when the host asks it to stop (SIGTERM).
+process.on('sveltekit:shutdown', () => log.info('Server shutting down'));
+
+// One line per request, once it is answered: what was asked, by whom, and how it went. Every
+// other line the request writes carries the same `requestId`, which the response also sends
+// back in `x-request-id`. The route id is logged rather than the address, whose query string
+// can hold a reset token. The health check, which hosts call every few seconds, logs at debug.
+const handleLogging: Handle = async ({ event, resolve }) => {
+	const requestId = newUuid();
+	event.locals.log = rootLogger.child({ requestId });
+	const started = performance.now();
+
+	const finish = (status: number) => {
+		const { actor } = event.locals;
+		const details = {
+			method: event.request.method,
+			route: event.route.id,
+			// For a remote function, the route is the page that called it; this names the function.
+			remote: event.isRemoteRequest ? remoteFunctionName(event.request.url) : undefined,
+			status,
+			ms: Math.round(performance.now() - started),
+			userId: actor?.id,
+			workspaceId: actor?.workspace.id
+		};
+		const level =
+			status >= 500 ? 'error' : event.route.id === '/(public)/health' ? 'debug' : 'info';
+		log[level]('Request', details);
+	};
+
+	try {
+		const response = await resolve(event);
+		finish(response.status);
+		response.headers.set('x-request-id', requestId);
+		return response;
+	} catch (caught) {
+		// A redirect or refusal thrown by a hook passes through here on its way to SvelteKit.
+		finish(isRedirect(caught) || isHttpError(caught) ? caught.status : 500);
+		throw caught;
+	}
+};
+
+/** `/_app/remote/<file>/<name>` → `<file>/<name>`, without the arguments a query carries. */
+function remoteFunctionName(url: string) {
+	return new URL(url).pathname.split('/_app/remote/')[1];
+}
 
 // Adds the headers from src/lib/server/security-headers.ts to every response, unless a route
 // has set its own value for one of them.
@@ -158,6 +208,7 @@ const handleRouteGuard: Handle = ({ event, resolve }) => {
 };
 
 export const handle: Handle = sequence(
+	handleLogging,
 	handleSecurityHeaders,
 	handleTheme,
 	handleParaglide,

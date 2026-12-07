@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { EMAIL_FROM, SMTP_URL } from '$app/env/private';
 import { composeEmail } from '#lib/server/emails/compose.ts';
 import type { EmailContent } from '#lib/server/emails/content.ts';
+import { log } from '#lib/server/log.ts';
 import { PermanentFailure } from '#lib/server/outbox/index.ts';
 
 // Email goes out over SMTP, which every email provider accepts, so changing provider means
@@ -43,6 +44,6 @@ export async function deliverEmail(to: string, content: EmailContent) {
  */
 export function sendEmail(to: string, content: EmailContent) {
 	deliverEmail(to, content).catch((error: unknown) => {
-		console.error(`Could not send "${content.subject}" to ${to}`, error);
+		log.error('Could not send an email', { err: error });
 	});
 }

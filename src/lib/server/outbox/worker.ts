@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { outboxDelivery, outboxEvent } from '#lib/server/db/schema.ts';
+import { log as appLog, type Log as AppLog } from '#lib/server/log.ts';
 import type { IdGenerator } from '#lib/server/shared/ids.ts';
 import { DELIVERY_GAVE_UP, type DeliveryGaveUp } from './application-events.ts';
 import { PermanentFailure } from './errors.ts';
@@ -50,7 +51,7 @@ export const defaultSettings: OutboxSettings = {
 	keepDeadDays: 30
 };
 
-type Log = Pick<Console, 'warn' | 'error'>;
+type Log = Pick<AppLog, 'warn' | 'error'>;
 
 type ClaimedDelivery = {
 	id: string;
@@ -68,7 +69,7 @@ export function makeOutboxWorker({
 	handlers,
 	newId,
 	settings = defaultSettings,
-	log = console
+	log = appLog
 }: {
 	db: Database;
 	/** The app's list of who reacts to what: src/lib/server/event-handlers.ts. */
@@ -165,7 +166,12 @@ export function makeOutboxWorker({
 				.where(stillOurs);
 		} catch (caught) {
 			const error = caught instanceof Error ? `${caught.name}: ${caught.message}` : String(caught);
-			const where = `"${delivery.handler}" for ${delivery.type} (event ${delivery.eventId})`;
+			const where = {
+				handler: delivery.handler,
+				eventType: delivery.type,
+				eventId: delivery.eventId,
+				attempt: delivery.attempts
+			};
 
 			if (!(caught instanceof PermanentFailure) && delivery.attempts < settings.maxAttempts) {
 				const delay = settings.retryDelaySeconds(delivery.attempts);
@@ -176,14 +182,15 @@ export function makeOutboxWorker({
 						lastError: error
 					})
 					.where(stillOurs);
-				log.warn(
-					`Outbox: ${where} failed on attempt ${delivery.attempts}; retrying in ${delay}s`,
-					caught
-				);
+				log.warn('Outbox: a handler failed; retrying', {
+					...where,
+					retryInSeconds: delay,
+					err: caught
+				});
 				return;
 			}
 
-			log.error(`Outbox: gave up on ${where} after ${delivery.attempts} attempts`, caught);
+			log.error('Outbox: gave up on a handler', { ...where, err: caught });
 			await db.transaction(async (tx) => {
 				await tx
 					.update(outboxDelivery)
@@ -272,7 +279,7 @@ export function makeOutboxWorker({
 							lastPrune = Date.now();
 						}
 					} catch (caught) {
-						log.error('Outbox: a round failed; trying again at the next one', caught);
+						log.error('Outbox: a round failed; trying again at the next one', { err: caught });
 					}
 					if (running && !busy) await idle();
 				}
