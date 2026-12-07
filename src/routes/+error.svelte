@@ -9,7 +9,8 @@
 	import { getTheme } from '#lib/theme.remote.ts';
 
 	// What to say for the errors a visitor is likely to meet. Anything else shows the error's own
-	// message, which for unexpected errors is SvelteKit's generic "Internal Error".
+	// message. An unexpected error also has a reference (src/lib/server/unexpected-error.ts),
+	// which the server logged it under.
 	const known: Record<number, { title: string; message: string }> = {
 		401: { title: m.error_unauthorized_title(), message: m.error_unauthorized_message() },
 		403: { title: m.error_forbidden_title(), message: m.error_forbidden_message() },
@@ -29,6 +30,14 @@
 <svelte:head>
 	<title>{m.page_title({ page: details.title })}</title>
 </svelte:head>
+
+{#snippet reference()}
+	{#if page.error?.reference}
+		<p class="text-caption text-muted-foreground">
+			{m.error_reference({ reference: page.error.reference })}
+		</p>
+	{/if}
+{/snippet}
 
 {#snippet action()}
 	{#if page.status === 401}
@@ -53,6 +62,7 @@
 			<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
 			<h1 class="text-heading">{details.title}</h1>
 			<p class="text-body text-muted-foreground">{details.message}</p>
+			{@render reference()}
 		</header>
 		<div>{@render action()}</div>
 	</AppShell>
@@ -63,6 +73,7 @@
 				<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
 				<h1 class="text-heading">{details.title}</h1>
 				<Card.Description>{details.message}</Card.Description>
+				{@render reference()}
 			</Card.Header>
 			<Card.Footer class="gap-2">{@render action()}</Card.Footer>
 		</Card.Root>
