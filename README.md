@@ -124,6 +124,7 @@ The tests use a database of their own on the same server: the app's database nam
 - **For a signed-out visitor**, add `test.use({ storageState: signedOut })`.
 - **To create an account in a test**, use `signUpAndConfirm`, which follows the link in the confirmation email. `linkFromEmail` reads the link from any other email.
 - **Tests must not depend on each other.** They run in parallel and in any order.
+- **Each test has a minute, and each check that waits 10 seconds** (`playwright.config.ts`). The longest flows take about 20 seconds when the tests run side by side; one that needs more than a minute is doing too much, so split it rather than raise the limit.
 
 ## UI
 
