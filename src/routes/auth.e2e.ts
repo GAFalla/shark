@@ -31,6 +31,14 @@ test.describe('signed in', () => {
 		await expect(page).toHaveURL(/^http:\/\/localhost:4173\/$/);
 	});
 
+	test('a public endpoint answers a signed-in caller instead of sending them away', async ({
+		page
+	}) => {
+		const response = await page.request.get('/health', { maxRedirects: 0 });
+		expect(response.status()).toBe(200);
+		expect(await response.json()).toEqual({ status: 'ok' });
+	});
+
 	test('a private remote function answers the user and refuses anyone else', async ({
 		page,
 		browser
@@ -212,6 +220,24 @@ test.describe('signed out', () => {
 		await expect(page.getByText('Enter your name.')).toBeVisible();
 		await expect(page.getByText('Enter a valid email address.')).toBeVisible();
 		await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
+	});
+
+	test('a program is told to sign in with a 401, a browser is sent to the sign-in page', async ({
+		request
+	}) => {
+		// The guard treats every private route alike, so a page stands in for a private
+		// endpoint here: what counts is who is asking.
+		for (const accept of ['*/*', 'application/json']) {
+			const response = await request.get('/notes', { headers: { accept }, maxRedirects: 0 });
+			expect(response.status()).toBe(401);
+			expect(await response.json()).toEqual({ status: 401, message: 'Sign in to continue.' });
+		}
+		const browser = await request.get('/notes', {
+			headers: { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+			maxRedirects: 0
+		});
+		expect(browser.status()).toBe(303);
+		expect(browser.headers().location).toBe('/sign-in?redirectTo=%2Fnotes');
 	});
 
 	test("does not serve Better Auth's own endpoints", async ({ request }) => {
