@@ -25,7 +25,12 @@ export const outboxEvent = pgTable(
 		payload: jsonb('payload').notNull(),
 		occurredAt: timestamp('occurred_at', { withTimezone: true }).defaultNow().notNull(),
 		/** When its deliveries were created, one per handler listed for its type. */
-		dispatchedAt: timestamp('dispatched_at', { withTimezone: true })
+		dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+		/**
+		 * The trace of the request that recorded it, as a W3C `traceparent`, so each delivery's
+		 * span links back to it. Empty when tracing is off. See src/lib/server/tracing.ts.
+		 */
+		traceParent: text('trace_parent')
 	},
 	(table) => [
 		index('outbox_event_undispatched_idx')

@@ -3,6 +3,7 @@ import type { Database } from '#lib/server/db/index.ts';
 import { outboxEvent } from '#lib/server/db/schema.ts';
 import type { DomainEvent, EventRecorder, Json } from '#lib/server/shared/events.ts';
 import type { IdGenerator } from '#lib/server/shared/ids.ts';
+import { currentTraceParent } from '#lib/server/tracing.ts';
 
 /** The Postgres channel that wakes the outbox worker when an event is recorded. */
 export const OUTBOX_CHANNEL = 'outbox';
@@ -21,7 +22,14 @@ export async function recordEvent(
 	kind: 'domain' | 'application',
 	event: StorableEvent
 ) {
-	await db.insert(outboxEvent).values({ id: newId(), kind, type: event.type, payload: event });
+	await db.insert(outboxEvent).values({
+		id: newId(),
+		kind,
+		type: event.type,
+		payload: event,
+		// So its deliveries' spans link back to the request that recorded it.
+		traceParent: currentTraceParent()
+	});
 	await db.execute(sql`select pg_notify(${OUTBOX_CHANNEL}, '')`);
 }
 

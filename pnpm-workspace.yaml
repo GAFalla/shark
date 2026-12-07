@@ -1,4 +1,6 @@
 allowBuilds:
   sharp: true
   esbuild: true
+  # Only checks the versions of its optional command-line tools, which nothing here uses.
+  protobufjs: false
 engineStrict: true

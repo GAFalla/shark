@@ -36,6 +36,13 @@
       "when": 1796641420235,
       "tag": "0004_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796667189242,
+      "tag": "0005_outbox_trace_parent",
+      "breakpoints": true
     }
   ]
 }

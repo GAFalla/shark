@@ -51,6 +51,9 @@ export default defineConfig({
 				}
 			},
 			adapter: adapter(),
+			// OpenTelemetry spans for requests, hooks, remote functions and endpoints. They go nowhere
+			// unless src/instrumentation.server.ts starts tracing. See src/lib/server/tracing.ts.
+			tracing: { server: true },
 			experimental: {
 				remoteFunctions: true,
 				// Preloading a page on hover also renders it ahead, so the data its components
