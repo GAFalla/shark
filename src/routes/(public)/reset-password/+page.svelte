@@ -33,8 +33,8 @@
 			</Card.Description>
 		</Card.Header>
 		<form
-			{...resetPassword.preflight(resetPasswordSchema)}
-			{@attach formValidation(resetPassword)}
+			{...resetPassword}
+			{@attach formValidation(resetPassword, resetPasswordSchema)}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>

@@ -23,7 +23,7 @@
 		<p class="text-body text-muted-foreground">{m.invite_description()}</p>
 	</div>
 	<form
-		{...inviteMember.preflight(inviteSchema).enhance(async (form) => {
+		{...inviteMember.enhance(async (form) => {
 			// Read from the form itself: the address is cleared when the form resets below.
 			const address = new FormData(form.element).get(email.as('email').name);
 			try {
@@ -37,7 +37,7 @@
 				toastFailure(m.invite_failed(), caught);
 			}
 		})}
-		{@attach formValidation(inviteMember)}
+		{@attach formValidation(inviteMember, inviteSchema)}
 		novalidate
 		class="grid gap-stack"
 	>

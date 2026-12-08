@@ -23,7 +23,7 @@
 	</Card.Header>
 	<Card.Content>
 		<form
-			{...changeEmail.preflight(changeEmailSchema).enhance(async (form) => {
+			{...changeEmail.enhance(async (form) => {
 				try {
 					if (await form.submit()) {
 						form.element.reset();
@@ -34,7 +34,7 @@
 					toastFailure(m.account_email_failed(), caught);
 				}
 			})}
-			{@attach formValidation(changeEmail)}
+			{@attach formValidation(changeEmail, changeEmailSchema)}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"

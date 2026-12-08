@@ -30,7 +30,7 @@
 </header>
 
 <form
-	{...addNote.preflight(noteSchema).enhance(async (form) => {
+	{...addNote.enhance(async (form) => {
 		// Read once, from the form itself, before submitting: the override below runs again
 		// whenever the list redraws, and by then the field may have been cleared.
 		const typed = new FormData(form.element).get(text.as('text').name);
@@ -63,7 +63,7 @@
 			toastFailure(m.notes_add_failed(), caught);
 		}
 	})}
-	{@attach formValidation(addNote)}
+	{@attach formValidation(addNote, noteSchema)}
 	novalidate
 	class="grid gap-field"
 >

@@ -275,7 +275,8 @@ describe('checking forms as people type', () => {
 
 	test('stays in the browser: every validate() call is preflightOnly', () => {
 		const calls = sources().flatMap(({ file, text }) =>
-			[...text.matchAll(/\.validate\(([^)]*)\)/g)]
+			// A schema's own validate (`schema['~standard'].validate`) is not a form's.
+			[...text.matchAll(/(?<!\])\.validate\(([^)]*)\)/g)]
 				.filter(([, options]) => !/^\s*\{\s*preflightOnly:\s*true\s*\}\s*$/.test(options))
 				.map(([call]) => `${file}: ${call}`)
 		);
@@ -284,10 +285,24 @@ describe('checking forms as people type', () => {
 
 	test('is on every form with a schema', () => {
 		const without = sources()
-			.filter(({ file, text }) => file.endsWith('.svelte') && text.includes('.preflight('))
+			.filter(({ file }) => file.endsWith('.svelte'))
+			.filter(
+				({ text }) =>
+					text.includes('<form') && /\w+Schema\b[^;]*from '[^']+\.schema\.ts'/.test(text)
+			)
 			.filter(({ text }) => !text.includes('{@attach formValidation('))
 			.map(({ file }) => file);
-		expect(without, 'Add {@attach formValidation(form)} to these forms').toEqual([]);
+		expect(without, 'Add {@attach formValidation(form, schema)} to these forms').toEqual([]);
+	});
+
+	test('sets the check in the browser only through formValidation', () => {
+		// formValidation holds back what the schema says about empty fields until a submission is
+		// refused. A form setting its own preflight schema would skip that.
+		const calls = sources()
+			.filter(({ file }) => file !== 'lib/form-validation.svelte.ts')
+			.filter(({ text }) => text.includes('.preflight('))
+			.map(({ file }) => file);
+		expect(calls, 'Pass the schema to formValidation(form, schema) instead').toEqual([]);
 	});
 });
 

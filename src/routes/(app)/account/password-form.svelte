@@ -22,7 +22,7 @@
 	</Card.Header>
 	<Card.Content>
 		<form
-			{...changePassword.preflight(changePasswordSchema).enhance(async (form) => {
+			{...changePassword.enhance(async (form) => {
 				try {
 					if (await form.submit()) {
 						form.element.reset();
@@ -32,7 +32,7 @@
 					toastFailure(m.account_password_failed(), caught);
 				}
 			})}
-			{@attach formValidation(changePassword)}
+			{@attach formValidation(changePassword, changePasswordSchema)}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"

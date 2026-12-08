@@ -24,8 +24,8 @@
 		<Card.Description>{m.sign_in_description()}</Card.Description>
 	</Card.Header>
 	<form
-		{...signIn.preflight(signInSchema)}
-		{@attach formValidation(signIn)}
+		{...signIn}
+		{@attach formValidation(signIn, signInSchema)}
 		novalidate
 		class="flex flex-col gap-gutter"
 	>
