@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	email,
 	inviteeEmail,
+	newEmail,
 	newPassword,
 	personName as personNameField,
 	resetPasswordSchema,
@@ -130,6 +131,7 @@ const rules = new Map<v.GenericSchema, Rule>([
 	// Accounts and signing in
 	[email, domain(emailAddress, samples.email)],
 	[inviteeEmail, domain(emailAddress, samples.email)],
+	[newEmail, domain(emailAddress, samples.email)],
 	[personNameField, domain(personName, samples.text(PERSON_NAME_MAX_LENGTH))],
 	[newPassword, { kind: 'password' }],
 	[signInSchema.entries._password, none('Better Auth compares it with the stored password')],

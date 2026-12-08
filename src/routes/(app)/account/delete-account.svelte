@@ -77,7 +77,10 @@
 					toastFailure(m.account_delete_failed(), caught);
 				}
 			})}
-			{@attach formValidation(deleteAccount, deleteAccountSchema)}
+			{@attach formValidation(deleteAccount, deleteAccountSchema, {
+				// Leaving is the safe way out of deleting an account.
+				warnBeforeLeaving: false
+			})}
 			novalidate
 			class="grid gap-stack"
 		>

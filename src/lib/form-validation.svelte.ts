@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
+import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 
 // How every form with a schema checks what people type: `{@attach formValidation(signUp, signUpSchema)}`.
 // It sets the form's check in the browser (its preflight schema), so a form never calls
@@ -15,7 +16,12 @@ import { on } from 'svelte/events';
 //   reported too, until one goes through or the form is reset.
 // - When a submission is refused, focus moves to the first field with an error, so someone using
 //   a screen reader hears what is wrong (src/lib/components/forms/form-field.svelte links each
-//   field to its errors).
+//   field to its errors). On a phone or tablet the field is scrolled into view instead: focusing
+//   it would bring up the keyboard over the error beneath it.
+// - Someone leaving the page while the form holds changes they have not sent is asked first
+//   (src/lib/unsaved-changes.svelte.ts). The changes count as sent once a submission ends
+//   without errors on its fields, or the form is reset. A form where that question would only
+//   get in the way opts out with `{ warnBeforeLeaving: false }`, and says why.
 //
 // It only ever checks in the browser (`preflightOnly`). Without it, SvelteKit sends each check to
 // the server, where it runs the schema before the access wrapper and outside the rate limits: a
@@ -47,13 +53,20 @@ type Form<Input> = {
 	validate(options: { preflightOnly: boolean }): Promise<void>;
 };
 
+type Options = {
+	/** Ask before leaving the page while the form holds changes not sent. On unless a form says why. */
+	warnBeforeLeaving?: boolean;
+};
+
 /**
  * Checks the form with its schema as people fill it in, holding back what is said about empty
- * fields until a submission is refused, and takes them to the first mistake when one is.
+ * fields until a submission is refused, takes them to the first mistake when one is, and asks
+ * before they leave with changes not sent.
  */
 export function formValidation<Input>(
 	form: Form<Input>,
-	schema: Schema<Input>
+	schema: Schema<Input>,
+	{ warnBeforeLeaving = true }: Options = {}
 ): Attachment<HTMLFormElement> {
 	return (element) => {
 		// Empty fields count from the moment the form is sent, so a check started just before (by
@@ -74,8 +87,21 @@ export function formValidation<Input>(
 			},
 			{ capture: true }
 		);
+		// What the form held when it was last sent, or when it opened. Not while a submission is on
+		// its way: one that sends them elsewhere when it is done must not be asked about.
+		const values = () =>
+			JSON.stringify([...new FormData(element)].filter(([, value]) => typeof value === 'string'));
+		let sent = values();
+		const stopTracking = warnBeforeLeaving
+			? trackUnsaved(() => form.pending === 0 && values() !== sent)
+			: () => {};
+
 		const stopReset = on(element, 'reset', () => {
 			reportEmpty = false;
+			// The reset event comes before the fields are emptied.
+			setTimeout(() => {
+				sent = values();
+			});
 		});
 
 		// A submission is over when nothing is pending any more: the browser's check refused it, or
@@ -93,7 +119,15 @@ export function formValidation<Input>(
 					'[aria-invalid="true"]:not([type="hidden"])'
 				);
 				reportEmpty = mistake !== null;
-				mistake?.focus();
+				if (mistake === null) {
+					sent = values();
+				} else if (matchMedia('(pointer: coarse)').matches) {
+					const field = mistake.closest('[data-slot="field"]') ?? mistake;
+					const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+					field.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' });
+				} else {
+					mistake.focus();
+				}
 			});
 		});
 
@@ -102,6 +136,7 @@ export function formValidation<Input>(
 			stopFocusOut();
 			stopSubmit();
 			stopReset();
+			stopTracking();
 		};
 	};
 }

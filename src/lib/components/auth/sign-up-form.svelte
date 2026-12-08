@@ -22,7 +22,10 @@
 	</Card.Header>
 	<form
 		{...signUp}
-		{@attach formValidation(signUp, signUpSchema)}
+		{@attach formValidation(signUp, signUpSchema, {
+			// A name, an address and a password are quick to type again, and its links lead to the other sign-in pages.
+			warnBeforeLeaving: false
+		})}
 		novalidate
 		class="flex flex-col gap-gutter"
 	>

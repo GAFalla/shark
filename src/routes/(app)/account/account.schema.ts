@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { email, newPassword, personName } from '#lib/auth.schema.ts';
+import { newEmail, newPassword, personName } from '#lib/auth.schema.ts';
 import { m } from '#lib/paraglide/messages.js';
 
 // Shared by the server handlers in account.remote.ts and the forms' client-side checks.
@@ -7,7 +7,7 @@ import { m } from '#lib/paraglide/messages.js';
 
 export const renameSchema = v.object({ name: personName });
 
-export const changeEmailSchema = v.object({ email });
+export const changeEmailSchema = v.object({ email: newEmail });
 
 export const changePasswordSchema = v.object({
 	_currentPassword: v.pipe(
