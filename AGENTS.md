@@ -176,13 +176,25 @@ The server writes its log as JSON lines on standard output, which every host col
 
 ### Tracing
 
-Traces use OpenTelemetry and are off unless `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector (`src/instrumentation.server.ts`, `src/lib/server/tracing.ts`).
+Traces use OpenTelemetry and are off unless `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector, or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` an address for traces alone (`src/instrumentation.server.ts`, `src/lib/server/tracing.ts`).
 
 1. **What is traced**: SvelteKit's spans for each request, hook, remote function, endpoint and `load` (`tracing.server` in `vite.config.ts`); Better Auth's own, including its database calls; and one span per outbox delivery, linked to the trace of the request that recorded the event (the event stores it in `trace_parent`). The app's own database queries are not traced: Drizzle's tracing is switched off in its current release, and postgres.js has none.
 2. **Logs and traces find each other.** Every log line written inside a trace carries its `traceId`, and each request's root span carries `app.request.id`, `user.id` and `app.workspace.id`.
 3. **Spans follow the logging rules**: attributes are ids, never what people typed or who they are. On the way out, addresses lose their query string and email addresses are masked, in attributes, errors and status messages (`PrivateSpanProcessor`), but that is a safety net, not permission.
-4. **To trace work of your own**, start a span in an adapter or entry point with `trace.getTracer('shark.<feature>').startActiveSpan(…)` from `@opentelemetry/api`, never in `domain/` or `application/` (Architecture rule 1). Without a collector, it costs next to nothing.
-5. **To see traces locally**, run `docker compose --profile tracing up -d`, put `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `.env`, restart `pnpm dev`, and open http://localhost:16686. Jaeger keeps them in memory only.
+4. **To trace work of your own**, start a span in an adapter or entry point with `trace.getTracer('shark.<feature>').startActiveSpan(…)` from `@opentelemetry/api`, never in `domain/` or `application/` (Architecture rule 1; `pnpm lint` enforces it). Without a collector, it costs next to nothing.
+5. **To see traces locally**, run `docker compose --profile telemetry up -d`, put `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `.env`, restart `pnpm dev`, and open http://localhost:16686. Jaeger keeps them in memory only.
+
+### Metrics
+
+Metrics use OpenTelemetry too, and go to the same collector as traces, or to `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` (`src/instrumentation.server.ts`, `src/lib/server/metrics.ts`). They are added up on the server and sent once a minute (`OTEL_METRIC_EXPORT_INTERVAL`). Logs and traces say what happened to one request; metrics say how many and how fast, for dashboards and alerts.
+
+1. **What is measured**:
+   - `http.server.request.duration`: each request, in seconds, by method, route, remote function and status. It is recorded beside the request's log line (`handleLogging`, `src/lib/server/request-metrics.ts`), and follows OpenTelemetry's names, so dashboards made for HTTP servers work.
+   - `app.outbox.deliveries` and `app.outbox.delivery.duration`: each delivery, by handler, event type and outcome (`done`, `retry` or `dead`).
+   - `app.outbox.due` and `app.outbox.lag`: the deliveries due now, and how many seconds the oldest waiting work has been due. Lag is the one to alert on: it grows when the worker has stopped or a handler keeps failing. Every server reports the same queue, so take the largest (`src/lib/server/outbox/metrics.ts`).
+2. **Attributes take a few known values only**: a route, a method, a status, a handler's name. Each distinct set of values is a series of its own, which a monitoring service stores and charges for, so never a user id, workspace id, email address or anything a caller can make up. Those belong in logs and traces. `recordRequest` turns an unknown method into `_OTHER` and leaves out the remote function of a 404 for this reason.
+3. **To measure something of your own**, make its instruments with `instruments('shark.<feature>', (meter) => ({ … }))` from `#lib/server/metrics.ts`, in an adapter or entry point (not `domain/` or `application/`; `pnpm lint` enforces it), and call them where it happens. A meter taken before metrics start measures nothing, which `instruments` gets round by making them on first use. Name a metric `app.<feature>.<thing>`, give it a unit, and record durations in seconds with `durationBuckets`. Test it with `TestMetricReader` (`src/lib/server/metrics-testing.ts`).
+4. **To see metrics locally**, run `docker compose --profile telemetry up -d`, put `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://localhost:9090/api/v1/otlp/v1/metrics` in `.env` (and `OTEL_METRIC_EXPORT_INTERVAL=5000` to see them sooner), restart `pnpm dev`, and open http://localhost:9090. Prometheus writes the names with underscores and units: `http_server_request_duration_seconds_count`, `app_outbox_lag_seconds`.
 
 ## Email rules
 

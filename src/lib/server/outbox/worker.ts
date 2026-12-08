@@ -1,14 +1,17 @@
 import { SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Database } from '#lib/server/db/index.ts';
 import { outboxDelivery, outboxEvent } from '#lib/server/db/schema.ts';
 import { log as appLog, type Log as AppLog } from '#lib/server/log.ts';
+import { secondsSince } from '#lib/server/metrics.ts';
 import type { IdGenerator } from '#lib/server/shared/ids.ts';
 import { linkTo } from '#lib/server/tracing.ts';
 import { DELIVERY_GAVE_UP, type DeliveryGaveUp } from './application-events.ts';
 import { PermanentFailure } from './errors.ts';
 import { recordEvent } from './event-recorder.ts';
 import type { AnyEventHandlers, EventHandler } from './handlers.ts';
+import { recordDelivery, type DeliveryOutcome, type QueueState } from './metrics.ts';
 
 // The outbox worker. It turns each recorded event into one delivery per handler, then runs the
 // deliveries that are due, retrying failures with growing delays until it gives up.
@@ -68,6 +71,10 @@ type ClaimedDelivery = {
 	occurredAt: Date;
 	traceParent: string | null;
 };
+
+/** Seconds from the earliest of a column's times to now; null when there are no rows. */
+const secondsSinceEarliest = (column: AnyPgColumn) =>
+	sql<number | null>`extract(epoch from now() - min(${column}))::float8`;
 
 export function makeOutboxWorker({
 	db,
@@ -184,6 +191,14 @@ export function makeOutboxWorker({
 			eq(outboxDelivery.id, delivery.id),
 			eq(outboxDelivery.attempts, delivery.attempts)
 		);
+		const started = performance.now();
+		const measure = (outcome: DeliveryOutcome) =>
+			recordDelivery({
+				handler: delivery.handler,
+				eventType: delivery.type,
+				outcome,
+				seconds: secondsSince(started)
+			});
 
 		try {
 			const handler = handlers[delivery.type]?.[delivery.handler] as
@@ -199,6 +214,8 @@ export function makeOutboxWorker({
 				.update(outboxDelivery)
 				.set({ status: 'done', finishedAt: sql`now()`, lastError: null })
 				.where(stillOurs);
+			// Once saved: if saving fails, the delivery will run again, and counts as a retry below.
+			measure('done');
 		} catch (caught) {
 			const error = caught instanceof Error ? `${caught.name}: ${caught.message}` : String(caught);
 			span.recordException(caught instanceof Error ? caught : error);
@@ -211,6 +228,7 @@ export function makeOutboxWorker({
 			};
 
 			if (!(caught instanceof PermanentFailure) && delivery.attempts < settings.maxAttempts) {
+				measure('retry');
 				const delay = settings.retryDelaySeconds(delivery.attempts);
 				await db
 					.update(outboxDelivery)
@@ -227,6 +245,7 @@ export function makeOutboxWorker({
 				return;
 			}
 
+			measure('dead');
 			log.error('Outbox: gave up on a handler', { ...where, err: caught });
 			await db.transaction(async (tx) => {
 				await tx
@@ -263,6 +282,27 @@ export function makeOutboxWorker({
 		`);
 	}
 
+	/** What is waiting, for the metrics (./metrics.ts). Measured by the database's clock. */
+	async function queueState(): Promise<QueueState> {
+		const [deliveries] = await db
+			.select({
+				due: sql<number>`count(*)::int`,
+				lagSeconds: secondsSinceEarliest(outboxDelivery.availableAt)
+			})
+			.from(outboxDelivery)
+			.where(
+				and(eq(outboxDelivery.status, 'pending'), lte(outboxDelivery.availableAt, sql`now()`))
+			);
+		const [events] = await db
+			.select({ lagSeconds: secondsSinceEarliest(outboxEvent.occurredAt) })
+			.from(outboxEvent)
+			.where(isNull(outboxEvent.dispatchedAt));
+		return {
+			due: deliveries?.due ?? 0,
+			lagSeconds: Math.max(deliveries?.lagSeconds ?? 0, events?.lagSeconds ?? 0, 0)
+		};
+	}
+
 	/**
 	 * One round: dispatches new events, then runs the deliveries that are due, one at a time.
 	 * Returns how much it found to do, so a busy worker goes straight on to the next round.
@@ -294,6 +334,7 @@ export function makeOutboxWorker({
 	return {
 		runOnce,
 		prune,
+		queueState,
 
 		/** Starts a new round as soon as the current one ends. Called when an event is recorded. */
 		wake() {

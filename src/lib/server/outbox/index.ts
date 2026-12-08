@@ -4,6 +4,7 @@ import { db } from '#lib/server/db/index.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { OUTBOX_CHANNEL } from './event-recorder.ts';
 import type { EventHandlers } from './handlers.ts';
+import { observeQueue } from './metrics.ts';
 import { makeOutboxWorker, type OutboxWorker } from './worker.ts';
 
 // The outbox: events recorded in a command's transaction, handed to their handlers after it
@@ -18,7 +19,7 @@ export { makeOutboxWorker } from './worker.ts';
 
 /** The running worker, kept across reloads of this module in `pnpm dev`. */
 const running = Symbol.for('shark.outbox');
-type Running = { worker: OutboxWorker; listener: postgres.Sql };
+type Running = { worker: OutboxWorker; listener: postgres.Sql; stopObserving: () => void };
 const global = globalThis as { [running]?: Running };
 
 /**
@@ -36,7 +37,9 @@ export async function startOutbox<Event extends { readonly type: string }>(
 	const listener = postgres(DATABASE_URL, { max: 1, onnotice: () => {} });
 	await listener.listen(OUTBOX_CHANNEL, () => worker.wake());
 	worker.start();
-	global[running] = { worker, listener };
+	// What is waiting goes to the metrics, when they are on (src/lib/server/metrics.ts).
+	const stopObserving = observeQueue(worker.queueState);
+	global[running] = { worker, listener, stopObserving };
 }
 
 /** Lets the current round finish, then stops. */
@@ -44,6 +47,7 @@ export async function stopOutbox() {
 	const current = global[running];
 	if (!current) return;
 	global[running] = undefined;
+	current.stopObserving();
 	await current.worker.stop();
 	await current.listener.end({ timeout: 5 });
 }

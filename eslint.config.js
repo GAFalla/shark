@@ -158,6 +158,16 @@ const outsideWorld = [
 			'Only adapters use outside services. Describe what you need as a port in application/ports/.'
 	},
 	{
+		group: [
+			'@opentelemetry/*',
+			'\\#lib/server/tracing.ts',
+			'\\#lib/server/metrics.ts',
+			'\\#lib/server/request-metrics.ts'
+		],
+		message:
+			'Traces and metrics are taken in adapters and entry points, never in domain or application code. See "Tracing" and "Metrics" in AGENTS.md.'
+	},
+	{
 		group: ['\\#lib/paraglide/*'],
 		message:
 			'Text a visitor reads is chosen at the entry point. Inner layers throw domain errors (src/lib/server/shared/errors.ts) instead.'
