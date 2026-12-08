@@ -1,6 +1,7 @@
 import {
 	authFile,
 	expect,
+	hydrating,
 	sharedUser,
 	signedOut,
 	staffFile,
@@ -17,7 +18,7 @@ test.describe('as staff', () => {
 		// An ordinary user writes a note.
 		const text = `Seen by staff ${crypto.randomUUID()}`;
 		const user = await browser.newContext({ storageState: authFile });
-		const userPage = await user.newPage();
+		const userPage = hydrating(await user.newPage());
 		await userPage.goto('/notes');
 		await userPage.getByLabel('New note').fill(text);
 		await userPage.getByRole('button', { name: 'Add note' }).click();
