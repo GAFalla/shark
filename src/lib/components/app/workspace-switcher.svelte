@@ -12,7 +12,8 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { createWorkspace, leaveWorkspace, switchWorkspace } from '#lib/workspaces.remote.ts';
 	import { createWorkspaceSchema } from '#lib/workspaces.schema.ts';
@@ -138,16 +139,15 @@
 					toastFailure(m.workspace_create_failed(), caught);
 				}
 			})}
+			{@attach formValidation(createWorkspace)}
 			novalidate
 			class="grid gap-stack"
 		>
-			<div class="grid gap-field">
-				<Label for="{uid}-name">{m.workspace_name_label()}</Label>
-				<Input id="{uid}-name" autocomplete="off" {...name.as('text')} />
-				{#each name.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
+			<FormField label={m.workspace_name_label()} issues={name.issues()}>
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="off" {...name.as('text')} />
+				{/snippet}
+			</FormField>
 			<Dialog.Footer>
 				<Button type="submit" disabled={!!createWorkspace.pending}>
 					{#if createWorkspace.pending}<Spinner role="presentation" aria-hidden="true" />{/if}

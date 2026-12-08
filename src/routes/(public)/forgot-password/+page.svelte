@@ -7,10 +7,9 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 
-	// Unique on the page and the same on server and client, for linking labels to fields.
-	const uid = $props.id();
 	const { email } = requestPasswordReset.fields;
 	// Issues that belong to the form as a whole, such as the rate limit.
 	const formIssues = $derived(
@@ -32,6 +31,7 @@
 		</Card.Header>
 		<form
 			{...requestPasswordReset.preflight(forgotPasswordSchema)}
+			{@attach formValidation(requestPasswordReset)}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>
@@ -45,13 +45,11 @@
 					</p>
 				{/if}
 
-				<div class="grid gap-field">
-					<Label for="{uid}-email">{m.field_email()}</Label>
-					<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
-					{#each email.issues() as issue (issue.message)}
-						<p class="text-body text-destructive">{issue.message}</p>
-					{/each}
-				</div>
+				<FormField label={m.field_email()} issues={email.issues()}>
+					{#snippet control(attributes)}
+						<Input {...attributes} autocomplete="email" {...email.as('email')} />
+					{/snippet}
+				</FormField>
 			</Card.Content>
 			<Card.Footer class="grid gap-3">
 				<Button type="submit" disabled={!!requestPasswordReset.pending}>

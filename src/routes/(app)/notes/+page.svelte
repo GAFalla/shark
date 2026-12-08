@@ -7,12 +7,12 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { getUser } from '#lib/auth.remote.ts';
 	import { addNote, getNotes, removeNote } from './notes.remote.ts';
 	import { noteSchema } from './notes.schema.ts';
 
-	const uid = $props.id();
 	const notes = $derived(await getNotes());
 	const user = $derived(await getUser());
 	const { text } = addNote.fields;
@@ -63,14 +63,15 @@
 			toastFailure(m.notes_add_failed(), caught);
 		}
 	})}
+	{@attach formValidation(addNote)}
 	novalidate
 	class="grid gap-field"
 >
-	<Label for="{uid}-text">{m.notes_new_label()}</Label>
-	<Input id="{uid}-text" autocomplete="off" {...text.as('text')} />
-	{#each text.issues() as issue (issue.message)}
-		<p class="text-body text-destructive">{issue.message}</p>
-	{/each}
+	<FormField label={m.notes_new_label()} issues={text.issues()}>
+		{#snippet control(attributes)}
+			<Input {...attributes} autocomplete="off" {...text.as('text')} />
+		{/snippet}
+	</FormField>
 	<Button type="submit" class="justify-self-start" disabled={!!addNote.pending}>
 		{m.notes_add()}
 	</Button>

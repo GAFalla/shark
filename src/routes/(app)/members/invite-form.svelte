@@ -5,7 +5,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { invitedRoles, roleName } from '#lib/roles.ts';
 	import { inviteMember } from './members.remote.ts';
@@ -36,35 +37,34 @@
 				toastFailure(m.invite_failed(), caught);
 			}
 		})}
+		{@attach formValidation(inviteMember)}
 		novalidate
 		class="grid gap-stack"
 	>
 		<div class="flex flex-wrap items-start gap-field">
-			<div class="grid flex-1 gap-field">
-				<Label for="{uid}-email">{m.field_email()}</Label>
-				<Input id="{uid}-email" autocomplete="off" {...email.as('email')} />
-				{#each email.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
-			<div class="grid gap-field">
-				<Label id="{uid}-role-label">{m.invite_role_label()}</Label>
-				<!-- The select keeps its value in a hidden input named after the field, so the form
-				sends it like any other. -->
-				<Select.Root type="single" name={role.as('select').name} bind:value={chosenRole}>
-					<Select.Trigger class="w-36" aria-labelledby="{uid}-role-label">
-						{roleName(chosenRole === 'admin' ? 'admin' : 'member')}
-					</Select.Trigger>
-					<Select.Content>
-						{#each invitedRoles as option (option)}
-							<Select.Item value={option} label={roleName(option)}>{roleName(option)}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				{#each role.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
+			<FormField label={m.field_email()} issues={email.issues()} class="flex-1">
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="off" {...email.as('email')} />
+				{/snippet}
+			</FormField>
+			<FormField label={m.invite_role_label()} issues={role.issues()} class="w-auto">
+				{#snippet control(attributes)}
+					<!-- The select keeps its value in a hidden input named after the field, so the form
+					sends it like any other. The label names its button. -->
+					<Select.Root type="single" name={role.as('select').name} bind:value={chosenRole}>
+						<Select.Trigger {...attributes} class="w-36">
+							{roleName(chosenRole === 'admin' ? 'admin' : 'member')}
+						</Select.Trigger>
+						<Select.Content>
+							{#each invitedRoles as option (option)}
+								<Select.Item value={option} label={roleName(option)}>
+									{roleName(option)}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				{/snippet}
+			</FormField>
 		</div>
 		<Button type="submit" class="justify-self-start" disabled={!!inviteMember.pending}>
 			{#if inviteMember.pending}<Spinner role="presentation" aria-hidden="true" />{/if}

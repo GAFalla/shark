@@ -8,7 +8,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { formatList } from '#lib/format.ts';
 	import { deleteAccount } from './account.remote.ts';
 	import { deleteAccountSchema } from './account.schema.ts';
@@ -23,7 +24,6 @@
 		deletes: string[];
 	} = $props();
 
-	const uid = $props.id();
 	const { _password } = deleteAccount.fields;
 
 	let confirming = $state(false);
@@ -77,16 +77,15 @@
 					toastFailure(m.account_delete_failed(), caught);
 				}
 			})}
+			{@attach formValidation(deleteAccount)}
 			novalidate
 			class="grid gap-stack"
 		>
-			<div class="grid gap-field">
-				<Label for="{uid}-password">{m.field_password()}</Label>
-				<Input id="{uid}-password" autocomplete="current-password" {..._password.as('password')} />
-				{#each _password.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
+			<FormField label={m.field_password()} issues={_password.issues()}>
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="current-password" {..._password.as('password')} />
+				{/snippet}
+			</FormField>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel>{m.account_delete_cancel()}</AlertDialog.Cancel>
 				<Button type="submit" variant="destructive" disabled={!!deleteAccount.pending}>

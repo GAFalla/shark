@@ -8,10 +8,9 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 
-	// Unique on the page and the same on server and client, for linking labels to fields.
-	const uid = $props.id();
 	const { token, _password } = resetPassword.fields;
 	// The token arrives in the link from the email.
 	const linkToken = $derived(page.url.searchParams.get('token') ?? '');
@@ -35,6 +34,7 @@
 		</Card.Header>
 		<form
 			{...resetPassword.preflight(resetPasswordSchema)}
+			{@attach formValidation(resetPassword)}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>
@@ -51,16 +51,15 @@
 
 				<Input {...token.as('hidden', linkToken)} />
 
-				<div class="grid gap-field">
-					<Label for="{uid}-password">{m.field_new_password()}</Label>
-					<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
-					<p class="text-caption text-muted-foreground">
-						{m.password_hint({ min: PASSWORD_MIN_LENGTH })}
-					</p>
-					{#each _password.issues() as issue (issue.message)}
-						<p class="text-body text-destructive">{issue.message}</p>
-					{/each}
-				</div>
+				<FormField
+					label={m.field_new_password()}
+					description={m.password_hint({ min: PASSWORD_MIN_LENGTH })}
+					issues={_password.issues()}
+				>
+					{#snippet control(attributes)}
+						<Input {...attributes} autocomplete="new-password" {..._password.as('password')} />
+					{/snippet}
+				</FormField>
 			</Card.Content>
 			<Card.Footer class="grid gap-3">
 				<Button type="submit" disabled={!!resetPassword.pending}>

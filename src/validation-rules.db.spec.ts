@@ -186,9 +186,12 @@ function* fieldsOf(schema: v.GenericSchema, path: string): Generator<[string, v.
 
 /** Every field, with the first path it was found at. A field used in several schemas is one. */
 const fields = new Map<v.GenericSchema, string>();
+/** Every schema a *.schema.ts file exports, by path. */
+const schemas = new Map<string, { readonly async: boolean }>();
 for (const [file, exports] of Object.entries(schemaModules)) {
 	for (const [name, value] of Object.entries(exports)) {
 		if (!isSchema(value)) continue;
+		schemas.set(`${file.replace('/src/', '')} › ${name}`, value);
 		for (const [path, field] of fieldsOf(value, `${file.replace('/src/', '')} › ${name}`)) {
 			if (!fields.has(field)) fields.set(field, path);
 		}
@@ -245,6 +248,44 @@ describe('every schema field', () => {
 			.filter((file) => file !== 'env.ts' && !file.startsWith('lib/paraglide/'))
 			.filter((file) => /from ['"]valibot['"]/.test(readFileSync(`src/${file}`, 'utf8')));
 		expect(outside, 'Move these schemas to a *.schema.ts file').toEqual([]);
+	});
+});
+
+/** The app's own source files, as paths under src/, with their text. */
+function sources() {
+	return readdirSync('src', { recursive: true, encoding: 'utf8' })
+		.filter((file) => /\.(ts|svelte)$/.test(file) && !/\.spec\.ts$/.test(file))
+		.filter((file) => !file.startsWith('lib/paraglide/'))
+		.map((file) => ({ file, text: readFileSync(`src/${file}`, 'utf8') }));
+}
+
+// Forms check what people type in the browser, as they type it (src/lib/form-validation.svelte.ts).
+// SvelteKit can also send such a check to the server, where it runs the form's schema before the
+// access wrapper and outside the rate limits. These keep that from becoming a way in.
+describe('checking forms as people type', () => {
+	test('never looks anything up: every schema is synchronous', () => {
+		// An async schema could ask the database ("is this address taken?"), and anyone could ask it
+		// as often as they liked. Rules that need data belong in the use case, which answers when
+		// the form is sent.
+		const async = [...schemas].filter(([, schema]) => schema.async).map(([path]) => path);
+		expect(async, 'Move these checks into the use case').toEqual([]);
+	});
+
+	test('stays in the browser: every validate() call is preflightOnly', () => {
+		const calls = sources().flatMap(({ file, text }) =>
+			[...text.matchAll(/\.validate\(([^)]*)\)/g)]
+				.filter(([, options]) => !/^\s*\{\s*preflightOnly:\s*true\s*\}\s*$/.test(options))
+				.map(([call]) => `${file}: ${call}`)
+		);
+		expect(calls, 'Use formValidation(form) from src/lib/form-validation.svelte.ts').toEqual([]);
+	});
+
+	test('is on every form with a schema', () => {
+		const without = sources()
+			.filter(({ file, text }) => file.endsWith('.svelte') && text.includes('.preflight('))
+			.filter(({ text }) => !text.includes('{@attach formValidation('))
+			.map(({ file }) => file);
+		expect(without, 'Add {@attach formValidation(form)} to these forms').toEqual([]);
 	});
 });
 
