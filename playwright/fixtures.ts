@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Page, type Response } from '@playwright/test';
 import postgres from 'postgres';
 import { e2eDatabaseUrl } from './database.ts';
 
@@ -50,8 +50,39 @@ export const test = base.extend({
 	extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
 		const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 		await use({ ...extraHTTPHeaders, [CLIENT_ADDRESS_HEADER]: address });
+	},
+	page: async ({ page }, use) => {
+		await use(hydrating(page));
 	}
 });
+
+/**
+ * Makes `page.goto` and `page.reload` wait until the page is hydrated, as the `page` of every
+ * test already does. Use it on a page a test opens itself: `hydrating(await context.newPage())`.
+ *
+ * Until Svelte hydrates the page the server sent, its buttons and menus are there but do
+ * nothing, so a click that comes too soon is lost, and on a busy machine the test then fails at
+ * random. The root layout marks <body> with `data-hydrated` once it is ready.
+ */
+export function hydrating(page: Page) {
+	const goto = page.goto.bind(page);
+	const reload = page.reload.bind(page);
+	page.goto = async (...args) => untilHydrated(page, await goto(...args));
+	page.reload = async (...args) => untilHydrated(page, await reload(...args));
+	return page;
+}
+
+async function untilHydrated(page: Page, response: Response | null) {
+	// Only an HTML page hydrates; a JSON answer or a file does not.
+	if (response?.headers()['content-type']?.startsWith('text/html')) {
+		// Part of loading the page rather than a check, so it gets as long as a load does.
+		await expect(page.locator('body'), 'the page did not hydrate').toHaveAttribute(
+			'data-hydrated',
+			{ timeout: 30_000 }
+		);
+	}
+	return response;
+}
 
 /** Connects to the test server's database, which is not the one `pnpm dev` uses. */
 async function withDatabase<Result>(run: (sql: postgres.Sql) => Promise<Result>) {

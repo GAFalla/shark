@@ -4,9 +4,17 @@ import { expect, test } from '../../../playwright/fixtures.ts';
 const background = (page: Page) =>
 	page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
+/**
+ * Chooses a theme in the account menu. The page changes at once, but the cookie that keeps the
+ * choice comes with the server's answer a moment later, so this waits for it: a reload any
+ * sooner would show the theme from before.
+ */
 async function chooseTheme(page: Page, name: 'Light' | 'Dark' | 'System') {
 	await page.getByRole('button', { name: /Account/ }).click();
-	await page.getByRole('menuitemradio', { name }).click();
+	await Promise.all([
+		page.waitForResponse((response) => response.url().includes('/setTheme') && response.ok()),
+		page.getByRole('menuitemradio', { name }).click()
+	]);
 	await page.keyboard.press('Escape');
 }
 
@@ -45,8 +53,6 @@ test('the chosen theme is in the page the server sends', async ({ page }) => {
 	await chooseTheme(page, 'Dark');
 	await expect(page.locator('html')).toHaveClass('dark');
 
-	// The page changes at once, and the cookie arrives with the server's answer a moment later.
-	await expect
-		.poll(async () => (await page.request.get('/')).text())
-		.toMatch(/<html[^>]*class="dark"/);
+	const html = await (await page.request.get('/')).text();
+	expect(html).toMatch(/<html[^>]*class="dark"/);
 });
