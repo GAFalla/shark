@@ -5,7 +5,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { PASSWORD_MIN_LENGTH } from '#lib/auth.schema.ts';
 	import { changePassword } from './account.remote.ts';
 	import { changePasswordSchema } from './account.schema.ts';
@@ -31,36 +32,29 @@
 					toastFailure(m.account_password_failed(), caught);
 				}
 			})}
+			{@attach formValidation(changePassword)}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"
 		>
-			<div class="grid gap-field">
-				<Label for="{uid}-current">{m.account_password_current()}</Label>
-				<Input
-					id="{uid}-current"
-					autocomplete="current-password"
-					{..._currentPassword.as('password')}
-				/>
-				{#each _currentPassword.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
-			<div class="grid gap-field">
-				<Label for="{uid}-new">{m.account_password_new()}</Label>
-				<Input
-					id="{uid}-new"
-					autocomplete="new-password"
-					aria-describedby="{uid}-new-hint"
-					{..._newPassword.as('password')}
-				/>
-				<p id="{uid}-new-hint" class="text-caption text-muted-foreground">
-					{m.password_hint({ min: PASSWORD_MIN_LENGTH })}
-				</p>
-				{#each _newPassword.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
+			<FormField label={m.account_password_current()} issues={_currentPassword.issues()}>
+				{#snippet control(attributes)}
+					<Input
+						{...attributes}
+						autocomplete="current-password"
+						{..._currentPassword.as('password')}
+					/>
+				{/snippet}
+			</FormField>
+			<FormField
+				label={m.account_password_new()}
+				description={m.password_hint({ min: PASSWORD_MIN_LENGTH })}
+				issues={_newPassword.issues()}
+			>
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="new-password" {..._newPassword.as('password')} />
+				{/snippet}
+			</FormField>
 			<Button type="submit" class="justify-self-start" disabled={!!changePassword.pending}>
 				{m.account_password_submit()}
 			</Button>

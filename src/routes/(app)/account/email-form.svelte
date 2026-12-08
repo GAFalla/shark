@@ -5,7 +5,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import FormField from '#lib/components/forms/form-field.svelte';
+	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { changeEmail } from './account.remote.ts';
 	import { changeEmailSchema } from './account.schema.ts';
 
@@ -33,17 +34,16 @@
 					toastFailure(m.account_email_failed(), caught);
 				}
 			})}
+			{@attach formValidation(changeEmail)}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"
 		>
-			<div class="grid gap-field">
-				<Label for="{uid}-email">{m.account_email_label()}</Label>
-				<Input id="{uid}-email" autocomplete="email" {...email.as('email')} />
-				{#each email.issues() as issue (issue.message)}
-					<p class="text-body text-destructive">{issue.message}</p>
-				{/each}
-			</div>
+			<FormField label={m.account_email_label()} issues={email.issues()}>
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="email" {...email.as('email')} />
+				{/snippet}
+			</FormField>
 			<Button type="submit" class="justify-self-start" disabled={!!changeEmail.pending}>
 				{m.account_email_submit()}
 			</Button>
