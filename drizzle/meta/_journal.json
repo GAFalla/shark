@@ -43,6 +43,20 @@
       "when": 1796667189242,
       "tag": "0005_outbox_trace_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796740418029,
+      "tag": "0006_app_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796740432029,
+      "tag": "0007_workspace_rows",
+      "breakpoints": true
     }
   ]
 }

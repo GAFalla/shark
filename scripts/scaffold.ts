@@ -179,8 +179,10 @@ import type { ${entity}Repository } from '../application/ports/${file}-repositor
 
 /**
  * The ${words(entity)} repository on Postgres. Add the table to
- * src/lib/server/db/app.schema.ts (with an organization_id column, and its columns typed with $type<${entity}Id>()), then
- * write each method. Check ownership inside the query.
+ * src/lib/server/db/app.schema.ts (with an organization_id column, its columns typed with
+ * $type<${entity}Id>(), and workspaceRows() first in its extra config), then write each method.
+ * Run each method's queries in inWorkspace(db, workspaceId, (tx) => …) from
+ * #lib/server/db/scope.ts, or the table looks empty, and check ownership inside the query too.
  */
 export function makeDrizzle${entity}Repository(_db: Database): ${entity}Repository {
 	return {
@@ -196,7 +198,9 @@ import type { ${entity}ReadModel } from '../application/ports/${file}-read-model
 
 /**
  * The ${words(entity)} read model on Postgres. Add the table to
- * src/lib/server/db/app.schema.ts, then write each method. Decide who sees what inside the query.
+ * src/lib/server/db/app.schema.ts, then write each method. Run its queries in
+ * inWorkspace(db, workspaceId, (tx) => …) from #lib/server/db/scope.ts, and decide who sees what
+ * inside the query too.
  */
 export function makeDrizzle${entity}ReadModel(_db: Database): ${entity}ReadModel {
 	return {
