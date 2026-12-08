@@ -14,6 +14,13 @@ export default defineConfig({
 	retries: ci ? 2 : 0,
 	// One worker per CI machine keeps runs stable. To go faster there, shard across machines.
 	workers: ci ? 1 : undefined,
+	// Each test has a minute, twice Playwright's default. The tests run side by side against one
+	// server, and on a quiet machine the longest flows (two people, several emails, the outbox)
+	// already take 20 seconds of the default 30, so any other load on the machine pushed them over.
+	// A check that waits for something to appear likewise gets 10 seconds rather than 5. A test
+	// that hangs still fails, only later.
+	timeout: 60_000,
+	expect: { timeout: 10_000 },
 	// Fail the whole run in time for the reporters to still write a report.
 	globalTimeout: ci ? 15 * 60 * 1000 : undefined,
 	reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
