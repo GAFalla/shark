@@ -239,6 +239,8 @@
 	"error_reference": "If it keeps happening and you get in touch, quote the reference {reference}.",
 	"error_sign_in": "Sign in",
 	"error_home": "Go to the home page",
+	"toast_close": "Close",
+	"toast_region": "Notifications",
 	"error_sign_in_to_continue": "Sign in to continue.",
 	"error_no_access": "You do not have access to this.",
 	"error_no_access_page": "You do not have access to this page.",

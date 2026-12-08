@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -31,8 +32,8 @@
 						m.invite_sent({ email: typeof address === 'string' ? address.trim() : '' })
 					);
 				}
-			} catch {
-				toast.error(m.invite_failed());
+			} catch (caught) {
+				toastFailure(m.invite_failed(), caught);
 			}
 		})}
 		novalidate

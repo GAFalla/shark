@@ -1,9 +1,9 @@
 <script lang="ts">
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import { toast } from 'svelte-sonner';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -72,9 +72,9 @@
 				try {
 					// On success the server signs them out and sends them to the sign-in page.
 					await form.submit();
-				} catch {
+				} catch (caught) {
 					confirming = false;
-					toast.error(m.account_delete_failed());
+					toastFailure(m.account_delete_failed(), caught);
 				}
 			})}
 			novalidate

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -61,8 +62,8 @@
 											}))
 										);
 										toast.success(m.invitations_canceled());
-									} catch {
-										toast.error(m.invitations_cancel_failed());
+									} catch (caught) {
+										toastFailure(m.invitations_cancel_failed(), caught);
 									}
 								})}
 							>

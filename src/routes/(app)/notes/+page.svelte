@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -58,8 +59,8 @@
 				form.element.reset();
 				toast.success(m.notes_added());
 			}
-		} catch {
-			toast.error(m.notes_add_failed());
+		} catch (caught) {
+			toastFailure(m.notes_add_failed(), caught);
 		}
 	})}
 	novalidate
@@ -98,8 +99,8 @@
 											)
 										);
 									toast.success(m.notes_deleted());
-								} catch {
-									toast.error(m.notes_delete_failed());
+								} catch (caught) {
+									toastFailure(m.notes_delete_failed(), caught);
 								}
 							})}
 						>

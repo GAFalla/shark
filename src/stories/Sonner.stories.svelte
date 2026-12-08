@@ -33,3 +33,31 @@
 		<Toaster />
 	{/snippet}
 </Story>
+
+<!-- What `toastFailure` (src/lib/toast-failure.ts) shows for an error nobody expected: the
+	reference the server logged it under, in a toast that stays until it is closed. -->
+<Story
+	name="Error with a reference"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole('button', { name: 'Fail' }));
+		await waitFor(() => expect(screen.getByText(/K7Q2-M9XD/)).toBeVisible());
+		await userEvent.click(screen.getByRole('button', { name: 'Close toast' }));
+		await waitFor(() => expect(screen.queryByText(/K7Q2-M9XD/)).toBeNull());
+	}}
+>
+	{#snippet template()}
+		<Button
+			variant="outline"
+			onclick={() =>
+				toast.error('Could not save. Try again.', {
+					description: 'If it keeps happening and you get in touch, quote the reference K7Q2-M9XD.',
+					duration: Number.POSITIVE_INFINITY,
+					closeButton: true
+				})}
+		>
+			Fail
+		</Button>
+		<Toaster />
+	{/snippet}
+</Story>

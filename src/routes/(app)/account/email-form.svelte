@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -28,8 +29,8 @@
 						// The approval goes to the address they have now.
 						toast.success(m.account_email_sent({ email: current }));
 					}
-				} catch {
-					toast.error(m.account_email_failed());
+				} catch (caught) {
+					toastFailure(m.account_email_failed(), caught);
 				}
 			})}
 			novalidate

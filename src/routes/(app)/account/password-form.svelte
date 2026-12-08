@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -25,8 +26,8 @@
 						form.element.reset();
 						toast.success(m.account_password_changed());
 					}
-				} catch {
-					toast.error(m.account_password_failed());
+				} catch (caught) {
+					toastFailure(m.account_password_failed(), caught);
 				}
 			})}
 			novalidate

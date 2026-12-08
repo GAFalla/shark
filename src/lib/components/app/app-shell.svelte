@@ -18,8 +18,8 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
@@ -100,9 +100,9 @@
 		showTheme(next);
 		try {
 			await setTheme(next).updates(getTheme().withOverride(() => next));
-		} catch {
+		} catch (caught) {
 			showTheme(previous);
-			toast.error(m.theme_change_failed());
+			toastFailure(m.theme_change_failed(), caught);
 		}
 	}
 </script>

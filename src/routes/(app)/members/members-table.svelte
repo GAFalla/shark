@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { refreshAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -40,8 +41,8 @@
 			// Changing your own role changes what you may do everywhere on the page.
 			if (member.you) await refreshAll();
 			toast.success(m.members_role_changed({ name: member.name, role: roleName(role) }));
-		} catch {
-			toast.error(m.members_role_change_failed());
+		} catch (caught) {
+			toastFailure(m.members_role_change_failed(), caught);
 		}
 	}
 
@@ -121,8 +122,8 @@
 					}))
 				);
 				toast.success(m.members_removed({ name }));
-			} catch {
-				toast.error(m.members_remove_failed());
+			} catch (caught) {
+				toastFailure(m.members_remove_failed(), caught);
 			}
 		})}
 	>
