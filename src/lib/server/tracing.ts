@@ -8,7 +8,6 @@ import {
 } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
-import { resourceFromAttributes } from '@opentelemetry/resources';
 import {
 	TracerProvider,
 	type ReadableSpan,
@@ -16,6 +15,7 @@ import {
 	type SpanProcessor
 } from '@opentelemetry/sdk-trace';
 import { maskEmails } from '#lib/server/log.ts';
+import { serviceResource } from '#lib/server/telemetry-resource.ts';
 
 // Tracing with OpenTelemetry: SvelteKit makes a span for each request, hook, remote function and
 // endpoint (`tracing.server` in vite.config.ts), and the outbox one for each delivery. They are
@@ -29,7 +29,7 @@ import { maskEmails } from '#lib/server/log.ts';
  */
 export function startTracing(serviceName: string, processor: SpanProcessor) {
 	const provider = new TracerProvider({
-		resource: resourceFromAttributes({ 'service.name': serviceName }),
+		resource: serviceResource(serviceName),
 		spanProcessors: [new PrivateSpanProcessor(processor)]
 	});
 	context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());

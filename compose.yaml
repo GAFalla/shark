@@ -17,15 +17,32 @@ services:
     ports:
       - 127.0.0.1:1025:1025 # SMTP
       - 127.0.0.1:8125:8025 # web page and API
-  # Collects and shows traces, at http://localhost:16686. Only with `--profile tracing`:
-  #   docker compose --profile tracing up -d
-  # and OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 in .env. Keeps traces in memory only.
+  # Traces and metrics, only with `--profile telemetry`: `docker compose --profile telemetry up -d`.
+  # Then, in .env:
+  #   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+  #   OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://localhost:9090/api/v1/otlp/v1/metrics
+  # Jaeger keeps traces in memory, and Prometheus keeps metrics in its container, so both are
+  # lost when their containers are removed. See "Tracing" and "Metrics" in AGENTS.md.
+  #
+  # Collects and shows traces, at http://localhost:16686.
   jaeger:
     image: jaegertracing/jaeger:2.23.0
-    profiles: [tracing]
+    profiles: [telemetry]
     restart: unless-stopped
     ports:
       - 127.0.0.1:16686:16686 # web page
       - 127.0.0.1:4318:4318 # OTLP over HTTP, where the app sends spans
+  # Collects metrics and graphs them, at http://localhost:9090. The app sends them to its OTLP
+  # receiver; it still scrapes only itself, as its default configuration does.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [telemetry]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+    ports:
+      - 127.0.0.1:9090:9090 # web page, and OTLP over HTTP under /api/v1/otlp
 volumes:
   pgdata:

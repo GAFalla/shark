@@ -5,7 +5,9 @@ import { auth } from '#lib/server/auth.ts';
 import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { eventHandlers } from '#lib/server/event-handlers.ts';
 import { log, rootLogger } from '#lib/server/log.ts';
+import { secondsSince } from '#lib/server/metrics.ts';
 import { startOutbox } from '#lib/server/outbox/index.ts';
+import { recordRequest } from '#lib/server/request-metrics.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
 import { securityHeaders } from '#lib/server/security-headers.ts';
 import { reportUnexpectedError } from '#lib/server/unexpected-error.ts';
@@ -44,6 +46,8 @@ process.on('sveltekit:shutdown', () => log.info('Server shutting down'));
 // other line the request writes carries the same `requestId`, which the response also sends
 // back in `x-request-id`. The route id is logged rather than the address, whose query string
 // can hold a reset token. The health check, which hosts call every few seconds, logs at debug.
+// The same request is measured for the metrics, by route and status but not by who asked
+// (src/lib/server/request-metrics.ts).
 const handleLogging: Handle = async ({ event, resolve }) => {
 	const requestId = newUuid();
 	event.locals.log = rootLogger.child({ requestId });
@@ -52,19 +56,23 @@ const handleLogging: Handle = async ({ event, resolve }) => {
 
 	const finish = (status: number) => {
 		const { actor } = event.locals;
-		const details = {
+		const seconds = secondsSince(started);
+		const request = {
 			method: event.request.method,
 			route: event.route.id,
 			// For a remote function, the route is the page that called it; this names the function.
 			remote: event.isRemoteRequest ? remoteFunctionName(event.request.url) : undefined,
-			status,
-			ms: Math.round(performance.now() - started),
-			userId: actor?.id,
-			workspaceId: actor?.workspace.id
+			status
 		};
 		const level =
 			status >= 500 ? 'error' : event.route.id === '/(public)/health' ? 'debug' : 'info';
-		log[level]('Request', details);
+		log[level]('Request', {
+			...request,
+			ms: Math.round(seconds * 1000),
+			userId: actor?.id,
+			workspaceId: actor?.workspace.id
+		});
+		recordRequest({ ...request, seconds });
 	};
 
 	try {
