@@ -43,6 +43,9 @@ export const email = emailField(() => m.email_required());
 /** Someone else's email address, such as a person being invited. */
 export const inviteeEmail = emailField(() => m.invite_email_required());
 
+/** The address the visitor is changing theirs to. */
+export const newEmail = emailField(() => m.account_email_required());
+
 /** A person's name field. */
 export const personName = v.pipe(
 	v.string(),

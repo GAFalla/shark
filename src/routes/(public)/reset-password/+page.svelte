@@ -34,7 +34,10 @@
 		</Card.Header>
 		<form
 			{...resetPassword}
-			{@attach formValidation(resetPassword, resetPasswordSchema)}
+			{@attach formValidation(resetPassword, resetPasswordSchema, {
+				// A password is quick to type again.
+				warnBeforeLeaving: false
+			})}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>

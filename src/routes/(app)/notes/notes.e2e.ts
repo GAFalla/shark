@@ -98,3 +98,57 @@ test("another user can neither see nor delete someone's note", async ({ page, br
 	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 	await expect(page.getByText(text)).toBeHidden();
 });
+
+test.describe('a note typed but not added', () => {
+	const home = (page: Page) =>
+		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' });
+
+	test('is not lost by following a link without being asked', async ({ page }) => {
+		const text = uniqueText('Unsent note');
+		await page.goto('/notes');
+		await page.getByLabel('New note').fill(text);
+
+		await home(page).click();
+		const asking = page.getByRole('alertdialog', { name: 'Leave this page?' });
+		await expect(asking).toBeVisible();
+		// Staying is the safe answer, so it is where focus starts.
+		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
+		await asking.getByRole('button', { name: 'Stay' }).click();
+		await expect(asking).toBeHidden();
+		await expect(page).toHaveURL(/\/notes$/);
+		await expect(page.getByLabel('New note')).toHaveValue(text);
+
+		await home(page).click();
+		await asking.getByRole('button', { name: 'Leave page' }).click();
+		await expect(page).toHaveURL(/\/$/);
+	});
+
+	test('leads the browser to ask before the tab closes', async ({ page }) => {
+		await page.goto('/notes');
+		// Browsers only ask once someone has used the page, so type as a person would.
+		await page.getByLabel('New note').click();
+		await page.keyboard.type('Half a thought');
+
+		const asked = new Promise<string>((resolve) => {
+			page.once('dialog', (dialog) => {
+				resolve(dialog.type());
+				void dialog.accept();
+			});
+		});
+		await page.close({ runBeforeUnload: true });
+		expect(await asked).toBe('beforeunload');
+	});
+
+	test('once added, leaves nothing to ask about', async ({ page }) => {
+		const text = uniqueText('Sent note');
+		await addNote(page, text);
+
+		await home(page).click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+
+		await page.goto('/notes');
+		await page.getByRole('button', { name: `Delete note: ${text}` }).click();
+		await expect(page.getByText(text)).toBeHidden();
+	});
+});

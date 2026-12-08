@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
-	import { expect, userEvent, waitFor, within } from 'storybook/test';
+	import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 	import SignUpForm from '#lib/components/auth/sign-up-form.svelte';
 
 	const { Story } = defineMeta({
@@ -24,6 +24,37 @@
 		const name = canvas.getByLabelText('Name');
 		await waitFor(() => expect(name).toHaveFocus());
 		await expect(name).toHaveAccessibleDescription('Enter your name.');
+	}}
+/>
+
+<Story
+	name="Field errors on a phone"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		canvasElement.querySelector('form')?.reset();
+
+		// A screen that is touched, not pointed at with a mouse. Only `matches` is read.
+		const realMatchMedia = window.matchMedia.bind(window);
+		const touch = spyOn(window, 'matchMedia').mockImplementation((query) =>
+			query === '(pointer: coarse)'
+				? ({ media: query, matches: true } as MediaQueryList)
+				: realMatchMedia(query)
+		);
+		const scrolled = spyOn(Element.prototype, 'scrollIntoView');
+		try {
+			const button = canvas.getByRole('button', { name: 'Create account' });
+			await userEvent.click(button);
+			await expect(await canvas.findByText('Enter your name.')).toBeVisible();
+
+			// The first mistake is brought into view, whole, without bringing up the keyboard over it.
+			await waitFor(() => expect(scrolled).toHaveBeenCalled());
+			await expect(scrolled.mock.contexts[0]).toHaveAttribute('data-slot', 'field');
+			await expect(scrolled.mock.contexts[0]).toHaveTextContent('Enter your name.');
+			await expect(canvas.getByLabelText('Name')).not.toHaveFocus();
+		} finally {
+			touch.mockRestore();
+			scrolled.mockRestore();
+		}
 	}}
 />
 

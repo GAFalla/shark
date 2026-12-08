@@ -32,7 +32,10 @@
 					toastFailure(m.account_password_failed(), caught);
 				}
 			})}
-			{@attach formValidation(changePassword, changePasswordSchema)}
+			{@attach formValidation(changePassword, changePasswordSchema, {
+				// Passwords are quick to type again, and a half-typed one is better lost than kept.
+				warnBeforeLeaving: false
+			})}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"
