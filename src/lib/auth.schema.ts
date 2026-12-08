@@ -3,19 +3,45 @@ import { m } from '#lib/paraglide/messages.js';
 
 // Shared by the server handlers in auth.remote.ts and the forms' client-side checks.
 // Password fields start with an underscore so SvelteKit never sends them back to the browser.
+//
+// Each field repeats a rule the server holds, to explain it in the visitor's language before the
+// form is sent. src/validation-rules.db.spec.ts names the rule behind every field and fails if
+// they disagree.
+
+/** The addresses the domain accepts (src/lib/server/shared/email-address.ts). */
+const EMAIL_PATTERN =
+	/^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+const EMAIL_MAX_LENGTH = 254;
+
+/** The longest a person's name may be (`personName` in src/lib/server/accounts/). */
+const PERSON_NAME_MAX_LENGTH = 100;
+
+/** The shortest and longest a password may be (set in src/lib/server/auth.ts). */
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
 
 /** An email address field. */
 export const email = v.pipe(
 	v.string(),
 	v.trim(),
 	v.nonEmpty(() => m.email_required()),
-	v.email(() => m.email_invalid())
+	v.maxLength(EMAIL_MAX_LENGTH, () => m.email_invalid()),
+	v.regex(EMAIL_PATTERN, () => m.email_invalid())
+);
+
+/** A person's name field. */
+export const personName = v.pipe(
+	v.string(),
+	v.trim(),
+	v.nonEmpty(() => m.name_required()),
+	v.maxLength(PERSON_NAME_MAX_LENGTH, () => m.account_name_too_long())
 );
 
 /** A field for a new password, with the rule for one. */
 export const newPassword = v.pipe(
 	v.string(),
-	v.minLength(8, () => m.password_too_short())
+	v.minLength(PASSWORD_MIN_LENGTH, () => m.password_too_short()),
+	v.maxLength(PASSWORD_MAX_LENGTH, () => m.password_too_long())
 );
 
 export const signInSchema = v.object({
@@ -29,11 +55,7 @@ export const signInSchema = v.object({
 });
 
 export const signUpSchema = v.object({
-	name: v.pipe(
-		v.string(),
-		v.trim(),
-		v.nonEmpty(() => m.name_required())
-	),
+	name: personName,
 	email,
 	_password: newPassword
 });

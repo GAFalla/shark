@@ -1,0 +1,313 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import * as v from 'valibot';
+import { describe, expect, test } from 'vitest';
+import {
+	email,
+	newPassword,
+	personName as personNameField,
+	resetPasswordSchema,
+	signInSchema
+} from '#lib/auth.schema.ts';
+import { invitationIdSchema } from '#lib/invitations.schema.ts';
+import { PERSON_NAME_MAX_LENGTH, personName } from '#lib/server/accounts/index.ts';
+import { auth, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '#lib/server/auth.ts';
+import { NOTE_TEXT_MAX_LENGTH, noteId, noteText } from '#lib/server/notes/index.ts';
+import { emailAddress } from '#lib/server/shared/email-address.ts';
+import { ValidationError } from '#lib/server/shared/errors.ts';
+import { workspaceId } from '#lib/server/shared/ids.ts';
+import {
+	invitationId,
+	invitedRole,
+	memberId,
+	role,
+	WORKSPACE_NAME_MAX_LENGTH,
+	workspaceName
+} from '#lib/server/workspaces/index.ts';
+import { themeSchema } from '#lib/theme.schema.ts';
+import { switchWorkspaceSchema, createWorkspaceSchema } from '#lib/workspaces.schema.ts';
+import {
+	changePasswordSchema,
+	deleteAccountSchema
+} from './routes/(app)/account/account.schema.ts';
+import { activityPageSchema } from './routes/(app)/activity/activity.schema.ts';
+import {
+	changeRoleSchema,
+	invitationIdSchema as memberInvitationIdSchema,
+	inviteSchema,
+	memberIdSchema
+} from './routes/(app)/members/members.schema.ts';
+import { noteIdSchema, noteSchema } from './routes/(app)/notes/notes.schema.ts';
+
+// The rule behind every field of every schema.
+//
+// A form's schema (a *.schema.ts file) checks what was typed before it is sent, and again on the
+// server, to explain a mistake in the visitor's language. The rule itself is held on the server:
+// by a domain function, which every caller of a use case goes through, or by Better Auth. A
+// schema that is stricter than its rule turns away input the app would take; one that is looser
+// lets through input that fails later with a vague message.
+//
+// So every field is listed here with the rule it repeats, and tested against it: the same inputs
+// must be accepted and refused by both. A field that is not listed fails the first test, which
+// names it. A field with no rule of its own (a password checked against the stored one, say) is
+// listed with `none` and the reason.
+//
+// This runs with the database tests because importing a feature opens the database, and because
+// the Better Auth checks ask Better Auth itself.
+
+/** The rule a field repeats. */
+type Rule =
+	| { kind: 'domain'; check: (value: string) => unknown; samples: readonly string[] }
+	| { kind: 'password' }
+	| { kind: 'none'; why: string };
+
+/** The field repeats a domain function: both must accept and refuse the same samples. */
+function domain(check: (value: string) => unknown, samples: readonly string[]): Rule {
+	return { kind: 'domain', check, samples };
+}
+
+/** The field has no rule of its own to repeat, for the reason given. */
+function none(why: string): Rule {
+	return { kind: 'none', why };
+}
+
+const samples = {
+	/** Trimmed text with a longest length. */
+	text: (max: number) => [
+		'a',
+		'  padded  ',
+		'',
+		'   ',
+		'\t\n',
+		'a'.repeat(max),
+		` ${'a'.repeat(max)} `,
+		'a'.repeat(max + 1),
+		'é'.repeat(max)
+	],
+	uuid: [
+		'0193a5b0-7e1c-7c3a-9f1e-2b4c6d8e0f12',
+		'0193A5B0-7E1C-7C3A-9F1E-2B4C6D8E0F12',
+		'0193a5b07e1c7c3a9f1e2b4c6d8e0f12',
+		'0193a5b0-7e1c-7c3a-9f1e-2b4c6d8e0f1',
+		'g193a5b0-7e1c-7c3a-9f1e-2b4c6d8e0f12',
+		' 0193a5b0-7e1c-7c3a-9f1e-2b4c6d8e0f12',
+		''
+	],
+	roles: ['owner', 'admin', 'member', 'Owner', 'guest', ' admin', ''],
+	email: [
+		'ada@example.com',
+		'Ada@Example.COM',
+		'  ada@example.com  ',
+		"o'brien@example.com",
+		'ada+tag@example.co.uk',
+		'first.last@example.com',
+		'user@xn--r8jz45g.jp',
+		'first&last@example.com',
+		'user@localhost',
+		'josé@example.com',
+		'user@例え.jp',
+		'a@b',
+		'a@b@c',
+		'ada @example.com',
+		'user@-example.com',
+		'.ada@example.com',
+		'ada.@example.com',
+		"ada'@example.com",
+		'ada@example..com',
+		'ada@123.123.123.123',
+		'ada@example.c',
+		'',
+		'   ',
+		`${'a'.repeat(64)}@${'b'.repeat(185)}.com`,
+		`${'a'.repeat(64)}@${'b'.repeat(186)}.com`
+	]
+};
+
+const rules = new Map<v.GenericSchema, Rule>([
+	// Accounts and signing in
+	[email, domain(emailAddress, samples.email)],
+	[personNameField, domain(personName, samples.text(PERSON_NAME_MAX_LENGTH))],
+	[newPassword, { kind: 'password' }],
+	[signInSchema.entries._password, none('Better Auth compares it with the stored password')],
+	[signInSchema.entries.redirectTo, none('safeReturnTo (src/lib/server/return-to.ts) checks it')],
+	[resetPasswordSchema.entries.token, none('Better Auth checks the token')],
+	[
+		changePasswordSchema.entries._currentPassword,
+		none('Better Auth compares it with the stored password')
+	],
+	[deleteAccountSchema.entries._password, none('Better Auth compares it with the stored password')],
+
+	// Notes
+	[noteSchema.entries.text, domain(noteText, samples.text(NOTE_TEXT_MAX_LENGTH))],
+	[noteIdSchema.entries.id, domain(noteId, samples.uuid)],
+
+	// Workspaces, members and invitations
+	[
+		createWorkspaceSchema.entries.name,
+		domain(workspaceName, samples.text(WORKSPACE_NAME_MAX_LENGTH))
+	],
+	[switchWorkspaceSchema.entries.workspaceId, domain(workspaceId, samples.uuid)],
+	[inviteSchema.entries.role, domain(invitedRole, samples.roles)],
+	[memberIdSchema.entries.memberId, domain(memberId, samples.uuid)],
+	[changeRoleSchema.entries.memberId, domain(memberId, samples.uuid)],
+	[changeRoleSchema.entries.role, domain(role, samples.roles)],
+	[memberInvitationIdSchema.entries.id, domain(invitationId, samples.uuid)],
+	[invitationIdSchema, domain(invitationId, samples.uuid)],
+
+	// Activity
+	[activityPageSchema.entries.before, none('readCursor in the audit domain reads it')],
+	[activityPageSchema.entries.after, none('readCursor in the audit domain reads it')],
+
+	// The theme is a setting of the browser: its list of themes is the whole rule.
+	[themeSchema, none('a browser setting with no rule on the server')]
+]);
+
+// Every schema in the app. Drizzle's table definitions share the file name, not the purpose.
+const schemaModules = import.meta.glob<Record<string, unknown>>(
+	['/src/**/*.schema.ts', '!/src/lib/server/db/**'],
+	{ eager: true }
+);
+
+function isSchema(value: unknown): value is v.GenericSchema {
+	return typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'schema';
+}
+
+/** The fields a schema is made of, by path: an object's fields, or the schema itself. */
+function* fieldsOf(schema: v.GenericSchema, path: string): Generator<[string, v.GenericSchema]> {
+	if (schema.type === 'object' && 'entries' in schema) {
+		const entries = schema.entries as Record<string, v.GenericSchema>;
+		for (const [name, field] of Object.entries(entries)) yield* fieldsOf(field, `${path}.${name}`);
+	} else {
+		yield [path, schema];
+	}
+}
+
+/** Every field, with the first path it was found at. A field used in several schemas is one. */
+const fields = new Map<v.GenericSchema, string>();
+for (const [file, exports] of Object.entries(schemaModules)) {
+	for (const [name, value] of Object.entries(exports)) {
+		if (!isSchema(value)) continue;
+		for (const [path, field] of fieldsOf(value, `${file.replace('/src/', '')} › ${name}`)) {
+			if (!fields.has(field)) fields.set(field, path);
+		}
+	}
+}
+
+function schemaAccepts(field: v.GenericSchema, value: string) {
+	return v.safeParse(field, value).success;
+}
+
+function domainAccepts(check: (value: string) => unknown, value: string) {
+	try {
+		check(value);
+		return true;
+	} catch (caught) {
+		if (caught instanceof ValidationError) return false;
+		throw caught;
+	}
+}
+
+describe('every schema field', () => {
+	test('is listed with the rule behind it', () => {
+		const unlisted = [...fields].filter(([field]) => !rules.has(field)).map(([, path]) => path);
+		expect(unlisted, 'Add these to the rules in src/validation-rules.db.spec.ts').toEqual([]);
+	});
+
+	test('in the list still exists', () => {
+		const gone = [...rules]
+			.filter(([field]) => !fields.has(field))
+			.map(([, rule]) =>
+				rule.kind === 'domain' ? rule.check.name : rule.kind === 'none' ? rule.why : rule.kind
+			);
+		expect(gone, 'Remove these from the rules in src/validation-rules.db.spec.ts').toEqual([]);
+	});
+
+	test('is in a *.schema.ts file, where this test can find it', () => {
+		// Environment variables are checked with Valibot too, but they are not visitors' input.
+		const outside = readdirSync('src', { recursive: true, encoding: 'utf8' })
+			.filter((file) => /\.(ts|svelte)$/.test(file) && !/\.(schema|spec)\.ts$/.test(file))
+			.filter((file) => file !== 'env.ts' && !file.startsWith('lib/paraglide/'))
+			.filter((file) => /from ['"]valibot['"]/.test(readFileSync(`src/${file}`, 'utf8')));
+		expect(outside, 'Move these schemas to a *.schema.ts file').toEqual([]);
+	});
+});
+
+describe('each field accepts exactly what its rule accepts', () => {
+	for (const [field, path] of fields) {
+		const rule = rules.get(field);
+		if (rule?.kind !== 'domain') continue;
+		test(path, () => {
+			const disagreements = rule.samples
+				.map((sample) => ({
+					sample,
+					schema: schemaAccepts(field, sample),
+					domain: domainAccepts(rule.check, sample)
+				}))
+				.filter(({ schema, domain }) => schema !== domain);
+			expect(disagreements).toEqual([]);
+		});
+	}
+
+	test('a new password: the lengths Better Auth is set to', () => {
+		const lengths = [0, PASSWORD_MIN_LENGTH - 1, PASSWORD_MIN_LENGTH, 64, PASSWORD_MAX_LENGTH];
+		const verdicts = [...lengths, PASSWORD_MAX_LENGTH + 1].map((length) => ({
+			length,
+			accepted: schemaAccepts(newPassword, 'x'.repeat(length))
+		}));
+		expect(verdicts).toEqual([
+			{ length: 0, accepted: false },
+			{ length: PASSWORD_MIN_LENGTH - 1, accepted: false },
+			{ length: PASSWORD_MIN_LENGTH, accepted: true },
+			{ length: 64, accepted: true },
+			{ length: PASSWORD_MAX_LENGTH, accepted: true },
+			{ length: PASSWORD_MAX_LENGTH + 1, accepted: false }
+		]);
+	});
+});
+
+/**
+ * Better Auth's refusal of a sign-up. It checks the address first and the password's length
+ * second, both before it writes anything, so a one-character password makes this safe to call:
+ * PASSWORD_TOO_SHORT means the address passed.
+ */
+async function signUpRefusal(address: string, password = 'x') {
+	try {
+		await auth.api.signUpEmail({ body: { name: 'Rule check', email: address, password } });
+	} catch (caught) {
+		const body = typeof caught === 'object' && caught && 'body' in caught ? caught.body : undefined;
+		const code = typeof body === 'object' && body && 'code' in body ? body.code : undefined;
+		return typeof code === 'string' ? code : 'REFUSED';
+	}
+	throw new Error(`Better Auth signed up ${address} with a one-character password`);
+}
+
+describe('Better Auth', () => {
+	test('accepts exactly the addresses the domain accepts', async () => {
+		// The forms send the address trimmed. Better Auth sets no longest length; the domain's
+		// (RFC 5321) is the stricter, so longer addresses are left out.
+		const addresses = samples.email
+			.map((sample) => sample.trim())
+			.filter((address) => address.length <= 254);
+		const disagreements = [];
+		for (const address of addresses) {
+			const betterAuth = (await signUpRefusal(address)) === 'PASSWORD_TOO_SHORT';
+			const domain = domainAccepts(emailAddress, address);
+			if (betterAuth !== domain) disagreements.push({ address, betterAuth, domain });
+		}
+		expect(disagreements).toEqual([]);
+	});
+
+	test('refuses passwords outside the lengths the forms repeat', async () => {
+		const { password } = await auth.$context;
+		expect(password.config).toMatchObject({
+			minPasswordLength: PASSWORD_MIN_LENGTH,
+			maxPasswordLength: PASSWORD_MAX_LENGTH
+		});
+		const address = 'rule-check@example.com';
+		expect(await signUpRefusal(address, 'x'.repeat(PASSWORD_MIN_LENGTH - 1))).toBe(
+			'PASSWORD_TOO_SHORT'
+		);
+		expect(await signUpRefusal(address, 'x'.repeat(PASSWORD_MAX_LENGTH + 1))).toBe(
+			'PASSWORD_TOO_LONG'
+		);
+	});
+});
