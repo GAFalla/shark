@@ -1,0 +1,21 @@
+# Kept out of the image's build: what is made by installing or building, secrets, test output
+# and anything else the server does not need.
+.git
+.claude
+.github
+node_modules
+build
+.svelte-kit
+src/lib/paraglide
+project.inlang/cache
+storybook-static
+test-results
+playwright-report
+blob-report
+playwright/.auth
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+.dockerignore

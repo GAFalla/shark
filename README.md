@@ -75,6 +75,15 @@ Never edit a migration that has been merged; write a new one. CI fails if the sc
 
 Where and how an app built on this is hosted is decided per project. Whatever the host, the build is a Node server: `pnpm build` writes it to `build/`, and `node build` starts it.
 
+**As a container image.** Most hosts run one. The `Dockerfile` builds an image of the server (about 260 MB) that runs as an unprivileged user, listens on port 3000 and carries `drizzle/`, so it applies the migrations when it starts. No settings go into the image; give them when it runs:
+
+```sh
+docker build -t shark .
+docker run -p 3000:3000 -e DATABASE_URL=… -e ORIGIN=https://app.example.com -e BETTER_AUTH_SECRET=… -e SMTP_URL=… -e EMAIL_FROM=… shark
+```
+
+With `--env-file`, write the values without quotes: Docker keeps them, unlike `.env` files read by Node. To try the image against the local database, add `--network host` and use `localhost` addresses. CI builds the image on every pull request and checks that it starts. Dependabot proposes updates to the Node image it is built on.
+
 **What the server does for you**
 
 - **Applies migrations when it starts**, before it answers any request, so new code never runs against an old schema. Several instances starting at once take turns. The migrations are read from `drizzle/` in the folder the server starts in, so ship `drizzle/` beside `build/`.
@@ -102,16 +111,17 @@ Then make the first staff member: sign up through the app, and run `pnpm auth:ma
 
 ## CI
 
-Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions, as four jobs in parallel:
+Every push to `main` and every pull request runs `.github/workflows/ci.yml` on GitHub Actions, as five jobs in parallel:
 
 - **Lint and type-check**: build, `pnpm lint`, a check that the migrations match the schema, `pnpm check`
 - **Unit, component and story tests**: `pnpm test:unit`
 - **Database tests**: `pnpm test:db` against a throwaway Postgres database, after `pnpm db:migrate`
 - **End-to-end tests**: Playwright against a throwaway Postgres database, with the report uploaded as an artifact
+- **Container image**: builds the `Dockerfile`, starts the image against a throwaway Postgres database, and waits for `/health`
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) opens pull requests every Monday: one for the GitHub Actions used in CI, one grouping the minor and patch updates to npm packages, and one for each major update. CI runs on each, so merge the ones that pass and read the release notes for the majors.
+Dependabot (`.github/dependabot.yml`) opens pull requests every Monday: one for the GitHub Actions used in CI, one for the Node image in the `Dockerfile`, one grouping the minor and patch updates to npm packages, and one for each major update. CI runs on each, so merge the ones that pass and read the release notes for the majors.
 
 ## End-to-end tests
 

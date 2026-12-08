@@ -40,3 +40,15 @@ updates:
         applies-to: version-updates
         patterns: ['*']
         update-types: [minor, patch]
+
+  # The Node image in the Dockerfile, pinned to a digest. Patch and minor releases of Node 24
+  # arrive as new digests. A new major is left alone: it must move with .nvmrc, "engines" in
+  # package.json and CI, by hand.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
