@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { eq } from 'drizzle-orm';
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import {
@@ -11,6 +12,8 @@ import {
 import { invitationIdSchema } from '#lib/invitations.schema.ts';
 import { PERSON_NAME_MAX_LENGTH, personName } from '#lib/server/accounts/index.ts';
 import { auth, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '#lib/server/auth.ts';
+import { db } from '#lib/server/db/index.ts';
+import { user } from '#lib/server/db/schema.ts';
 import { NOTE_TEXT_MAX_LENGTH, noteId, noteText } from '#lib/server/notes/index.ts';
 import { emailAddress } from '#lib/server/shared/email-address.ts';
 import { ValidationError } from '#lib/server/shared/errors.ts';
@@ -206,10 +209,24 @@ function domainAccepts(check: (value: string) => unknown, value: string) {
 	}
 }
 
+/**
+ * An entry to paste into `rules` for an unlisted field, naming the file to import its schema
+ * from. Fill in the domain function and the samples, or use `none('why')` instead.
+ */
+function entryFor(path: string) {
+	const [file, chain] = path.split(' › ');
+	const [name, ...names] = chain.split('.');
+	const expression = [name, ...names.map((field) => `entries.${field}`)].join('.');
+	return `[${expression}, domain(/* its domain function */, samples./* text(max), uuid, roles or email */)], // import ${name} from ${file}`;
+}
+
 describe('every schema field', () => {
 	test('is listed with the rule behind it', () => {
 		const unlisted = [...fields].filter(([field]) => !rules.has(field)).map(([, path]) => path);
-		expect(unlisted, 'Add these to the rules in src/validation-rules.db.spec.ts').toEqual([]);
+		expect(
+			unlisted,
+			`Add these to the rules in src/validation-rules.db.spec.ts:\n${unlisted.map(entryFor).join('\n')}\n`
+		).toEqual([]);
 	});
 
 	test('in the list still exists', () => {
@@ -262,6 +279,31 @@ describe('each field accepts exactly what its rule accepts', () => {
 			{ length: PASSWORD_MAX_LENGTH + 1, accepted: false }
 		]);
 	});
+
+	test('a length refused names the limit in its message', () => {
+		const limits = [
+			{ field: personNameField, length: PERSON_NAME_MAX_LENGTH + 1, limit: PERSON_NAME_MAX_LENGTH },
+			{
+				field: noteSchema.entries.text,
+				length: NOTE_TEXT_MAX_LENGTH + 1,
+				limit: NOTE_TEXT_MAX_LENGTH
+			},
+			{
+				field: createWorkspaceSchema.entries.name,
+				length: WORKSPACE_NAME_MAX_LENGTH + 1,
+				limit: WORKSPACE_NAME_MAX_LENGTH
+			},
+			{ field: newPassword, length: PASSWORD_MIN_LENGTH - 1, limit: PASSWORD_MIN_LENGTH },
+			{ field: newPassword, length: PASSWORD_MAX_LENGTH + 1, limit: PASSWORD_MAX_LENGTH }
+		];
+		const unnamed = limits
+			.map(({ field, length, limit }) => ({
+				limit,
+				message: v.safeParse(field, 'x'.repeat(length)).issues?.[0]?.message ?? ''
+			}))
+			.filter(({ limit, message }) => !message.includes(String(limit)));
+		expect(unnamed).toEqual([]);
+	});
 });
 
 /**
@@ -269,9 +311,9 @@ describe('each field accepts exactly what its rule accepts', () => {
  * second, both before it writes anything, so a one-character password makes this safe to call:
  * PASSWORD_TOO_SHORT means the address passed.
  */
-async function signUpRefusal(address: string, password = 'x') {
+async function signUpRefusal(address: string, password = 'x', name = 'Rule check') {
 	try {
-		await auth.api.signUpEmail({ body: { name: 'Rule check', email: address, password } });
+		await auth.api.signUpEmail({ body: { name, email: address, password } });
 	} catch (caught) {
 		const body = typeof caught === 'object' && caught && 'body' in caught ? caught.body : undefined;
 		const code = typeof body === 'object' && body && 'code' in body ? body.code : undefined;
@@ -309,5 +351,35 @@ describe('Better Auth', () => {
 		expect(await signUpRefusal(address, 'x'.repeat(PASSWORD_MAX_LENGTH + 1))).toBe(
 			'PASSWORD_TOO_LONG'
 		);
+	});
+
+	test("keeps the domain's rules for a name and an address on every user it writes", async () => {
+		const hooks = auth.options.databaseHooks.user;
+		const tooLong = 'x'.repeat(PERSON_NAME_MAX_LENGTH + 1);
+
+		// The fields being written are checked and written the domain's way; others are left alone.
+		await expect(
+			hooks.update.before({ name: '  Ada  ', email: ' Ada@Example.COM ' })
+		).resolves.toEqual({ data: { name: 'Ada', email: 'ada@example.com' } });
+		await expect(hooks.update.before({ emailVerified: true })).resolves.toEqual({
+			data: {}
+		});
+		await expect(hooks.update.before({ name: tooLong })).rejects.toMatchObject({
+			body: { code: 'INVALID_USER' }
+		});
+		await expect(
+			hooks.create.before({ name: 'Ada', email: 'ada@localhost', emailVerified: false })
+		).rejects.toMatchObject({ body: { code: 'INVALID_USER' } });
+
+		// And Better Auth runs them: a sign-up with too long a name is refused before it is saved.
+		// Should it not be, the account it made is removed.
+		const address = `rule-check-${crypto.randomUUID()}@example.com`;
+		try {
+			expect(await signUpRefusal(address, 'x'.repeat(PASSWORD_MIN_LENGTH), tooLong)).toBe(
+				'INVALID_USER'
+			);
+		} finally {
+			await db.delete(user).where(eq(user.email, address));
+		}
 	});
 });

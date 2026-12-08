@@ -17,7 +17,7 @@ const EMAIL_MAX_LENGTH = 254;
 const PERSON_NAME_MAX_LENGTH = 100;
 
 /** The shortest and longest a password may be (set in src/lib/server/auth.ts). */
-const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
 /** An email address field. */
@@ -34,14 +34,16 @@ export const personName = v.pipe(
 	v.string(),
 	v.trim(),
 	v.nonEmpty(() => m.name_required()),
-	v.maxLength(PERSON_NAME_MAX_LENGTH, () => m.account_name_too_long())
+	v.maxLength(PERSON_NAME_MAX_LENGTH, () =>
+		m.account_name_too_long({ max: PERSON_NAME_MAX_LENGTH })
+	)
 );
 
 /** A field for a new password, with the rule for one. */
 export const newPassword = v.pipe(
 	v.string(),
-	v.minLength(PASSWORD_MIN_LENGTH, () => m.password_too_short()),
-	v.maxLength(PASSWORD_MAX_LENGTH, () => m.password_too_long())
+	v.minLength(PASSWORD_MIN_LENGTH, () => m.password_too_short({ min: PASSWORD_MIN_LENGTH })),
+	v.maxLength(PASSWORD_MAX_LENGTH, () => m.password_too_long({ max: PASSWORD_MAX_LENGTH }))
 );
 
 export const signInSchema = v.object({

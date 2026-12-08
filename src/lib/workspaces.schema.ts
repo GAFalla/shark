@@ -11,7 +11,9 @@ export const createWorkspaceSchema = v.object({
 		v.string(),
 		v.trim(),
 		v.nonEmpty(() => m.workspace_name_required()),
-		v.maxLength(WORKSPACE_NAME_MAX_LENGTH, () => m.workspace_name_too_long())
+		v.maxLength(WORKSPACE_NAME_MAX_LENGTH, () =>
+			m.workspace_name_too_long({ max: WORKSPACE_NAME_MAX_LENGTH })
+		)
 	)
 });
 

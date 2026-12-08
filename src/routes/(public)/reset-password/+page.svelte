@@ -3,7 +3,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
 	import { resetPassword } from '#lib/auth.remote.ts';
-	import { resetPasswordSchema } from '#lib/auth.schema.ts';
+	import { PASSWORD_MIN_LENGTH, resetPasswordSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -54,7 +54,9 @@
 				<div class="grid gap-field">
 					<Label for="{uid}-password">{m.field_new_password()}</Label>
 					<Input id="{uid}-password" autocomplete="new-password" {..._password.as('password')} />
-					<p class="text-caption text-muted-foreground">{m.password_hint()}</p>
+					<p class="text-caption text-muted-foreground">
+						{m.password_hint({ min: PASSWORD_MIN_LENGTH })}
+					</p>
 					{#each _password.issues() as issue (issue.message)}
 						<p class="text-body text-destructive">{issue.message}</p>
 					{/each}
