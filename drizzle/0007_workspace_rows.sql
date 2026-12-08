@@ -1,0 +1,4 @@
+ALTER TABLE "audit_entry" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "note" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY "workspace_rows" ON "audit_entry" AS PERMISSIVE FOR ALL TO "shark_app" USING (organization_id = current_setting('app.workspace_id', true) or current_setting('app.all_workspaces', true) = 'on') WITH CHECK (organization_id = current_setting('app.workspace_id', true) or current_setting('app.all_workspaces', true) = 'on');--> statement-breakpoint
+CREATE POLICY "workspace_rows" ON "note" AS PERMISSIVE FOR ALL TO "shark_app" USING (organization_id = current_setting('app.workspace_id', true) or current_setting('app.all_workspaces', true) = 'on') WITH CHECK (organization_id = current_setting('app.workspace_id', true) or current_setting('app.all_workspaces', true) = 'on');

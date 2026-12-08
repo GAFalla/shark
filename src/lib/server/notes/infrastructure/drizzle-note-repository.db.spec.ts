@@ -23,7 +23,10 @@ describe('the Drizzle note repository', () => {
 			expect(await repository.getInWorkspace(ada.workspace.id, note.id)).toEqual(note);
 			expect(await repository.getInWorkspace(cid.workspace.id, note.id)).toBeUndefined();
 
-			await repository.delete(note.id);
+			await repository.delete(cid.workspace.id, note.id);
+			expect(await repository.getInWorkspace(ada.workspace.id, note.id)).toEqual(note);
+
+			await repository.delete(ada.workspace.id, note.id);
 			expect(await repository.getInWorkspace(ada.workspace.id, note.id)).toBeUndefined();
 		}));
 });

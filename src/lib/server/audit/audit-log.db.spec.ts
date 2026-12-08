@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, test } from 'vitest';
 import { makeTestApp } from '#lib/server/app-testing.ts';
 import { auditEntry, user } from '#lib/server/db/schema.ts';
+import { acrossWorkspaces } from '#lib/server/db/scope.ts';
 import { addTestActor, addTestUser, inRolledBackTransaction } from '#lib/server/db/testing.ts';
 import type { Actor } from '#lib/server/shared/actor.ts';
 import { ForbiddenError } from '#lib/server/shared/errors.ts';
@@ -173,7 +174,9 @@ describe('an audit entry', () => {
 
 			const log = (await makeAudit({ db: tx, newId: newUuid }).listAuditLog(ada)).entries;
 			expect(log).toMatchObject([{ actorName: 'Bob' }]);
-			const rows = await tx.select({ actorId: auditEntry.actorId }).from(auditEntry);
+			const rows = await acrossWorkspaces(tx, (scoped) =>
+				scoped.select({ actorId: auditEntry.actorId }).from(auditEntry)
+			);
 			expect(rows.filter((row) => row.actorId === bob.id)).toEqual([]);
 		}));
 });

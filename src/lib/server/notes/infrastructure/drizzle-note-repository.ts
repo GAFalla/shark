@@ -1,30 +1,37 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { note } from '#lib/server/db/schema.ts';
+import { inWorkspace } from '#lib/server/db/scope.ts';
 import type { NoteRepository } from '../application/ports/note-repository.ts';
 
-/** The note repository on Postgres. Notes are always looked up inside one workspace. */
+/**
+ * The note repository on Postgres. Notes are always reached inside one workspace: each query
+ * filters by it, and runs in `inWorkspace`, so the database refuses any other.
+ */
 export function makeDrizzleNoteRepository(db: Database): NoteRepository {
 	return {
-		add: async (newNote) => {
-			await db.insert(note).values(newNote);
-		},
+		add: (newNote) =>
+			inWorkspace(db, newNote.workspaceId, async (tx) => {
+				await tx.insert(note).values(newNote);
+			}),
 
-		getInWorkspace: async (workspaceId, id) => {
-			const [found] = await db
-				.select({
-					id: note.id,
-					workspaceId: note.workspaceId,
-					authorId: note.authorId,
-					text: note.text
-				})
-				.from(note)
-				.where(and(eq(note.id, id), eq(note.workspaceId, workspaceId)));
-			return found;
-		},
+		getInWorkspace: (workspaceId, id) =>
+			inWorkspace(db, workspaceId, async (tx) => {
+				const [found] = await tx
+					.select({
+						id: note.id,
+						workspaceId: note.workspaceId,
+						authorId: note.authorId,
+						text: note.text
+					})
+					.from(note)
+					.where(and(eq(note.id, id), eq(note.workspaceId, workspaceId)));
+				return found;
+			}),
 
-		delete: async (id) => {
-			await db.delete(note).where(eq(note.id, id));
-		}
+		delete: (workspaceId, id) =>
+			inWorkspace(db, workspaceId, async (tx) => {
+				await tx.delete(note).where(and(eq(note.id, id), eq(note.workspaceId, workspaceId)));
+			})
 	};
 }

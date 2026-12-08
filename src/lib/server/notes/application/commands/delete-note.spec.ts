@@ -26,7 +26,7 @@ describe('deleting a note', () => {
 		const noteRepository = repositoryWith(adasNote);
 		await makeDeleteNote({ noteRepository })(ada, { id: adasNote.id });
 		expect(noteRepository.getInWorkspace).toHaveBeenCalledWith(workspaceA, adasNote.id);
-		expect(noteRepository.delete).toHaveBeenCalledWith(adasNote.id);
+		expect(noteRepository.delete).toHaveBeenCalledWith(workspaceA, adasNote.id);
 	});
 
 	test('another member may not', async () => {

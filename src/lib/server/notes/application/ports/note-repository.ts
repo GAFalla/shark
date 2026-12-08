@@ -10,6 +10,6 @@ export type NoteRepository = {
 	add(note: Note): Promise<void>;
 	/** The note with this id, if it is in this workspace. */
 	getInWorkspace(workspaceId: WorkspaceId, id: NoteId): Promise<Note | undefined>;
-	/** Deletes the note. The command has already decided that it may. */
-	delete(id: NoteId): Promise<void>;
+	/** Deletes the note, if it is in this workspace. The command has already decided that it may. */
+	delete(workspaceId: WorkspaceId, id: NoteId): Promise<void>;
 };

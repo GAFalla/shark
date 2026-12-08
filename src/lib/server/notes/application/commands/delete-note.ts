@@ -16,6 +16,6 @@ export function makeDeleteNote({
 		if (!note) throw new NotFoundError('Note');
 		// Everyone in the workspace can see the note, so saying no reveals nothing.
 		if (!canDeleteNote(actor, note)) throw new ForbiddenError('Not allowed to delete this note');
-		await noteRepository.delete(note.id);
+		await noteRepository.delete(actor.workspace.id, note.id);
 	};
 }

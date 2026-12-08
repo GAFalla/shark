@@ -6,18 +6,20 @@ import type { UserId, WorkspaceId } from '#lib/server/shared/ids.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import type { Database } from './index.ts';
 import * as schema from './schema.ts';
+import { APP_ROLE } from './workspace-rows.ts';
 
 // For `*.db.spec.ts` tests of store adapters, which run against a real Postgres (`pnpm test:db`).
 
 /**
  * Runs `work` in a transaction that is always rolled back, so a test leaves the database as it
- * found it and tests never see each other's rows.
+ * found it and tests never see each other's rows. It acts as the app's role, as the app does, so
+ * the workspace tables' row-level security applies (src/lib/server/db/workspace-rows.ts).
  */
 export async function inRolledBackTransaction(work: (tx: Database) => Promise<void>) {
 	const url = process.env.DATABASE_URL;
 	if (!url) throw new Error('DATABASE_URL is not set. Start the database with `pnpm db:start`.');
 
-	const client = postgres(url, { max: 1 });
+	const client = postgres(url, { max: 1, connection: { role: APP_ROLE } });
 	try {
 		await drizzle(client, { schema }).transaction(async (tx) => {
 			await work(tx);
