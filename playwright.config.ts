@@ -33,7 +33,9 @@ export default defineConfig({
 		{ name: 'teardown', testMatch: 'playwright/*.teardown.ts' },
 		{
 			name: 'chromium',
-			testMatch: '**/*.e2e.{ts,js}',
+			// Under src/ only, so copies of the repo inside it, such as Claude Code's worktrees in
+			// .claude/worktrees/, are not run too.
+			testMatch: 'src/**/*.e2e.{ts,js}',
 			dependencies: ['setup'],
 			// Tests start signed in as the shared account. See playwright/fixtures.ts.
 			use: { ...devices['Desktop Chrome'], storageState: authFile }

@@ -33,3 +33,6 @@ project.inlang/cache/
 
 *storybook.log
 storybook-static
+
+# Claude Code's worktrees: other copies of the repo, each with its own node_modules.
+.claude/worktrees/
