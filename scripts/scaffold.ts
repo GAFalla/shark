@@ -235,6 +235,8 @@ export function ${wiring}(deps: { db: Database; newId: IdGenerator }) {
 export const ${camel(pascal(feature))} = ${wiring}({ db: appDatabase, newId: newUuid });
 
 export type { ${entity}, ${entity}Id } from './domain/${file}.ts';
+/** The rules for valid input, which the forms' schemas repeat (src/validation-rules.db.spec.ts). */
+export { ${camel(entity)}Id } from './domain/${file}.ts';
 `
 		)
 	);
@@ -293,6 +295,9 @@ if (kind !== 'feature') console.log('\nFill in the TODOs. Lint reports what is l
 if (kind === 'feature') {
 	console.log(
 		`\nNext: add a "${feature}" resource to src/lib/server/shared/permissions.ts and grant it to the` +
-			` roles that need it, and list its pages in src/lib/server/page-permissions.ts.`
+			` roles that need it, and list its pages in src/lib/server/page-permissions.ts.` +
+			`\nPut each form's schema in a *.schema.ts file beside its page, export each domain check` +
+			` it repeats from index.ts, and list its fields in src/validation-rules.db.spec.ts` +
+			` (the test prints the entries to fill in).`
 	);
 }

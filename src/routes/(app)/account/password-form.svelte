@@ -6,6 +6,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { PASSWORD_MIN_LENGTH } from '#lib/auth.schema.ts';
 	import { changePassword } from './account.remote.ts';
 	import { changePasswordSchema } from './account.schema.ts';
 
@@ -53,7 +54,9 @@
 					aria-describedby="{uid}-new-hint"
 					{..._newPassword.as('password')}
 				/>
-				<p id="{uid}-new-hint" class="text-caption text-muted-foreground">{m.password_hint()}</p>
+				<p id="{uid}-new-hint" class="text-caption text-muted-foreground">
+					{m.password_hint({ min: PASSWORD_MIN_LENGTH })}
+				</p>
 				{#each _newPassword.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{/each}

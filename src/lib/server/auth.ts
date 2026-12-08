@@ -1,6 +1,7 @@
 import { ORIGIN, BETTER_AUTH_SECRET } from '$app/env/private';
 import { dev } from '$app/env';
 import { betterAuth } from 'better-auth/minimal';
+import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { parseSetCookieHeader, toCookieOptions } from 'better-auth/cookies';
 import { admin } from 'better-auth/plugins/admin';
@@ -11,7 +12,10 @@ import { getRequestEvent } from '$app/server';
 import { db } from '#lib/server/db/index.ts';
 import { emails, sendEmail } from '#lib/server/email.ts';
 import { log } from '#lib/server/log.ts';
+import { emailAddress } from '#lib/server/shared/email-address.ts';
+import { ValidationError } from '#lib/server/shared/errors.ts';
 import { permissions, roleGrants } from '#lib/server/shared/permissions.ts';
+import { personName } from '#lib/server/shared/person-name.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -31,6 +35,31 @@ function appUrl(path: `/${string}`, token?: string, more: Record<string, string>
 	if (token) url.searchParams.set('token', token);
 	for (const [name, value] of Object.entries(more)) url.searchParams.set(name, value);
 	return url.href;
+}
+
+/**
+ * A user's name and address as the domain writes them (trimmed; the address in lower case), for
+ * Better Auth's database hooks. Only the fields being written are checked. One that breaks a rule
+ * stops the write with a 400: the forms explain the rule first, so this is the rule itself, for
+ * whatever else calls Better Auth.
+ */
+function userFields(user: { name?: string; email?: string }) {
+	try {
+		return {
+			...(user.name !== undefined && { name: personName(user.name) }),
+			...(user.email !== undefined && { email: emailAddress(user.email) })
+		};
+	} catch (caught) {
+		if (caught instanceof ValidationError) {
+			throw new APIError('BAD_REQUEST', { code: 'INVALID_USER', message: caught.message });
+		}
+		throw caught;
+	}
+}
+
+/** The database hook: the user's fields, or a rejection, for a user about to be written. */
+function checkUser(user: { name?: string; email?: string } & Record<string, unknown>) {
+	return Promise.resolve(user).then((fields) => ({ data: userFields(fields) }));
 }
 
 export const auth = betterAuth({
@@ -102,6 +131,14 @@ export const auth = betterAuth({
 						)
 					)
 				)
+		}
+	},
+	// Every user Better Auth writes, whichever way (signing up, changing an address, staff tools),
+	// keeps the domain's rules for a name and an address.
+	databaseHooks: {
+		user: {
+			create: { before: checkUser },
+			update: { before: checkUser }
 		}
 	},
 	rateLimit: {

@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { signUp } from '#lib/auth.remote.ts';
-	import { signUpSchema } from '#lib/auth.schema.ts';
+	import { PASSWORD_MIN_LENGTH, signUpSchema } from '#lib/auth.schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -49,7 +49,9 @@
 				{#each _password.issues() as issue (issue.message)}
 					<p class="text-body text-destructive">{issue.message}</p>
 				{:else}
-					<p class="text-body text-muted-foreground">{m.password_hint()}</p>
+					<p class="text-body text-muted-foreground">
+						{m.password_hint({ min: PASSWORD_MIN_LENGTH })}
+					</p>
 				{/each}
 			</div>
 		</Card.Content>
