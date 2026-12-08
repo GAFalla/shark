@@ -150,3 +150,48 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      # Same image and credentials as compose.yaml.
+      db:
+        image: postgres:19
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: mysecretpassword
+          POSTGRES_DB: local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d local"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: docker build --tag shark .
+
+      # The database starts empty, so the server applies every migration first, as in a new
+      # deployment. It shares the runner's network to reach the database on localhost.
+      - name: Start it and wait for /health
+        run: |
+          docker run --detach --name shark --network host --env PORT=3000 \
+            --env DATABASE_URL --env ORIGIN=http://localhost:3000 --env BETTER_AUTH_SECRET \
+            --env SMTP_URL --env EMAIL_FROM shark
+          for attempt in $(seq 60); do
+            if curl --silent --fail http://localhost:3000/health; then exit 0; fi
+            sleep 1
+          done
+          echo "The server did not become healthy in a minute."
+          exit 1
+
+      - name: Show the server's log
+        if: ${{ !cancelled() }}
+        run: docker logs shark
