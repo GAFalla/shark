@@ -59,5 +59,10 @@ export function makeAccounts(deps: {
 /** The accounts feature on the app's database, for the entry points. */
 export const accounts = makeAccounts({ db: appDatabase, newId: newUuid });
 
-export { PERSON_NAME_MAX_LENGTH, SameEmailError, WrongPasswordError } from './domain/account.ts';
+export {
+	PERSON_NAME_MAX_LENGTH,
+	personName,
+	SameEmailError,
+	WrongPasswordError
+} from './domain/account.ts';
 export type { AccountDeleted, AccountEvent, PasswordChanged } from './domain/events.ts';

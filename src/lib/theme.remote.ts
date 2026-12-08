@@ -1,6 +1,7 @@
 import { command, getRequestEvent, query } from '$app/server';
 import { anonymous } from '#lib/server/access.ts';
-import { parseTheme, THEME_COOKIE, themeSchema } from '#lib/theme.ts';
+import { themeSchema } from '#lib/theme.schema.ts';
+import { parseTheme, THEME_COOKIE } from '#lib/theme.ts';
 
 // The theme is a setting of the browser, not of the account, so anyone may read and change it.
 

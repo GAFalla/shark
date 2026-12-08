@@ -105,7 +105,15 @@ export function makeWorkspaces(deps: {
 export const workspaces = makeWorkspaces({ db: appDatabase, newId: newUuid });
 
 export { usersMayCreateWorkspaces } from './domain/workspace-policy.ts';
-export { AlreadyMemberError, invitedRoles, INVITATION_LIFETIME_DAYS } from './domain/invitation.ts';
+export {
+	AlreadyMemberError,
+	invitationId,
+	invitedRole,
+	invitedRoles,
+	INVITATION_LIFETIME_DAYS
+} from './domain/invitation.ts';
+export { memberId, role } from './domain/member.ts';
+export { WORKSPACE_NAME_MAX_LENGTH, workspaceName } from './domain/workspace.ts';
 export type { Workspace, WorkspaceName } from './domain/workspace.ts';
 export type * from './domain/events.ts';
 export type { LeaveBlocker } from './domain/member-policy.ts';

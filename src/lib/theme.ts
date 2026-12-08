@@ -1,5 +1,3 @@
-import * as v from 'valibot';
-
 // Light, dark, or whatever the operating system prefers. The choice lives in a cookie, so the
 // server renders the page in the right theme and nothing flashes while it loads.
 //
@@ -8,8 +6,6 @@ import * as v from 'valibot';
 
 export const themes = ['light', 'dark', 'system'] as const;
 export type Theme = (typeof themes)[number];
-
-export const themeSchema = v.picklist(themes);
 
 export const THEME_COOKIE = 'theme';
 

@@ -20,7 +20,7 @@ export type Note = {
 
 /**
  * The longest a note may be. The form's schema (src/routes/(app)/notes/notes.schema.ts) repeats
- * it to give a friendly message; notes-schema.spec.ts fails if the two disagree.
+ * it to give a friendly message; src/validation-rules.db.spec.ts fails if the two disagree.
  */
 export const NOTE_TEXT_MAX_LENGTH = 200;
 

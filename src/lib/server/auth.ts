@@ -15,6 +15,10 @@ import { permissions, roleGrants } from '#lib/server/shared/permissions.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 
+/** The shortest and longest a password may be. Better Auth enforces them. */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
 /** Header that carries the client address on the internal requests made by `callAuth`. */
 const CLIENT_ADDRESS_HEADER = 'x-client-address';
 
@@ -37,6 +41,10 @@ export const auth = betterAuth({
 	// server. Better Auth's default links point at its HTTP endpoints, which are not mounted.
 	emailAndPassword: {
 		enabled: true,
+		// Set here rather than left to Better Auth's defaults, so an update cannot change them. The
+		// forms repeat them (src/lib/auth.schema.ts); src/validation-rules.db.spec.ts keeps them equal.
+		minPasswordLength: PASSWORD_MIN_LENGTH,
+		maxPasswordLength: PASSWORD_MAX_LENGTH,
 		// Nobody can sign in until they have followed the link sent to their address.
 		requireEmailVerification: true,
 		// A reset is often a reaction to a stolen password, so it ends every existing session.

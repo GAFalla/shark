@@ -32,4 +32,6 @@ export function makeNotes(deps: { db: Database; newId: IdGenerator }) {
 export const notes = makeNotes({ db: appDatabase, newId: newUuid });
 
 export type { Note, NoteId, NoteText } from './domain/note.ts';
+/** The rules for valid input, which the forms' schemas repeat (src/validation-rules.db.spec.ts). */
+export { NOTE_TEXT_MAX_LENGTH, noteId, noteText } from './domain/note.ts';
 export type { NoteInList, NoteWithOwner } from './application/ports/note-read-model.ts';
