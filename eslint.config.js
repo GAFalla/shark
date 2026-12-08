@@ -98,6 +98,16 @@ const untranslatedTextRules = [
 	}
 ];
 
+/**
+ * A failed action reported with `toast.error`, which leaves out the error's reference. See "App
+ * shell" in AGENTS.md.
+ */
+const failureToastRule = {
+	selector: 'CallExpression[callee.object.name="toast"][callee.property.name="error"]',
+	message:
+		'Report a failed action with toastFailure(message, caught) from #lib/toast-failure.ts, which adds the reference of an unexpected error and the reason for a refusal.'
+};
+
 /*
  * Architecture: dependencies point inward. See "Architecture" in AGENTS.md.
  *
@@ -434,7 +444,13 @@ export default defineConfig(
 					message: 'Use Dialog from #lib/components/ui/dialog instead of a raw <dialog>.'
 				}
 			],
-			'no-restricted-syntax': ['error', ...appSyntaxRules, fixedIdRule, ...untranslatedTextRules]
+			'no-restricted-syntax': [
+				'error',
+				...appSyntaxRules,
+				fixedIdRule,
+				failureToastRule,
+				...untranslatedTextRules
+			]
 		}
 	},
 	{

@@ -5,6 +5,7 @@
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toastFailure } from '#lib/toast-failure.ts';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -109,8 +110,8 @@
 	{...switchWorkspace.enhance(async (form) => {
 		try {
 			await form.submit();
-		} catch {
-			toast.error(m.workspace_switch_failed());
+		} catch (caught) {
+			toastFailure(m.workspace_switch_failed(), caught);
 		}
 	})}
 	hidden
@@ -133,8 +134,8 @@
 						creating = false;
 						toast.success(m.workspace_created());
 					}
-				} catch {
-					toast.error(m.workspace_create_failed());
+				} catch (caught) {
+					toastFailure(m.workspace_create_failed(), caught);
 				}
 			})}
 			novalidate
@@ -172,8 +173,8 @@
 				try {
 					// The server sends them to the home page, in another of their workspaces.
 					if (await form.submit()) toast.success(m.workspace_left({ workspace }));
-				} catch {
-					toast.error(m.workspace_leave_failed());
+				} catch (caught) {
+					toastFailure(m.workspace_leave_failed(), caught);
 				}
 			})}
 		>
