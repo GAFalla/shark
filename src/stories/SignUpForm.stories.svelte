@@ -58,3 +58,34 @@
 		await expect(email).toHaveAccessibleDescription('Enter a valid email address.');
 	}}
 />
+
+<Story
+	name="Nothing said about an empty field until it is sent"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		canvasElement.querySelector('form')?.reset();
+		const email = canvas.getByLabelText('Email');
+
+		// A mistake shows once they move on…
+		await userEvent.type(email, 'ada@');
+		await userEvent.tab();
+		await expect(await canvas.findByText('Enter a valid email address.')).toBeVisible();
+
+		// …and goes when they clear the field to start again, with nothing in its place.
+		await userEvent.clear(email);
+		await userEvent.tab();
+		await waitFor(() => expect(canvas.queryByText('Enter a valid email address.')).toBeNull());
+		await expect(canvas.queryByText('Enter your email address.')).toBeNull();
+		await expect(email).not.toHaveAttribute('aria-invalid');
+
+		// Sending it empty is the mistake, and it says so.
+		await userEvent.click(canvas.getByRole('button', { name: 'Create account' }));
+		await expect(await canvas.findByText('Enter your email address.')).toBeVisible();
+
+		// From then on it says so as soon as the field is empty again.
+		await userEvent.type(email, 'ada@example.com');
+		await waitFor(() => expect(canvas.queryByText('Enter your email address.')).toBeNull());
+		await userEvent.clear(email);
+		await expect(await canvas.findByText('Enter your email address.')).toBeVisible();
+	}}
+/>

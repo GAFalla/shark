@@ -30,8 +30,8 @@
 			</Card.Description>
 		</Card.Header>
 		<form
-			{...requestPasswordReset.preflight(forgotPasswordSchema)}
-			{@attach formValidation(requestPasswordReset)}
+			{...requestPasswordReset}
+			{@attach formValidation(requestPasswordReset, forgotPasswordSchema)}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>

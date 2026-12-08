@@ -85,6 +85,7 @@
 	"members_cancel": "Cancel",
 	"invite_heading": "Invite someone",
 	"invite_description": "They get an email with a link. Someone without an account creates one with that address, then joins.",
+	"invite_email_required": "Enter their email address.",
 	"invite_role_label": "Role",
 	"invite_role_invalid": "Choose a role.",
 	"invite_submit": "Send invitation",

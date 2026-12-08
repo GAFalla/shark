@@ -4,6 +4,7 @@ import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import {
 	email,
+	inviteeEmail,
 	newPassword,
 	personName as personNameField,
 	resetPasswordSchema,
@@ -128,6 +129,7 @@ const samples = {
 const rules = new Map<v.GenericSchema, Rule>([
 	// Accounts and signing in
 	[email, domain(emailAddress, samples.email)],
+	[inviteeEmail, domain(emailAddress, samples.email)],
 	[personNameField, domain(personName, samples.text(PERSON_NAME_MAX_LENGTH))],
 	[newPassword, { kind: 'password' }],
 	[signInSchema.entries._password, none('Better Auth compares it with the stored password')],
@@ -273,7 +275,8 @@ describe('checking forms as people type', () => {
 
 	test('stays in the browser: every validate() call is preflightOnly', () => {
 		const calls = sources().flatMap(({ file, text }) =>
-			[...text.matchAll(/\.validate\(([^)]*)\)/g)]
+			// A schema's own validate (`schema['~standard'].validate`) is not a form's.
+			[...text.matchAll(/(?<!\])\.validate\(([^)]*)\)/g)]
 				.filter(([, options]) => !/^\s*\{\s*preflightOnly:\s*true\s*\}\s*$/.test(options))
 				.map(([call]) => `${file}: ${call}`)
 		);
@@ -282,10 +285,56 @@ describe('checking forms as people type', () => {
 
 	test('is on every form with a schema', () => {
 		const without = sources()
-			.filter(({ file, text }) => file.endsWith('.svelte') && text.includes('.preflight('))
+			.filter(({ file }) => file.endsWith('.svelte'))
+			.filter(
+				({ text }) =>
+					text.includes('<form') && /\w+Schema\b[^;]*from '[^']+\.schema\.ts'/.test(text)
+			)
 			.filter(({ text }) => !text.includes('{@attach formValidation('))
 			.map(({ file }) => file);
-		expect(without, 'Add {@attach formValidation(form)} to these forms').toEqual([]);
+		expect(without, 'Add {@attach formValidation(form, schema)} to these forms').toEqual([]);
+	});
+
+	test('sets the check in the browser only through formValidation', () => {
+		// formValidation holds back what the schema says about empty fields until a submission is
+		// refused. A form setting its own preflight schema would skip that.
+		const calls = sources()
+			.filter(({ file }) => file !== 'lib/form-validation.svelte.ts')
+			.filter(({ text }) => text.includes('.preflight('))
+			.map(({ file }) => file);
+		expect(calls, 'Pass the schema to formValidation(form, schema) instead').toEqual([]);
+	});
+});
+
+describe('a refused value', () => {
+	// Each message says what to fix. Two for one mistake, such as "Enter your email address."
+	// and "Enter a valid email address." for an empty field, read as two things to fix.
+	test('gets one message, not one for every check it fails', () => {
+		const lengths = [0, PASSWORD_MIN_LENGTH - 1, PASSWORD_MAX_LENGTH + 1];
+		const cases = [
+			...[...fields].flatMap(([field, path]) => {
+				const rule = rules.get(field);
+				return rule?.kind === 'domain'
+					? rule.samples.map((sample) => ({ field, path, sample }))
+					: [];
+			}),
+			...lengths.map((length) => ({
+				field: newPassword,
+				path: 'newPassword',
+				sample: 'x'.repeat(length)
+			}))
+		];
+		const several = cases
+			.map(({ field, path, sample }) => ({
+				path,
+				sample: sample.length > 40 ? `${sample.slice(0, 40)}… (${sample.length})` : sample,
+				messages: v.safeParse(field, sample).issues?.map((issue) => issue.message) ?? []
+			}))
+			.filter(({ messages }) => messages.length > 1);
+		expect(
+			several,
+			'Stop these fields at the first mistake: v.config(…, { abortPipeEarly: true })'
+		).toEqual([]);
 	});
 });
 

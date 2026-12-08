@@ -68,7 +68,7 @@
 			<AlertDialog.Description>{m.account_delete_confirm_description()}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<form
-			{...deleteAccount.preflight(deleteAccountSchema).enhance(async (form) => {
+			{...deleteAccount.enhance(async (form) => {
 				try {
 					// On success the server signs them out and sends them to the sign-in page.
 					await form.submit();
@@ -77,7 +77,7 @@
 					toastFailure(m.account_delete_failed(), caught);
 				}
 			})}
-			{@attach formValidation(deleteAccount)}
+			{@attach formValidation(deleteAccount, deleteAccountSchema)}
 			novalidate
 			class="grid gap-stack"
 		>

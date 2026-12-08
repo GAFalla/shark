@@ -21,8 +21,8 @@
 		<Card.Description>{m.sign_up_description()}</Card.Description>
 	</Card.Header>
 	<form
-		{...signUp.preflight(signUpSchema)}
-		{@attach formValidation(signUp)}
+		{...signUp}
+		{@attach formValidation(signUp, signUpSchema)}
 		novalidate
 		class="flex flex-col gap-gutter"
 	>

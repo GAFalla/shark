@@ -23,14 +23,14 @@
 	</Card.Header>
 	<Card.Content>
 		<form
-			{...renameAccount.preflight(renameSchema).enhance(async (form) => {
+			{...renameAccount.enhance(async (form) => {
 				try {
 					if (await form.submit()) toast.success(m.account_name_saved());
 				} catch (caught) {
 					toastFailure(m.account_name_failed(), caught);
 				}
 			})}
-			{@attach formValidation(renameAccount)}
+			{@attach formValidation(renameAccount, renameSchema)}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"

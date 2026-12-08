@@ -128,7 +128,7 @@
 			<Dialog.Description>{m.workspace_new_description()}</Dialog.Description>
 		</Dialog.Header>
 		<form
-			{...createWorkspace.preflight(createWorkspaceSchema).enhance(async (form) => {
+			{...createWorkspace.enhance(async (form) => {
 				try {
 					if (await form.submit()) {
 						form.element.reset();
@@ -139,7 +139,7 @@
 					toastFailure(m.workspace_create_failed(), caught);
 				}
 			})}
-			{@attach formValidation(createWorkspace)}
+			{@attach formValidation(createWorkspace, createWorkspaceSchema)}
 			novalidate
 			class="grid gap-stack"
 		>

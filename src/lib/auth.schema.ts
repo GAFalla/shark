@@ -20,14 +20,28 @@ const PERSON_NAME_MAX_LENGTH = 100;
 export const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
-/** An email address field. */
-export const email = v.pipe(
-	v.string(),
-	v.trim(),
-	v.nonEmpty(() => m.email_required()),
-	v.maxLength(EMAIL_MAX_LENGTH, () => m.email_invalid()),
-	v.regex(EMAIL_PATTERN, () => m.email_invalid())
-);
+/**
+ * An email address field, with what to ask for when it is empty. It stops at the first mistake,
+ * so an empty address is not also called invalid, and a long one is not called invalid twice.
+ */
+function emailField(required: () => string) {
+	return v.config(
+		v.pipe(
+			v.string(),
+			v.trim(),
+			v.nonEmpty(required),
+			v.maxLength(EMAIL_MAX_LENGTH, () => m.email_invalid()),
+			v.regex(EMAIL_PATTERN, () => m.email_invalid())
+		),
+		{ abortPipeEarly: true }
+	);
+}
+
+/** The visitor's own email address. */
+export const email = emailField(() => m.email_required());
+
+/** Someone else's email address, such as a person being invited. */
+export const inviteeEmail = emailField(() => m.invite_email_required());
 
 /** A person's name field. */
 export const personName = v.pipe(
