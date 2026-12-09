@@ -35,11 +35,26 @@ test('a user creates a workspace, and each workspace keeps its own notes', async
 		await page.getByLabel('New note').fill(note);
 		await page.getByRole('button', { name: 'Add note' }).click();
 		await expect(page.getByText(note)).toBeVisible();
+		// The note shows before it is saved, and the form empties once it is: wait for that.
+		await expect(page.getByText('Note added')).toBeVisible();
 
-		// Back in their own workspace, the note is not there.
+		// A note typed and not added belongs to this workspace: switching asks first…
+		await page.getByLabel('New note').fill('Half a thought');
 		await switcher.click();
 		await page.getByRole('menuitemradio', { name: personal }).click();
+		const asking = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+		// Staying is the safe answer, so it is where focus starts.
+		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
+		await asking.getByRole('button', { name: 'Stay' }).click();
+		await expect(switcher).toContainText('Side project');
+		await expect(page.getByLabel('New note')).toHaveValue('Half a thought');
+
+		// …and going on forgets it. Back in their own workspace, the note is not there.
+		await switcher.click();
+		await page.getByRole('menuitemradio', { name: personal }).click();
+		await asking.getByRole('button', { name: 'Leave without saving' }).click();
 		await expect(switcher).toContainText(personal);
+		await expect(page.getByLabel('New note')).toHaveValue('');
 		await expect(page.getByText(`Everyone in ${personal} can see these.`)).toBeVisible();
 		await expect(page.getByText(note)).toBeHidden();
 

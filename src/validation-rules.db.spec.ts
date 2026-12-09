@@ -292,7 +292,10 @@ describe('checking forms as people type', () => {
 				({ text }) =>
 					text.includes('<form') && /\w+Schema\b[^;]*from '[^']+\.schema\.ts'/.test(text)
 			)
-			.filter(({ text }) => !text.includes('{@attach formValidation('))
+			// ActionDialog attaches it to the form it renders.
+			.filter(
+				({ text }) => !text.includes('{@attach formValidation(') && !text.includes('<ActionDialog')
+			)
 			.map(({ file }) => file);
 		expect(without, 'Add {@attach formValidation(form, schema)} to these forms').toEqual([]);
 	});
@@ -305,6 +308,70 @@ describe('checking forms as people type', () => {
 			.filter(({ text }) => text.includes('.preflight('))
 			.map(({ file }) => file);
 		expect(calls, 'Pass the schema to formValidation(form, schema) instead').toEqual([]);
+	});
+});
+
+// What happens to something typed and not sent follows from where its form is, and from nothing
+// else (src/lib/form-validation.svelte.ts): on a page it is a draft, kept while they move around;
+// in a dialog it is forgotten when the dialog closes. So these fail on a form in the wrong place,
+// instead of leaving it to behave oddly. AGENTS.md, "App shell", has the rules.
+describe('where forms live', () => {
+	// On-page forms whose field opens with a value that is a default for something new, such as
+	// a title of "Untitled", not something saved. Each with the reason.
+	const opensWithADefault: Record<string, string> = {};
+
+	/** The forms with fields to type in that sit on the page itself, not in a dialog. */
+	function formsOnPages() {
+		return sources()
+			.filter(({ file }) => file.endsWith('.svelte') && !file.startsWith('stories/'))
+			.filter(({ file }) => file !== 'lib/components/forms/action-dialog.svelte')
+			.flatMap(({ file, text }) =>
+				[...text.matchAll(/<form\b[\s\S]*?<\/form>/g)]
+					.filter((form) => {
+						const before = text.slice(0, form.index);
+						const opened = before.match(/<(Alert)?Dialog\.Content\b/g)?.length ?? 0;
+						const closed = before.match(/<\/(Alert)?Dialog\.Content>/g)?.length ?? 0;
+						return opened === closed;
+					})
+					.map(([form]) => ({
+						file,
+						typed: /\.as\(\s*'(?!hidden'|submit')/.test(form),
+						// A second argument is the value the field opens with.
+						opensFilled: /\.as\(\s*'(?!hidden'|submit'|checkbox'|radio')[^']+'\s*,/.test(form),
+						password: /\.as\(\s*'password'/.test(form)
+					}))
+					.filter(({ typed }) => typed)
+			);
+	}
+
+	test('a form on a page opens empty: one that changes something saved is in a dialog', () => {
+		// Kept as a draft, a changed saved value would look saved when they came back to it.
+		const filled = formsOnPages()
+			.filter(({ file, opensFilled }) => opensFilled && !(file in opensWithADefault))
+			.map(({ file }) => file);
+		expect(
+			filled,
+			'Move the form into an ActionDialog, opened by a button beside the saved value. ' +
+				'If the value is a default for something new, list the file in opensWithADefault'
+		).toEqual([]);
+	});
+
+	test('every file listed as opening with a default still does', () => {
+		const filled = new Set(
+			formsOnPages()
+				.filter(({ opensFilled }) => opensFilled)
+				.map(({ file }) => file)
+		);
+		expect(Object.keys(opensWithADefault).filter((file) => !filled.has(file))).toEqual([]);
+	});
+
+	test('in the signed-in app, a password is only typed in a dialog', () => {
+		const onPages = formsOnPages()
+			.filter(({ file, password }) => password && /^routes\/\((app|staff)\)\//.test(file))
+			.map(({ file }) => file);
+		expect(onPages, 'Put the form in an ActionDialog, so the password goes when it closes').toEqual(
+			[]
+		);
 	});
 });
 

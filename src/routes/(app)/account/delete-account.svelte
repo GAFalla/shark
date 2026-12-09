@@ -1,12 +1,9 @@
 <script lang="ts">
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
@@ -29,37 +26,31 @@
 	let confirming = $state(false);
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title><h2>{m.account_delete_heading()}</h2></Card.Title>
-		<Card.Description>{m.account_delete_description()}</Card.Description>
-	</Card.Header>
-	<Card.Content class="grid gap-stack">
+<Item.Root variant="outline" role="listitem">
+	<Item.Content>
+		<Item.Title>{m.account_delete_heading()}</Item.Title>
+		<Item.Description>{m.account_delete_description()}</Item.Description>
 		{#if blockedBy.length}
-			<Alert.Root variant="destructive">
-				<TriangleAlertIcon />
-				<Alert.Description>
-					{m.account_delete_blocked({ workspaces: formatList(blockedBy) })}
-				</Alert.Description>
-			</Alert.Root>
+			<Item.Description>
+				{m.account_delete_blocked({ workspaces: formatList(blockedBy) })}
+			</Item.Description>
 		{:else if deletes.length}
-			<Alert.Root>
-				<InfoIcon />
-				<Alert.Description>
-					{m.account_delete_also({ workspaces: formatList(deletes) })}
-				</Alert.Description>
-			</Alert.Root>
+			<Item.Description>
+				{m.account_delete_also({ workspaces: formatList(deletes) })}
+			</Item.Description>
 		{/if}
+	</Item.Content>
+	<Item.Actions>
 		<Button
 			variant="destructive"
-			class="justify-self-start"
+			size="sm"
 			disabled={blockedBy.length > 0}
 			onclick={() => (confirming = true)}
 		>
 			{m.account_delete_open()}
 		</Button>
-	</Card.Content>
-</Card.Root>
+	</Item.Actions>
+</Item.Root>
 
 <AlertDialog.Root bind:open={confirming}>
 	<AlertDialog.Content>
@@ -77,10 +68,7 @@
 					toastFailure(m.account_delete_failed(), caught);
 				}
 			})}
-			{@attach formValidation(deleteAccount, deleteAccountSchema, {
-				// Leaving is the safe way out of deleting an account.
-				warnBeforeLeaving: false
-			})}
+			{@attach formValidation(deleteAccount, deleteAccountSchema)}
 			novalidate
 			class="grid gap-stack"
 		>

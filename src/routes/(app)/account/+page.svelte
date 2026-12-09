@@ -2,12 +2,13 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import { page } from '$app/state';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getAccount } from './account.remote.ts';
 	import DeleteAccount from './delete-account.svelte';
-	import EmailForm from './email-form.svelte';
-	import NameForm from './name-form.svelte';
-	import PasswordForm from './password-form.svelte';
+	import ChangeEmail from './change-email.svelte';
+	import ChangeName from './change-name.svelte';
+	import ChangePassword from './change-password.svelte';
 
 	const account = $derived(await getAccount());
 
@@ -36,7 +37,10 @@
 	</Alert.Root>
 {/if}
 
-<NameForm name={account.name} />
-<EmailForm email={account.email} />
-<PasswordForm />
-<DeleteAccount blockedBy={account.deletion.blockedBy} deletes={account.deletion.deletes} />
+<!-- The page only shows what is saved: each change is made in a dialog its row opens. -->
+<Item.Group class="gap-2">
+	<ChangeName name={account.name} />
+	<ChangeEmail email={account.email} />
+	<ChangePassword />
+	<DeleteAccount blockedBy={account.deletion.blockedBy} deletes={account.deletion.deletes} />
+</Item.Group>

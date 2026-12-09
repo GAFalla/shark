@@ -8,12 +8,11 @@
 	import { toastFailure } from '#lib/toast-failure.ts';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
-	import { formValidation } from '#lib/form-validation.svelte.ts';
+	import ActionDialog from '#lib/components/forms/action-dialog.svelte';
+	import { discardingUnsaved } from '#lib/unsaved-changes.svelte.ts';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { createWorkspace, leaveWorkspace, switchWorkspace } from '#lib/workspaces.remote.ts';
 	import { createWorkspaceSchema } from '#lib/workspaces.schema.ts';
@@ -110,7 +109,8 @@
 <form
 	{...switchWorkspace.enhance(async (form) => {
 		try {
-			await form.submit();
+			// What is typed on the pages belongs to this workspace.
+			if (await discardingUnsaved()) await form.submit();
 		} catch (caught) {
 			toastFailure(m.workspace_switch_failed(), caught);
 		}
@@ -121,42 +121,24 @@
 	<Input {...switchWorkspace.fields.workspaceId.as('hidden', chosen)} />
 </form>
 
-<Dialog.Root bind:open={creating}>
-	<Dialog.Content>
-		<Dialog.Header>
-			<Dialog.Title>{m.workspace_new_title()}</Dialog.Title>
-			<Dialog.Description>{m.workspace_new_description()}</Dialog.Description>
-		</Dialog.Header>
-		<form
-			{...createWorkspace.enhance(async (form) => {
-				try {
-					if (await form.submit()) {
-						form.element.reset();
-						creating = false;
-						toast.success(m.workspace_created());
-					}
-				} catch (caught) {
-					toastFailure(m.workspace_create_failed(), caught);
-				}
-			})}
-			{@attach formValidation(createWorkspace, createWorkspaceSchema)}
-			novalidate
-			class="grid gap-stack"
-		>
-			<FormField label={m.workspace_name_label()} issues={name.issues()}>
-				{#snippet control(attributes)}
-					<Input {...attributes} autocomplete="off" {...name.as('text')} />
-				{/snippet}
-			</FormField>
-			<Dialog.Footer>
-				<Button type="submit" disabled={!!createWorkspace.pending}>
-					{#if createWorkspace.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
-					{createWorkspace.pending ? m.workspace_creating() : m.workspace_create()}
-				</Button>
-			</Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+<ActionDialog
+	bind:open={creating}
+	form={createWorkspace}
+	schema={createWorkspaceSchema}
+	title={m.workspace_new_title()}
+	description={m.workspace_new_description()}
+	submit={m.workspace_create()}
+	submitting={m.workspace_creating()}
+	failed={m.workspace_create_failed()}
+	before={discardingUnsaved}
+	onsuccess={() => toast.success(m.workspace_created())}
+>
+	<FormField label={m.workspace_name_label()} issues={name.issues()}>
+		{#snippet control(attributes)}
+			<Input {...attributes} autocomplete="off" {...name.as('text')} />
+		{/snippet}
+	</FormField>
+</ActionDialog>
 
 <AlertDialog.Root bind:open={leaving}>
 	<AlertDialog.Content>
@@ -171,6 +153,7 @@
 				const workspace = current?.name ?? '';
 				leaving = false;
 				try {
+					if (!(await discardingUnsaved())) return;
 					// The server sends them to the home page, in another of their workspaces.
 					if (await form.submit()) toast.success(m.workspace_left({ workspace }));
 				} catch (caught) {
