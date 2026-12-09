@@ -51,8 +51,10 @@ test('a form sent after the session has ended leads to sign-in and back', async 
 	await page.getByLabel('Password').fill(sharedUser.password);
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/notes$/);
-	// The note was never saved.
+	// The note was never saved, and nothing typed before the session ended is kept: whoever signs
+	// in next on this tab need not be the one who typed it.
 	await expect(page.getByText('Written after the session ended')).toBeHidden();
+	await expect(page.getByLabel('New note')).toHaveValue('');
 });
 
 test.describe('signed out', () => {

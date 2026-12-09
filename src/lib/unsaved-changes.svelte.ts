@@ -1,5 +1,5 @@
 import { SvelteSet } from 'svelte/reactivity';
-import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+import { afterNavigate, beforeNavigate, goto, type NavigationTarget } from '$app/navigation';
 
 // Keeps what people type from being lost, or from looking saved when it is not.
 //
@@ -48,6 +48,11 @@ export function leaveApp(url: string) {
 	location.assign(url);
 }
 
+/** A route of the signed-in app, as opposed to a public page such as sign-in. */
+const signedIn = (target: NavigationTarget | null) =>
+	/^\/\((app|staff)\)/.test(target?.route.id ?? '');
+const isPublic = (target: NavigationTarget | null) => /^\/\(public\)/.test(target?.route.id ?? '');
+
 class UnsavedChangesGuard {
 	/** Where they were going, while the dialog asks whether to go. */
 	#go = $state<(() => unknown) | null>(null);
@@ -55,6 +60,16 @@ class UnsavedChangesGuard {
 	constructor() {
 		beforeNavigate((navigation) => {
 			if (leaving) return;
+
+			// From the signed-in app to a public page, the person may be about to change: they signed
+			// out, deleted their account, or their session ended. Load it afresh, so whoever uses the
+			// tab next finds nothing from before: nothing typed, and none of the data the app had loaded.
+			if (!navigation.willUnload && signedIn(navigation.from) && isPublic(navigation.to)) {
+				navigation.cancel();
+				if (navigation.to) leaveApp(navigation.to.url.href);
+				return;
+			}
+
 			const changed = unsaved();
 			if (changed.length === 0) return;
 

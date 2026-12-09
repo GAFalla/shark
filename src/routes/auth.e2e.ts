@@ -156,6 +156,26 @@ test.describe('signed out', () => {
 		}
 	});
 
+	test('signing up leaves nothing typed behind, password included', async ({ page }) => {
+		const account = newAccount('typed');
+		try {
+			await page.goto('/sign-up');
+			await page.getByLabel('Name').fill(account.name);
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByLabel('Password').fill(account.password);
+			await page.getByRole('button', { name: 'Create account' }).click();
+			await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+			// Back to the form through the app's own links, without reloading the tab.
+			await page.getByRole('link', { name: 'Go to sign in' }).click();
+			await page.getByRole('link', { name: 'Create one' }).click();
+			await expect(page.getByLabel('Name')).toHaveValue('');
+			await expect(page.getByLabel('Password')).toHaveValue('');
+		} finally {
+			await deleteUser(account.email);
+		}
+	});
+
 	test('signing up with a taken address looks the same and tells its owner', async ({ page }) => {
 		const subject = 'You already have an account';
 		const before = await countEmails(sharedUser.email, subject);
@@ -184,6 +204,9 @@ test.describe('signed out', () => {
 
 	test('signing in never follows a link to another site', async ({ page }) => {
 		for (const target of ['https://evil.example/', '//evil.example/', '/\\evil.example/']) {
+			// Leave the app first: a signed-in page that finds its session gone moves to sign-in on its
+			// own, and that would race the visit below.
+			await page.goto('about:blank');
 			await page.context().clearCookies();
 			await page.goto(`/sign-in?redirectTo=${encodeURIComponent(target)}`);
 			await page.getByLabel('Email').fill(sharedUser.email);

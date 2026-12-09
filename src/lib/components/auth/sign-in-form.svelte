@@ -24,7 +24,11 @@
 		<Card.Description>{m.sign_in_description()}</Card.Description>
 	</Card.Header>
 	<form
-		{...signIn}
+		{...signIn.enhance(async (form) => {
+			// The form keeps what was typed while the tab is open: once it has worked, forget the
+			// password rather than keep it for the rest of the visit.
+			if (await form.submit()) form.fields.set({});
+		})}
 		{@attach formValidation(signIn, signInSchema, {
 			// An address and a password are quick to type again, and its links lead to the other sign-in pages.
 			warnBeforeLeaving: false
