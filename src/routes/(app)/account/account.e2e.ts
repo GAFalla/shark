@@ -3,6 +3,7 @@ import {
 	deleteUser,
 	expect,
 	linkFromEmail,
+	sharedUser,
 	signedOut,
 	signUpAndConfirm,
 	test
@@ -78,6 +79,42 @@ test('a person renames themselves, changes password and email, then deletes thei
 	} finally {
 		await deleteUser(account.email);
 		await deleteUser(newEmail);
+	}
+});
+
+test('deleting an account forgets what was typed, for whoever uses the tab next', async ({
+	page
+}) => {
+	const account = {
+		name: 'Dana Deleted',
+		email: `e2e-account-deleted-${crypto.randomUUID()}@example.com`,
+		password: 'correct-horse-battery'
+	};
+	const notes = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes' });
+
+	try {
+		await signUpAndConfirm(page, account);
+
+		// Typed and never sent: a note.
+		await notes.click();
+		await page.getByLabel('New note').fill('Not for the next person');
+
+		await page.getByRole('button', { name: /^Account / }).click();
+		await page.getByRole('menuitem', { name: 'Account' }).click();
+		await page.getByRole('button', { name: 'Delete account' }).click();
+		const dialog = page.getByRole('alertdialog');
+		await dialog.getByLabel('Password').fill(account.password);
+		await dialog.getByRole('button', { name: 'Delete account' }).click();
+		await expect(page.getByText('Your account has been deleted.')).toBeVisible();
+
+		// Someone else signs in on the same tab, and moves around the app without reloading it.
+		await page.getByLabel('Email').fill(sharedUser.email);
+		await page.getByLabel('Password').fill(sharedUser.password);
+		await page.getByRole('button', { name: 'Sign in' }).click();
+		await notes.click();
+		await expect(page.getByLabel('New note')).toHaveValue('');
+	} finally {
+		await deleteUser(account.email);
 	}
 });
 
