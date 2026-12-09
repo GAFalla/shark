@@ -1,6 +1,8 @@
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
+import { SvelteMap } from 'svelte/reactivity';
+import { page } from '$app/state';
 import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 
 // How every form with a schema checks what people type: `{@attach formValidation(signUp, signUpSchema)}`.
@@ -18,13 +20,18 @@ import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 //   a screen reader hears what is wrong (src/lib/components/forms/form-field.svelte links each
 //   field to its errors). On a phone or tablet the field is scrolled into view instead: focusing
 //   it would bring up the keyboard over the error beneath it.
-// - What they type is not lost, nor taken for saved when it is not (src/lib/unsaved-changes.svelte.ts).
-//   A form is a draft unless it says otherwise: kept while they move around the app, with the
-//   browser asking before the tab closes. A form that edits something already saved passes
-//   `{ edits: true }`: leaving the page asks first, and leaving undoes the edit. A form where any
-//   question would only get in the way passes `{ warnBeforeLeaving: false }`, and says why. The
-//   changes count as sent once a submission ends without errors on its fields, or the form is
-//   reset.
+// - What happens to something typed and not sent follows from where the form is, and from nothing
+//   else, so no form has a setting to get wrong and nothing is guessed from what its fields hold
+//   (src/lib/unsaved-changes.svelte.ts). A form has changes while a field differs from what it
+//   opened with, so a save that fails leaves them changed.
+//   - On a page, it is a draft of something new, such as a note. Found again it can only be read
+//     as not sent, so it is kept while they move around the app, and nothing asks. A form that
+//     changes something saved would look saved when found again, so it never sits on a page:
+//     src/validation-rules.db.spec.ts ("where forms live") fails on one that does.
+//   - In a dialog, closing the dialog forgets it, without asking.
+//   A password never counts as a change, and a form with one is forgotten when it is left. So is
+//   every form on the public pages. Closing the tab with a draft anywhere gets the browser's own
+//   question.
 //
 // It only ever checks in the browser (`preflightOnly`). Without it, SvelteKit sends each check to
 // the server, where it runs the schema before the access wrapper and outside the rate limits: a
@@ -32,7 +39,7 @@ import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 // on a `validate()` or `preflight()` call anywhere else.
 
 /** A Standard Schema, as remote forms take it, with the parts this uses. */
-type Schema<Input> = {
+export type FormSchema<Input> = {
 	readonly '~standard': {
 		readonly version: 1;
 		readonly vendor: string;
@@ -49,39 +56,26 @@ type Issue = {
 	readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[];
 };
 
+/** Drafts left on a page that is no longer open, each with the function that stops tracking it. */
+const waiting = new SvelteMap<object, () => void>();
+
 /** The parts of a remote form this uses. */
-type Form<Input> = {
+export type ValidatedForm<Input> = {
 	readonly pending: number;
-	preflight(schema: Schema<Input>): unknown;
+	readonly fields: { set(input: Record<string, never>): unknown };
+	preflight(schema: FormSchema<Input>): unknown;
 	validate(options: { preflightOnly: boolean }): Promise<void>;
 };
 
-type Options =
-	/** Edits something already saved: leaving the page asks first, and undoes the edit. */
-	| { edits: true; warnBeforeLeaving?: never }
-	/** Asks nothing before the page is left, not even as the tab closes. Say why. */
-	| { warnBeforeLeaving: false; edits?: never }
-	| { edits?: never; warnBeforeLeaving?: never };
-
-/**
- * What each form held when it was last sent, or when it first opened. A form keeps what was typed
- * for as long as the tab has the app loaded, so this is kept with it, not with the page: coming
- * back to a page with a draft must still count the draft as not sent.
- */
-const sentValues = new WeakMap<object, string>();
-
 /**
  * Checks the form with its schema as people fill it in, holding back what is said about empty
- * fields until a submission is refused, takes them to the first mistake when one is, and asks
- * before they leave with changes not sent.
+ * fields until a submission is refused, takes them to the first mistake when one is, and keeps or
+ * forgets what was typed and not sent, by where the form is.
  */
 export function formValidation<Input>(
-	form: Form<Input>,
-	schema: Schema<Input>,
-	options: Options = {}
+	form: ValidatedForm<Input>,
+	schema: FormSchema<Input>
 ): Attachment<HTMLFormElement> {
-	const edits = options.edits === true;
-	const warnBeforeLeaving = options.warnBeforeLeaving !== false;
 	return (element) => {
 		// Empty fields count from the moment the form is sent, so a check started just before (by
 		// leaving the last field to click the button) cannot take back what the submission found.
@@ -101,27 +95,32 @@ export function formValidation<Input>(
 			},
 			{ capture: true }
 		);
+		const kind =
+			element.closest('[role="dialog"], [role="alertdialog"]') !== null ? 'dialog' : 'draft';
+		// Only a draft is kept, and only where it is safe to: no password, and not on a public page,
+		// which the next person to sign in on this tab may also open.
+		const kept =
+			kind === 'draft' &&
+			element.querySelector('input[type="password"]') === null &&
+			!untrack(() => page.route.id ?? '').startsWith('/(public)');
+
+		// A dialog's form opens afresh each time: forgetting what was typed (below, as it closes) leaves
+		// what was said about it, which a reset takes away.
+		if (kind === 'dialog') element.reset();
+
+		// This form is on the page again: it speaks for its own draft from here.
+		untrack(() => waiting.get(form))?.();
+		waiting.delete(form);
 		// Not while a submission is on its way: one that sends them elsewhere when it is done must not
-		// be asked about. An edit is undone by a reset, which puts back what `field.as(…, saved)` says.
-		const values = () =>
-			JSON.stringify([...new FormData(element)].filter(([, value]) => typeof value === 'string'));
-		const markSent = () => void sentValues.set(form, values());
-		if (!sentValues.has(form)) markSent();
-		const stopTracking = warnBeforeLeaving
-			? trackUnsaved({
-					unsaved: () => form.pending === 0 && values() !== sentValues.get(form),
-					undo: edits
-						? () => {
-								element.reset();
-							}
-						: undefined
-				})
-			: () => {};
+		// be asked about.
+		const stopTracking = trackUnsaved({
+			kind,
+			unsaved: () => form.pending === 0 && changed(element),
+			discard: () => element.reset()
+		});
 
 		const stopReset = on(element, 'reset', () => {
 			reportEmpty = false;
-			// The reset event comes before the fields are emptied.
-			setTimeout(markSent);
 		});
 
 		// A submission is over when nothing is pending any more: the browser's check refused it, or
@@ -139,9 +138,8 @@ export function formValidation<Input>(
 					'[aria-invalid="true"]:not([type="hidden"])'
 				);
 				reportEmpty = mistake !== null;
-				if (mistake === null) {
-					markSent();
-				} else if (matchMedia('(pointer: coarse)').matches) {
+				if (mistake === null) return;
+				if (matchMedia('(pointer: coarse)').matches) {
 					const field = mistake.closest('[data-slot="field"]') ?? mistake;
 					const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 					field.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' });
@@ -157,15 +155,28 @@ export function formValidation<Input>(
 			stopSubmit();
 			stopReset();
 			stopTracking();
+			// A remote form keeps what was typed for as long as the tab has the app loaded.
+			const forget = () => {
+				waiting.get(form)?.();
+				waiting.delete(form);
+				form.fields.set({});
+			};
+			if (kept && changed(element)) {
+				// The draft waits for them, and still counts if the tab closes from another page.
+				waiting.set(form, trackUnsaved({ kind, unsaved: () => true, discard: forget }));
+			} else {
+				// So the form opens next time with what is saved, and no password stays in memory.
+				forget();
+			}
 		};
 	};
 }
 
 /** The schema, leaving out what it says about empty fields unless `reportEmpty()`. */
 function holdingEmptyFields<Input>(
-	schema: Schema<Input>,
+	schema: FormSchema<Input>,
 	reportEmpty: () => boolean
-): Schema<Input> {
+): FormSchema<Input> {
 	return {
 		'~standard': {
 			version: schema['~standard'].version,
@@ -180,6 +191,35 @@ function holdingEmptyFields<Input>(
 			}
 		}
 	};
+}
+
+/**
+ * Whether a field differs from what the form opened with, which is what a reset would put back.
+ * Hidden values and buttons are not typed; passwords are left out on purpose.
+ */
+function changed(element: HTMLFormElement) {
+	return [...element.elements].some((control) => {
+		if (control instanceof HTMLTextAreaElement) return control.value !== control.defaultValue;
+		if (control instanceof HTMLSelectElement)
+			return [...control.options].some((option) => option.selected !== option.defaultSelected);
+		if (!(control instanceof HTMLInputElement)) return false;
+		switch (control.type) {
+			case 'checkbox':
+			case 'radio':
+				return control.checked !== control.defaultChecked;
+			case 'file':
+				return (control.files?.length ?? 0) > 0;
+			case 'hidden':
+			case 'password':
+			case 'submit':
+			case 'reset':
+			case 'button':
+			case 'image':
+				return false;
+			default:
+				return control.value !== control.defaultValue;
+		}
+	});
 }
 
 function valueAt(data: unknown, path: Issue['path'] = []): unknown {

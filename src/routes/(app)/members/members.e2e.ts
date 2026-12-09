@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { Browser, Page } from '@playwright/test';
 import {
+	authFile,
 	CLIENT_ADDRESS_HEADER,
 	deleteUser,
 	expect,
@@ -185,4 +186,26 @@ test('an existing user answers on the invitation page; a cancelled invitation st
 		await deleteUser(existing.email);
 		await deleteUser(owner.email);
 	}
+});
+
+test.describe('an invitation typed but not sent', () => {
+	// Nothing here changes the shared account or its workspace.
+	test.use({ storageState: authFile });
+
+	test('waits for them while they go elsewhere in the app, though its role opens with a value', async ({
+		page
+	}) => {
+		const address = `e2e-unsent-${crypto.randomUUID()}@example.com`;
+		const link = (name: string) =>
+			page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+		await page.goto('/members');
+		await page.getByLabel('Email').fill(address);
+
+		await link('Home').click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+
+		await link('Members').click();
+		await expect(page.getByLabel('Email')).toHaveValue(address);
+	});
 });

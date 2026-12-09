@@ -1,27 +1,34 @@
 import { SvelteSet } from 'svelte/reactivity';
-import { afterNavigate, beforeNavigate, goto, type NavigationTarget } from '$app/navigation';
+import { beforeNavigate, type NavigationTarget } from '$app/navigation';
 
-// Keeps what people type from being lost, or from looking saved when it is not.
+// Keeps what people type from being lost without their knowing, or from looking saved when it is
+// not. formValidation (src/lib/form-validation.svelte.ts) registers every form with
+// `trackUnsaved`, and tells which kind it is from where the form is:
 //
-// A remote form keeps what was typed in memory for as long as the tab has the app loaded, so
-// moving around inside the app loses nothing. Forms come in two kinds, and formValidation
-// (src/lib/form-validation.svelte.ts) registers each with `trackUnsaved`:
+// - On a page, a draft of something new such as a note: it waits for them while they move around
+//   the app, so nothing asks.
+// - In a dialog: closing the dialog forgets it.
 //
-// - A draft (the default), for something new such as a note: it waits for them while they move
-//   around the app. Only closing the tab, reloading or leaving the app would lose it, and then the
-//   browser asks first, in words no page can change. So does an edit.
-// - An edit, of something already saved such as their name: kept in memory, it would look saved
-//   when they came back. So leaving the page asks first, in UnsavedChangesDialog (shown by the
-//   root layout, which calls `guardUnsavedChanges()`), and leaving undoes the edit.
+// A form that changes something saved is always in a dialog: kept on a page, it would look saved
+// when they came back (src/validation-rules.db.spec.ts, "where forms live").
+//
+// Closing the tab, reloading or leaving the app would lose any of them, and then the browser asks
+// first, in words no page can change. Changing workspace would carry drafts into the wrong one, so
+// it asks too (`discardingUnsaved`, in UnsavedChangesDialog, shown by the root layout, which calls
+// `guardUnsavedChanges()`), and going on forgets them.
+//
+// Only the signed-in app asks. The public pages (sign-in, sign-up and the like) hold a few words
+// quick to type again, and their links lead to each other.
 //
 // Forms register only in the browser (attachments never run on the server), so this module-level
 // set is never shared between requests.
 
 type Tracked = {
-	/** Whether it holds changes not sent. */
+	kind: 'draft' | 'dialog';
+	/** Whether it holds changes not saved. */
 	unsaved(): boolean;
-	/** For an edit: puts back what is saved. */
-	undo?: () => void;
+	/** Puts it back to how it opened. */
+	discard(): void;
 };
 
 const forms = new SvelteSet<Tracked>();
@@ -35,13 +42,15 @@ export function trackUnsaved(form: Tracked) {
 }
 
 const unsaved = () => [...forms].filter((form) => form.unsaved());
+/** What would be carried along by mistake: a dialog's form goes when its dialog closes. */
+const onPages = () => unsaved().filter((form) => form.kind !== 'dialog');
 
-/** Set while they go on after saying they will leave, so nothing asks again. */
+/** Set once the app is being left on purpose, so the browser does not ask as it goes. */
 let leaving = false;
 
 /**
  * Loads another page of the app afresh, without asking about anything unsaved: everything kept
- * in memory goes. Signing out uses it, so the next person on the tab finds nothing typed.
+ * in memory goes. Signing out uses it, so the next person on the tab finds nothing from before.
  */
 export function leaveApp(url: string) {
 	leaving = true;
@@ -54,8 +63,8 @@ const signedIn = (target: NavigationTarget | null) =>
 const isPublic = (target: NavigationTarget | null) => /^\/\(public\)/.test(target?.route.id ?? '');
 
 class UnsavedChangesGuard {
-	/** Where they were going, while the dialog asks whether to go. */
-	#go = $state<(() => unknown) | null>(null);
+	/** What the dialog is asking about: what to do if they go on, and if they stay. */
+	#question = $state<{ leave: () => void; stay: () => void } | null>(null);
 
 	constructor() {
 		beforeNavigate((navigation) => {
@@ -70,10 +79,9 @@ class UnsavedChangesGuard {
 				return;
 			}
 
-			const changed = unsaved();
-			if (changed.length === 0) return;
+			if (!signedIn(navigation.from) || unsaved().length === 0) return;
 
-			// Leaving the app loses drafts and edits alike: cancelling it makes the browser ask.
+			// Closing the tab, reloading or leaving the app: cancelling it makes the browser ask.
 			if (navigation.type === 'leave') {
 				navigation.cancel();
 				return;
@@ -84,47 +92,57 @@ class UnsavedChangesGuard {
 				navigation.cancel();
 				const to = navigation.to?.url;
 				if (to) setTimeout(() => location.assign(to));
-				return;
 			}
-			// Drafts wait in memory while they go elsewhere in the app.
-			if (!changed.some((form) => form.undo)) return;
-
-			navigation.cancel();
-			if (navigation.to === null) return;
-			const to = navigation.to.url;
-			if (navigation.type === 'popstate') {
-				const { delta } = navigation;
-				this.#go = () => history.go(delta);
-			} else {
-				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the address SvelteKit was already going to
-				this.#go = () => goto(to);
-			}
-		});
-		afterNavigate(() => {
-			leaving = false;
+			// Elsewhere in the app nothing asks: drafts wait in memory, and a dialog goes with its page.
 		});
 	}
 
 	/** Whether the dialog is asking. Setting it to false means they stay. */
 	get asking() {
-		return this.#go !== null;
+		return this.#question !== null;
 	}
 
 	set asking(asking: boolean) {
-		if (!asking) this.#go = null;
+		if (asking) return;
+		const question = this.#question;
+		this.#question = null;
+		question?.stay();
 	}
 
-	/** They leave anyway: undo the edits, so nothing looks saved that is not, and go. */
+	/** They go on anyway. */
 	leave = () => {
-		for (const form of unsaved()) form.undo?.();
-		const go = this.#go;
-		this.#go = null;
-		leaving = true;
-		void go?.();
+		const question = this.#question;
+		this.#question = null;
+		question?.leave();
 	};
+
+	/** Asks whether to go on and lose the drafts on pages. Answers at once if there are none. */
+	discarding() {
+		if (onPages().length === 0) return Promise.resolve(true);
+		return new Promise<boolean>((resolve) => {
+			this.#question = {
+				leave: () => {
+					for (const form of onPages()) form.discard();
+					resolve(true);
+				},
+				stay: () => resolve(false)
+			};
+		});
+	}
 }
+
+let guard: UnsavedChangesGuard | undefined;
 
 /** Guards every navigation of the app. Call once, while the root layout initialises. */
 export function guardUnsavedChanges() {
-	return new UnsavedChangesGuard();
+	guard = new UnsavedChangesGuard();
+	return guard;
+}
+
+/**
+ * Before something that changes what the pages are about, such as switching workspace: asks
+ * whether to lose what is typed and not saved, and forgets it if so. False means they stay.
+ */
+export function discardingUnsaved() {
+	return guard?.discarding() ?? Promise.resolve(true);
 }

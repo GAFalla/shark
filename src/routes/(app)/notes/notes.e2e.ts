@@ -145,6 +145,17 @@ test.describe('a note typed but not added', () => {
 		expect(await closeTab(page)).toBe(true);
 	});
 
+	test('leads the browser to ask when the tab closes from another page', async ({ page }) => {
+		await page.goto('/notes');
+		await page.getByLabel('New note').click();
+		await page.keyboard.type('Half a thought');
+		await link(page, 'Home').click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByLabel('Loading')).toBeHidden();
+
+		expect(await closeTab(page)).toBe(true);
+	});
+
 	test('once added, leaves nothing to ask about', async ({ page }) => {
 		const text = uniqueText('Sent note');
 		await addNote(page, text);

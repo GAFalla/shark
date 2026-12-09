@@ -29,10 +29,7 @@
 			// password rather than keep it for the rest of the visit.
 			if (await form.submit()) form.fields.set({});
 		})}
-		{@attach formValidation(signIn, signInSchema, {
-			// An address and a password are quick to type again, and its links lead to the other sign-in pages.
-			warnBeforeLeaving: false
-		})}
+		{@attach formValidation(signIn, signInSchema)}
 		novalidate
 		class="flex flex-col gap-gutter"
 	>

@@ -119,21 +119,14 @@ test.describe('signed out', () => {
 		// This test signs out, so it uses an account of its own, not the shared one.
 		const account = newAccount('forget');
 		const accountMenu = () => page.getByRole('button', { name: `Account ${account.name}` });
-		const openAccountPage = async () => {
-			await accountMenu().click();
-			await page.getByRole('menuitem', { name: 'Account' }).click();
-			await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
-		};
 
 		try {
 			await signUpAndConfirm(page, account);
 
-			// Typed and never sent: their current password, and a note.
+			// Typed and never sent: a note.
 			const notes = page
 				.getByRole('navigation', { name: 'Main' })
 				.getByRole('link', { name: 'Notes' });
-			await openAccountPage();
-			await page.getByLabel('Current password').fill(account.password);
 			await notes.click();
 			await page.getByLabel('New note').fill('Not for the next person');
 
@@ -149,8 +142,6 @@ test.describe('signed out', () => {
 			await expect(page.getByText(`Signed in as ${account.name}`)).toBeVisible();
 			await notes.click();
 			await expect(page.getByLabel('New note')).toHaveValue('');
-			await openAccountPage();
-			await expect(page.getByLabel('Current password')).toHaveValue('');
 		} finally {
 			await deleteUser(account.email);
 		}

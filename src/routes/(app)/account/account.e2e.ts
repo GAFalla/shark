@@ -31,35 +31,49 @@ test('a person renames themselves, changes password and email, then deletes thei
 		await page.getByRole('menuitem', { name: 'Account' }).click();
 		await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
 
+		// The page shows what is saved; each change is made in a dialog.
+		const changing = page.getByRole('dialog');
+
 		// Name: shown everywhere straight away.
-		await page.getByRole('textbox', { name: 'Name' }).fill('Avery Renamed');
-		await page.getByRole('button', { name: 'Save name' }).click();
+		await page.getByRole('button', { name: 'Change name' }).click();
+		await expect(changing.getByLabel('Name')).toHaveValue(account.name);
+		await changing.getByLabel('Name').fill('Avery Renamed');
+		await changing.getByRole('button', { name: 'Save name' }).click();
 		await expect(page.getByText('Name saved')).toBeVisible();
+		await expect(changing).toBeHidden();
+		await expect(
+			page.getByRole('main').getByRole('listitem').filter({ hasText: 'Avery Renamed' })
+		).toBeVisible();
 		await expect(accountMenu).toContainText('Avery Renamed');
 
-		// Password: the current one is checked first.
-		await page.getByLabel('Current password').fill('not-my-password');
-		await page.getByLabel('New password').fill(newPassword);
-		await page.getByRole('button', { name: 'Change password' }).click();
-		await expect(page.getByText('That is not your current password.')).toBeVisible();
-		await page.getByLabel('Current password').fill(account.password);
-		await page.getByLabel('New password').fill(newPassword);
-		await page.getByRole('button', { name: 'Change password' }).click();
+		// Password: the current one is checked first, and the dialog stays open to try again.
+		await page.getByRole('main').getByRole('button', { name: 'Change password' }).click();
+		await changing.getByLabel('Current password').fill('not-my-password');
+		await changing.getByLabel('New password').fill(newPassword);
+		await changing.getByRole('button', { name: 'Change password' }).click();
+		await expect(changing.getByText('That is not your current password.')).toBeVisible();
+		await changing.getByLabel('Current password').fill(account.password);
+		await changing.getByLabel('New password').fill(newPassword);
+		await changing.getByRole('button', { name: 'Change password' }).click();
 		await expect(page.getByText('Password changed.')).toBeVisible();
+		await expect(changing).toBeHidden();
 		// They are told by email, with a way to reset it if it was not them.
 		expect(await linkFromEmail(account.email, 'Your password was changed')).toMatch(
 			/\/forgot-password$/
 		);
 
 		// Email: the current address approves, then the new one confirms.
-		await page.getByLabel('New email address').fill(newEmail);
-		await page.getByRole('button', { name: 'Send link' }).click();
+		await page.getByRole('button', { name: 'Change email address' }).click();
+		await changing.getByLabel('New email address').fill(newEmail);
+		await changing.getByRole('button', { name: 'Send link' }).click();
 		await expect(page.getByText(`Check ${account.email} for a link`)).toBeVisible();
 		await page.goto(await linkFromEmail(account.email, 'Approve changing your email address'));
 		await expect(page.getByRole('status').filter({ hasText: 'Change approved' })).toBeVisible();
 		await page.goto(await linkFromEmail(newEmail, 'Confirm your new email address'));
 		await expect(page.getByText('Your email address has changed.')).toBeVisible();
-		await expect(page.getByText(`You sign in with ${newEmail}.`)).toBeVisible();
+		await expect(
+			page.getByRole('main').getByRole('listitem').filter({ hasText: newEmail })
+		).toBeVisible();
 
 		// Deleting needs the password, which is now the new one.
 		await page.getByRole('button', { name: 'Delete account' }).click();
@@ -118,40 +132,61 @@ test('deleting an account forgets what was typed, for whoever uses the tab next'
 	}
 });
 
-test.describe('a name changed but not saved', () => {
+test.describe('a change started in a dialog and not saved', () => {
 	// The shared account is safe here: nothing is saved.
 	test.use({ storageState: authFile });
 
-	test('asks before leaving, and leaving puts back the saved name', async ({ page }) => {
+	test('closing the dialog forgets it, without asking', async ({ page }) => {
 		await page.goto('/account');
-		const name = page.getByRole('textbox', { name: 'Name' });
-		const saved = await name.inputValue();
-		await name.fill('Not Saved Yet');
+		const changing = page.getByRole('dialog');
 
-		const notes = page
-			.getByRole('navigation', { name: 'Main' })
-			.getByRole('link', { name: 'Notes' });
-		await notes.click();
-		const asking = page.getByRole('alertdialog', { name: 'Leave without saving?' });
-		await expect(asking).toBeVisible();
-		// Staying is the safe answer, so it is where focus starts.
-		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
-		await asking.getByRole('button', { name: 'Stay' }).click();
-		await expect(asking).toBeHidden();
-		await expect(page).toHaveURL(/\/account$/);
-		await expect(name).toHaveValue('Not Saved Yet');
+		await page.getByRole('button', { name: 'Change name' }).click();
+		await changing.getByLabel('Name').fill('Not Saved Yet');
+		await changing.getByRole('button', { name: 'Cancel' }).click();
+		await expect(changing).toBeHidden();
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+		// Next time it opens with the name as saved.
+		await page.getByRole('button', { name: 'Change name' }).click();
+		await expect(changing.getByLabel('Name')).toHaveValue(sharedUser.name);
+		await page.keyboard.press('Escape');
+		await expect(changing).toBeHidden();
 
-		await notes.click();
-		await asking.getByRole('button', { name: 'Leave without saving' }).click();
-		await expect(page).toHaveURL(/\/notes$/);
+		// A refused password goes too, along with what was said about it.
+		await page.getByRole('main').getByRole('button', { name: 'Change password' }).click();
+		await changing.getByLabel('Current password').fill('not-my-password');
+		await changing.getByLabel('New password').fill('a-brand-new-password');
+		await changing.getByRole('button', { name: 'Change password' }).click();
+		await expect(changing.getByText('That is not your current password.')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(changing).toBeHidden();
+		await page.getByRole('main').getByRole('button', { name: 'Change password' }).click();
+		await expect(changing.getByLabel('Current password')).toHaveValue('');
+		await expect(changing.getByLabel('New password')).toHaveValue('');
+		await expect(changing.getByText('That is not your current password.')).toBeHidden();
+	});
 
-		// Back on the page, the field shows the name as saved, as everyone else sees it…
-		await page.getByRole('button', { name: /^Account / }).click();
-		await page.getByRole('menuitem', { name: 'Account' }).click();
-		await expect(name).toHaveValue(saved);
-		// …and there is nothing left to ask about.
-		await notes.click();
-		await expect(page).toHaveURL(/\/notes$/);
-		await expect(asking).toBeHidden();
+	test('a save that fails keeps the dialog open, and the page shows what is saved', async ({
+		page
+	}) => {
+		await page.goto('/account');
+		await page.route(
+			(url) => url.pathname.startsWith('/_app/remote/'),
+			(route) =>
+				route.request().method() === 'POST'
+					? route.fulfill({ status: 500, body: 'Server down' })
+					: route.continue()
+		);
+		const changing = page.getByRole('dialog');
+		await page.getByRole('button', { name: 'Change name' }).click();
+		await changing.getByLabel('Name').fill('Not Saved Yet');
+		await changing.getByRole('button', { name: 'Save name' }).click();
+		await expect(page.getByText('Could not save your name')).toBeVisible();
+		await expect(changing.getByLabel('Name')).toHaveValue('Not Saved Yet');
+
+		await changing.getByRole('button', { name: 'Cancel' }).click();
+		await expect(
+			page.getByRole('main').getByRole('listitem').filter({ hasText: 'Change name' })
+		).toContainText(sharedUser.name);
+		await expect(page.getByText('Not Saved Yet')).toBeHidden();
 	});
 });

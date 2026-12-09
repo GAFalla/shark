@@ -26,10 +26,7 @@
 			// coming back to sign up shows an empty form, not their password.
 			if (await form.submit()) form.fields.set({});
 		})}
-		{@attach formValidation(signUp, signUpSchema, {
-			// A name, an address and a password are quick to type again, and its links lead to the other sign-in pages.
-			warnBeforeLeaving: false
-		})}
+		{@attach formValidation(signUp, signUpSchema)}
 		novalidate
 		class="flex flex-col gap-gutter"
 	>

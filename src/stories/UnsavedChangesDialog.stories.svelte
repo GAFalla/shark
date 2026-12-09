@@ -3,8 +3,8 @@
 	import { expect, fn, userEvent, within } from 'storybook/test';
 	import UnsavedChangesDialog from '#lib/components/forms/unsaved-changes-dialog.svelte';
 
-	// What src/lib/unsaved-changes.svelte.ts shows when someone follows a link away from an edit
-	// not saved. The end-to-end tests in src/routes/(app)/account/ show it doing that.
+	// What src/lib/unsaved-changes.svelte.ts shows before something typed and not saved would be
+	// lost. The end-to-end test in src/routes/(app)/workspaces.e2e.ts shows it doing that.
 
 	const { Story } = defineMeta({
 		title: 'Forms/Unsaved changes dialog',
@@ -20,9 +20,9 @@
 		const body = within(canvasElement.ownerDocument.body);
 		const asking = await body.findByRole('alertdialog', { name: 'Leave without saving?' });
 		await expect(asking).toHaveAccessibleDescription(
-			'Your changes here are not saved. If you leave, they will be undone.'
+			'What you have typed is not saved. If you go on, it will be lost.'
 		);
-		// Where focus starts (on Stay) is checked as it opens, in src/routes/(app)/account/account.e2e.ts.
+		// Where focus starts (on Stay) is checked as it opens, in src/routes/(app)/workspaces.e2e.ts.
 
 		await userEvent.click(within(asking).getByRole('button', { name: 'Leave without saving' }));
 		await expect(args.onleave).toHaveBeenCalledOnce();

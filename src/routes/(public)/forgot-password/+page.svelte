@@ -31,10 +31,7 @@
 		</Card.Header>
 		<form
 			{...requestPasswordReset}
-			{@attach formValidation(requestPasswordReset, forgotPasswordSchema, {
-				// An address is quick to type again, and its links lead to the other sign-in pages.
-				warnBeforeLeaving: false
-			})}
+			{@attach formValidation(requestPasswordReset, forgotPasswordSchema)}
 			novalidate
 			class="flex flex-col gap-gutter"
 		>
