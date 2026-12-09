@@ -1,5 +1,5 @@
 import { error, invalid, redirect } from '@sveltejs/kit';
-import { form, getRequestEvent, query } from '$app/server';
+import { command, form, getRequestEvent, query } from '$app/server';
 import {
 	forgotPasswordSchema,
 	resetPasswordSchema,
@@ -100,11 +100,14 @@ export const resetPassword = form(
 	})
 );
 
-// Public on purpose: signing out twice, or with an expired session, should end on the sign-in
-// page instead of a 401. Better Auth clears the cookie whether or not a session exists.
-export const signOut = form(
+// Public on purpose: signing out twice, or with an expired session, should still end signed out
+// instead of with a 401. Better Auth clears the cookie whether or not a session exists.
+//
+// A command, not a form, so the page can then load the sign-in page afresh (`leaveApp`): a
+// form's redirect moves within the app, which keeps in memory everything typed and not sent,
+// passwords included, for whoever signs in on the same tab next.
+export const signOut = command(
 	anonymous(async () => {
 		await auth.api.signOut({ headers: getRequestEvent().request.headers });
-		redirect(303, '/sign-in');
 	})
 );

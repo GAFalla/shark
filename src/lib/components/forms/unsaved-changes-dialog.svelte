@@ -2,8 +2,9 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 
-	// Asks whether to leave a page with changes not yet sent (src/lib/unsaved-changes.svelte.ts).
-	// Staying is the safe answer, so focus starts on it: Enter keeps what they typed, as Escape does.
+	// Asks whether to leave a page with an edit not saved (src/lib/unsaved-changes.svelte.ts);
+	// leaving undoes it. Staying is the safe answer, so focus starts on it: Enter keeps the edit, as
+	// Escape does.
 
 	let { open = $bindable(false), onleave }: { open?: boolean; onleave: () => void } = $props();
 

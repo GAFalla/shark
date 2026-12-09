@@ -100,55 +100,57 @@ test("another user can neither see nor delete someone's note", async ({ page, br
 });
 
 test.describe('a note typed but not added', () => {
-	const home = (page: Page) =>
-		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' });
+	const link = (page: Page, name: string) =>
+		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
 
-	test('is not lost by following a link without being asked', async ({ page }) => {
+	/** Closes the tab as a person would, and says whether the browser asked first. */
+	async function closeTab(page: Page) {
+		let asked = false;
+		page.once('dialog', (dialog) => {
+			asked = dialog.type() === 'beforeunload';
+			void dialog.accept();
+		});
+		await page.close({ runBeforeUnload: true });
+		// Closing does not wait for the page to unload; the question, if any, comes first.
+		await expect.poll(() => page.isClosed()).toBe(true);
+		return asked;
+	}
+
+	test('waits for them while they go elsewhere in the app', async ({ page }) => {
 		const text = uniqueText('Unsent note');
 		await page.goto('/notes');
 		await page.getByLabel('New note').fill(text);
 
-		await home(page).click();
-		const asking = page.getByRole('alertdialog', { name: 'Leave this page?' });
-		await expect(asking).toBeVisible();
-		// Staying is the safe answer, so it is where focus starts.
-		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
-		await asking.getByRole('button', { name: 'Stay' }).click();
-		await expect(asking).toBeHidden();
-		await expect(page).toHaveURL(/\/notes$/);
-		await expect(page.getByLabel('New note')).toHaveValue(text);
-
-		await home(page).click();
-		await asking.getByRole('button', { name: 'Leave page' }).click();
+		await link(page, 'Home').click();
 		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+
+		await link(page, 'Notes').click();
+		await expect(page.getByLabel('New note')).toHaveValue(text);
 	});
 
-	test('leads the browser to ask before the tab closes', async ({ page }) => {
+	test('leads the browser to ask before the tab closes, even after coming back to it', async ({
+		page
+	}) => {
 		await page.goto('/notes');
 		// Browsers only ask once someone has used the page, so type as a person would.
 		await page.getByLabel('New note').click();
 		await page.keyboard.type('Half a thought');
+		await link(page, 'Home').click();
+		await link(page, 'Notes').click();
+		await expect(page.getByLabel('New note')).toHaveValue('Half a thought');
+		// SvelteKit leaves the question to the browser alone while a navigation is still finishing.
+		await expect(page.getByLabel('Loading')).toBeHidden();
 
-		const asked = new Promise<string>((resolve) => {
-			page.once('dialog', (dialog) => {
-				resolve(dialog.type());
-				void dialog.accept();
-			});
-		});
-		await page.close({ runBeforeUnload: true });
-		expect(await asked).toBe('beforeunload');
+		expect(await closeTab(page)).toBe(true);
 	});
 
 	test('once added, leaves nothing to ask about', async ({ page }) => {
 		const text = uniqueText('Sent note');
 		await addNote(page, text);
-
-		await home(page).click();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByRole('alertdialog')).toBeHidden();
-
-		await page.goto('/notes');
 		await page.getByRole('button', { name: `Delete note: ${text}` }).click();
 		await expect(page.getByText(text)).toBeHidden();
+
+		expect(await closeTab(page)).toBe(false);
 	});
 });
