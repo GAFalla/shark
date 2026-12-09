@@ -99,6 +99,37 @@ test("another user can neither see nor delete someone's note", async ({ page, br
 	await expect(page.getByText(text)).toBeHidden();
 });
 
+test('a note typed while the last one is being saved stays in the form', async ({ page }) => {
+	const text = uniqueText('First note');
+	await page.goto('/notes');
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+
+	// Hold the submission, as a slow connection would.
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.pathname.startsWith('/_app/remote/'),
+		async (route) => {
+			if (route.request().method() === 'POST') await held;
+			await route.continue();
+		}
+	);
+
+	await page.getByLabel('New note').fill(text);
+	await page.getByRole('button', { name: 'Add note' }).click();
+	await expect(page.getByText(text)).toBeVisible();
+	await page.getByLabel('New note').fill('The next thought');
+
+	release();
+	await expect(page.getByText('Note added')).toBeVisible();
+	// The form is emptied when a note is added, but not of what was typed since.
+	await expect(page.getByLabel('New note')).toHaveValue('The next thought');
+
+	await page.unrouteAll({ behavior: 'wait' });
+	await page.getByRole('button', { name: `Delete note: ${text}` }).click();
+	await expect(page.getByText(text)).toBeHidden();
+});
+
 test.describe('a note typed but not added', () => {
 	const link = (page: Page, name: string) =>
 		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });

@@ -1,8 +1,14 @@
 import type { Preview } from '@storybook/sveltekit';
+import { configure } from 'storybook/test';
 import '../src/routes/layout.css';
 
 /** Set by the Vitest projects in vite.config.ts, which run every story in each theme. */
 declare const __STORY_THEME__: 'light' | 'dark' | undefined;
+
+// How long `waitFor` and `findBy…` wait in a story's play function. Dialogs fade in and toasts
+// slide in, and with every story running in both themes at once the default second is sometimes
+// not enough, which fails a story that has nothing wrong with it.
+configure({ asyncUtilTimeout: 5000 });
 
 const preview: Preview = {
 	parameters: {

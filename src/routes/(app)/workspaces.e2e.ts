@@ -35,8 +35,6 @@ test('a user creates a workspace, and each workspace keeps its own notes', async
 		await page.getByLabel('New note').fill(note);
 		await page.getByRole('button', { name: 'Add note' }).click();
 		await expect(page.getByText(note)).toBeVisible();
-		// The note shows before it is saved, and the form empties once it is: wait for that.
-		await expect(page.getByText('Note added')).toBeVisible();
 
 		// A note typed and not added belongs to this workspace: switching asks first…
 		await page.getByLabel('New note').fill('Half a thought');
