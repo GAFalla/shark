@@ -29,6 +29,8 @@ import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 //     changes something saved would look saved when found again, so it never sits on a page:
 //     src/validation-rules.db.spec.ts ("where forms live") fails on one that does.
 //   - In a dialog, closing the dialog forgets it, without asking.
+//   A form that stays on the page is emptied once it has been sent, unless they have typed
+//   something else while it was on its way: that is the start of the next one, and stays.
 //   A password never counts as a change, and a form with one is forgotten when it is left. So is
 //   every form on the public pages. Closing the tab with a draft anywhere gets the browser's own
 //   question.
@@ -81,6 +83,8 @@ export function formValidation<Input>(
 		// leaving the last field to click the button) cannot take back what the submission found.
 		// They stop counting once a submission goes through, or the form is reset.
 		let reportEmpty = false;
+		// What the form held when it was last sent, to tell whether they have typed since.
+		let sent: string | null = null;
 		form.preflight(holdingEmptyFields(schema, () => reportEmpty));
 
 		const check = () => void form.validate({ preflightOnly: true });
@@ -92,6 +96,7 @@ export function formValidation<Input>(
 			'submit',
 			() => {
 				reportEmpty = true;
+				sent = entries(element);
 			},
 			{ capture: true }
 		);
@@ -119,8 +124,12 @@ export function formValidation<Input>(
 			discard: () => element.reset()
 		});
 
-		const stopReset = on(element, 'reset', () => {
+		const stopReset = on(element, 'reset', (event) => {
 			reportEmpty = false;
+			// A form is emptied once it has been sent (`form.element.reset()` in its `enhance`
+			// callback, which is still running, so the form is still pending). If they have typed
+			// something else while it was on its way, that stays: it is the start of the next one.
+			if (form.pending > 0 && sent !== null && entries(element) !== sent) event.preventDefault();
 		});
 
 		// A submission is over when nothing is pending any more: the browser's check refused it, or
@@ -191,6 +200,16 @@ function holdingEmptyFields<Input>(
 			}
 		}
 	};
+}
+
+/** Everything the form would send, as text to compare. A file counts by its name and size. */
+function entries(element: HTMLFormElement) {
+	return JSON.stringify(
+		[...new FormData(element)].map(([name, value]) => [
+			name,
+			typeof value === 'string' ? value : [value.name, value.size]
+		])
+	);
 }
 
 /**
