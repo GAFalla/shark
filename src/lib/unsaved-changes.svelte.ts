@@ -1,56 +1,92 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 
-// Asks before someone leaves a page holding a form with changes they have not sent.
+// Keeps what people type from being lost, or from looking saved when it is not.
 //
-// formValidation (src/lib/form-validation.svelte.ts) registers each form with `trackUnsaved`,
-// unless the form opts out. The root layout calls `guardUnsavedChanges()` once and shows
-// UnsavedChangesDialog while it asks. Following a link, going back and anything else inside the
-// app asks with that dialog; closing the tab, reloading or leaving the app gets the browser's
-// own question, whose wording no page can change.
+// A remote form keeps what was typed in memory for as long as the tab has the app loaded, so
+// moving around inside the app loses nothing. Forms come in two kinds, and formValidation
+// (src/lib/form-validation.svelte.ts) registers each with `trackUnsaved`:
+//
+// - A draft (the default), for something new such as a note: it waits for them while they move
+//   around the app. Only closing the tab, reloading or leaving the app would lose it, and then the
+//   browser asks first, in words no page can change. So does an edit.
+// - An edit, of something already saved such as their name: kept in memory, it would look saved
+//   when they came back. So leaving the page asks first, in UnsavedChangesDialog (shown by the
+//   root layout, which calls `guardUnsavedChanges()`), and leaving undoes the edit.
 //
 // Forms register only in the browser (attachments never run on the server), so this module-level
 // set is never shared between requests.
-const forms = new SvelteSet<() => boolean>();
 
-/** Registers a form's "has it changes not yet sent?" check. Returns a function that removes it. */
-export function trackUnsaved(isUnsaved: () => boolean) {
-	forms.add(isUnsaved);
+type Tracked = {
+	/** Whether it holds changes not sent. */
+	unsaved(): boolean;
+	/** For an edit: puts back what is saved. */
+	undo?: () => void;
+};
+
+const forms = new SvelteSet<Tracked>();
+
+/** Registers a form. Returns a function that removes it. */
+export function trackUnsaved(form: Tracked) {
+	forms.add(form);
 	return () => {
-		forms.delete(isUnsaved);
+		forms.delete(form);
 	};
 }
 
-function anyUnsaved() {
-	return [...forms].some((isUnsaved) => isUnsaved());
+const unsaved = () => [...forms].filter((form) => form.unsaved());
+
+/** Set while they go on after saying they will leave, so nothing asks again. */
+let leaving = false;
+
+/**
+ * Loads another page of the app afresh, without asking about anything unsaved: everything kept
+ * in memory goes. Signing out uses it, so the next person on the tab finds nothing typed.
+ */
+export function leaveApp(url: string) {
+	leaving = true;
+	location.assign(url);
 }
 
 class UnsavedChangesGuard {
 	/** Where they were going, while the dialog asks whether to go. */
 	#go = $state<(() => unknown) | null>(null);
-	/** Set while they go on after saying they will leave, so the guard lets it through. */
-	#leaving = false;
 
 	constructor() {
 		beforeNavigate((navigation) => {
-			if (this.#leaving || !anyUnsaved()) return;
-			navigation.cancel();
-			// Leaving the app: cancelling it is what makes the browser ask.
-			if (navigation.type === 'leave' || navigation.to === null) return;
+			if (leaving) return;
+			const changed = unsaved();
+			if (changed.length === 0) return;
 
+			// Leaving the app loses drafts and edits alike: cancelling it makes the browser ask.
+			if (navigation.type === 'leave') {
+				navigation.cancel();
+				return;
+			}
+			// A link out of the app: SvelteKit will not ask again as the page unloads, so go there
+			// plainly instead, and the browser asks as above.
+			if (navigation.willUnload) {
+				navigation.cancel();
+				const to = navigation.to?.url;
+				if (to) setTimeout(() => location.assign(to));
+				return;
+			}
+			// Drafts wait in memory while they go elsewhere in the app.
+			if (!changed.some((form) => form.undo)) return;
+
+			navigation.cancel();
+			if (navigation.to === null) return;
 			const to = navigation.to.url;
 			if (navigation.type === 'popstate') {
 				const { delta } = navigation;
 				this.#go = () => history.go(delta);
-			} else if (navigation.willUnload) {
-				this.#go = () => location.assign(to);
 			} else {
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the address SvelteKit was already going to
 				this.#go = () => goto(to);
 			}
 		});
 		afterNavigate(() => {
-			this.#leaving = false;
+			leaving = false;
 		});
 	}
 
@@ -63,11 +99,12 @@ class UnsavedChangesGuard {
 		if (!asking) this.#go = null;
 	}
 
-	/** They leave anyway: go where they were going. */
+	/** They leave anyway: undo the edits, so nothing looks saved that is not, and go. */
 	leave = () => {
+		for (const form of unsaved()) form.undo?.();
 		const go = this.#go;
 		this.#go = null;
-		this.#leaving = true;
+		leaving = true;
 		void go?.();
 	};
 }

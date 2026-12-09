@@ -30,7 +30,10 @@
 					toastFailure(m.account_name_failed(), caught);
 				}
 			})}
-			{@attach formValidation(renameAccount, renameSchema)}
+			{@attach formValidation(renameAccount, renameSchema, {
+				// Changes the name already saved: kept in memory, an edit would look saved when they came back.
+				edits: true
+			})}
 			novalidate
 			aria-labelledby="{uid}-heading"
 			class="grid gap-stack"

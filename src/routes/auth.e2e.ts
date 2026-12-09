@@ -3,6 +3,7 @@ import {
 	countEmails,
 	deleteUser,
 	expect,
+	hydrating,
 	linkFromEmail,
 	rateLimitCount,
 	sharedUser,
@@ -43,20 +44,22 @@ test.describe('signed in', () => {
 		page,
 		browser
 	}) => {
-		// Work out the URL of `getUser` in auth.remote.ts from the sign-out form beside it.
-		// Once hydrated, the form's action is URL-encoded: `?/remote=<file>%2FsignOut`.
-		await page.goto('/');
-		const form = page.locator('form[action*="signOut"]');
+		// Work out the URL of `getUser` in auth.remote.ts from the sign-in form beside it, as a
+		// signed-out visitor sees it. Once hydrated, the form's action is URL-encoded:
+		// `?/remote=<file>%2FsignIn`.
+		const anonymous = await browser.newContext({ storageState: signedOut });
+		const signInPage = hydrating(await anonymous.newPage());
+		await signInPage.goto('/sign-in');
+		const form = signInPage.locator('form[action*="signIn"]');
 		await expect(form).toHaveAttribute('action', /remote=/);
 		const file = (await form.getAttribute('action'))!.match(/remote=([^/%]+)(?:\/|%2F)/i)![1];
-		const getUser = new URL(`/_app/remote/${file}/getUser`, page.url()).href;
+		const getUser = new URL(`/_app/remote/${file}/getUser`, signInPage.url()).href;
 
 		const asUser = await page.request.get(getUser);
 		expect(await asUser.json()).toMatchObject({ type: 'result' });
 
 		// A caller without a session is refused, whichever page the call claims to come from.
 		// SvelteKit reports the error in the body; the HTTP status of a remote call stays 200.
-		const anonymous = await browser.newContext({ storageState: signedOut });
 		const claims: Record<string, string>[] = [{}, { 'x-sveltekit-pathname': '/sign-in' }];
 		for (const headers of claims) {
 			const response = await anonymous.request.get(getUser, { headers });
@@ -107,6 +110,47 @@ test.describe('signed out', () => {
 			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
 			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
+		} finally {
+			await deleteUser(account.email);
+		}
+	});
+
+	test('signing out forgets what was typed, for whoever uses the tab next', async ({ page }) => {
+		// This test signs out, so it uses an account of its own, not the shared one.
+		const account = newAccount('forget');
+		const accountMenu = () => page.getByRole('button', { name: `Account ${account.name}` });
+		const openAccountPage = async () => {
+			await accountMenu().click();
+			await page.getByRole('menuitem', { name: 'Account' }).click();
+			await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
+		};
+
+		try {
+			await signUpAndConfirm(page, account);
+
+			// Typed and never sent: their current password, and a note.
+			const notes = page
+				.getByRole('navigation', { name: 'Main' })
+				.getByRole('link', { name: 'Notes' });
+			await openAccountPage();
+			await page.getByLabel('Current password').fill(account.password);
+			await notes.click();
+			await page.getByLabel('New note').fill('Not for the next person');
+
+			// Signing out is deliberate: it asks nothing, and goes.
+			await accountMenu().click();
+			await page.getByRole('menuitem', { name: 'Sign out' }).click();
+			await expect(page).toHaveURL(/\/sign-in$/);
+
+			// Someone signs in on the same tab, and moves around the app without reloading it.
+			await page.getByLabel('Email').fill(account.email);
+			await page.getByLabel('Password').fill(account.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page.getByText(`Signed in as ${account.name}`)).toBeVisible();
+			await notes.click();
+			await expect(page.getByLabel('New note')).toHaveValue('');
+			await openAccountPage();
+			await expect(page.getByLabel('Current password')).toHaveValue('');
 		} finally {
 			await deleteUser(account.email);
 		}

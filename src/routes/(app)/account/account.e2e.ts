@@ -1,4 +1,5 @@
 import {
+	authFile,
 	deleteUser,
 	expect,
 	linkFromEmail,
@@ -78,4 +79,42 @@ test('a person renames themselves, changes password and email, then deletes thei
 		await deleteUser(account.email);
 		await deleteUser(newEmail);
 	}
+});
+
+test.describe('a name changed but not saved', () => {
+	// The shared account is safe here: nothing is saved.
+	test.use({ storageState: authFile });
+
+	test('asks before leaving, and leaving puts back the saved name', async ({ page }) => {
+		await page.goto('/account');
+		const name = page.getByRole('textbox', { name: 'Name' });
+		const saved = await name.inputValue();
+		await name.fill('Not Saved Yet');
+
+		const notes = page
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('link', { name: 'Notes' });
+		await notes.click();
+		const asking = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+		await expect(asking).toBeVisible();
+		// Staying is the safe answer, so it is where focus starts.
+		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
+		await asking.getByRole('button', { name: 'Stay' }).click();
+		await expect(asking).toBeHidden();
+		await expect(page).toHaveURL(/\/account$/);
+		await expect(name).toHaveValue('Not Saved Yet');
+
+		await notes.click();
+		await asking.getByRole('button', { name: 'Leave without saving' }).click();
+		await expect(page).toHaveURL(/\/notes$/);
+
+		// Back on the page, the field shows the name as saved, as everyone else sees it…
+		await page.getByRole('button', { name: /^Account / }).click();
+		await page.getByRole('menuitem', { name: 'Account' }).click();
+		await expect(name).toHaveValue(saved);
+		// …and there is nothing left to ask about.
+		await notes.click();
+		await expect(page).toHaveURL(/\/notes$/);
+		await expect(asking).toBeHidden();
+	});
 });

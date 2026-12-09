@@ -18,10 +18,13 @@ import { trackUnsaved } from '#lib/unsaved-changes.svelte.ts';
 //   a screen reader hears what is wrong (src/lib/components/forms/form-field.svelte links each
 //   field to its errors). On a phone or tablet the field is scrolled into view instead: focusing
 //   it would bring up the keyboard over the error beneath it.
-// - Someone leaving the page while the form holds changes they have not sent is asked first
-//   (src/lib/unsaved-changes.svelte.ts). The changes count as sent once a submission ends
-//   without errors on its fields, or the form is reset. A form where that question would only
-//   get in the way opts out with `{ warnBeforeLeaving: false }`, and says why.
+// - What they type is not lost, nor taken for saved when it is not (src/lib/unsaved-changes.svelte.ts).
+//   A form is a draft unless it says otherwise: kept while they move around the app, with the
+//   browser asking before the tab closes. A form that edits something already saved passes
+//   `{ edits: true }`: leaving the page asks first, and leaving undoes the edit. A form where any
+//   question would only get in the way passes `{ warnBeforeLeaving: false }`, and says why. The
+//   changes count as sent once a submission ends without errors on its fields, or the form is
+//   reset.
 //
 // It only ever checks in the browser (`preflightOnly`). Without it, SvelteKit sends each check to
 // the server, where it runs the schema before the access wrapper and outside the rate limits: a
@@ -53,10 +56,19 @@ type Form<Input> = {
 	validate(options: { preflightOnly: boolean }): Promise<void>;
 };
 
-type Options = {
-	/** Ask before leaving the page while the form holds changes not sent. On unless a form says why. */
-	warnBeforeLeaving?: boolean;
-};
+type Options =
+	/** Edits something already saved: leaving the page asks first, and undoes the edit. */
+	| { edits: true; warnBeforeLeaving?: never }
+	/** Asks nothing before the page is left, not even as the tab closes. Say why. */
+	| { warnBeforeLeaving: false; edits?: never }
+	| { edits?: never; warnBeforeLeaving?: never };
+
+/**
+ * What each form held when it was last sent, or when it first opened. A form keeps what was typed
+ * for as long as the tab has the app loaded, so this is kept with it, not with the page: coming
+ * back to a page with a draft must still count the draft as not sent.
+ */
+const sentValues = new WeakMap<object, string>();
 
 /**
  * Checks the form with its schema as people fill it in, holding back what is said about empty
@@ -66,8 +78,10 @@ type Options = {
 export function formValidation<Input>(
 	form: Form<Input>,
 	schema: Schema<Input>,
-	{ warnBeforeLeaving = true }: Options = {}
+	options: Options = {}
 ): Attachment<HTMLFormElement> {
+	const edits = options.edits === true;
+	const warnBeforeLeaving = options.warnBeforeLeaving !== false;
 	return (element) => {
 		// Empty fields count from the moment the form is sent, so a check started just before (by
 		// leaving the last field to click the button) cannot take back what the submission found.
@@ -87,21 +101,27 @@ export function formValidation<Input>(
 			},
 			{ capture: true }
 		);
-		// What the form held when it was last sent, or when it opened. Not while a submission is on
-		// its way: one that sends them elsewhere when it is done must not be asked about.
+		// Not while a submission is on its way: one that sends them elsewhere when it is done must not
+		// be asked about. An edit is undone by a reset, which puts back what `field.as(…, saved)` says.
 		const values = () =>
 			JSON.stringify([...new FormData(element)].filter(([, value]) => typeof value === 'string'));
-		let sent = values();
+		const markSent = () => void sentValues.set(form, values());
+		if (!sentValues.has(form)) markSent();
 		const stopTracking = warnBeforeLeaving
-			? trackUnsaved(() => form.pending === 0 && values() !== sent)
+			? trackUnsaved({
+					unsaved: () => form.pending === 0 && values() !== sentValues.get(form),
+					undo: edits
+						? () => {
+								element.reset();
+							}
+						: undefined
+				})
 			: () => {};
 
 		const stopReset = on(element, 'reset', () => {
 			reportEmpty = false;
 			// The reset event comes before the fields are emptied.
-			setTimeout(() => {
-				sent = values();
-			});
+			setTimeout(markSent);
 		});
 
 		// A submission is over when nothing is pending any more: the browser's check refused it, or
@@ -120,7 +140,7 @@ export function formValidation<Input>(
 				);
 				reportEmpty = mistake !== null;
 				if (mistake === null) {
-					sent = values();
+					markSent();
 				} else if (matchMedia('(pointer: coarse)').matches) {
 					const field = mistake.closest('[data-slot="field"]') ?? mistake;
 					const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -23,6 +23,7 @@
 	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
+	import { leaveApp } from '#lib/unsaved-changes.svelte.ts';
 	import WorkspaceSwitcher from './workspace-switcher.svelte';
 
 	let {
@@ -82,7 +83,15 @@
 			.toUpperCase()
 	);
 
-	let signOutForm = $state<HTMLFormElement>();
+	// Loads the sign-in page afresh, so whoever uses the tab next finds nothing typed before.
+	async function signOutOfApp() {
+		try {
+			await signOut();
+			leaveApp(resolve('/(public)/sign-in'));
+		} catch (caught) {
+			toastFailure(m.sign_out_failed(), caught);
+		}
+	}
 
 	const themeOptions = [
 		{ value: 'light', label: m.theme_light(), icon: SunIcon },
@@ -211,18 +220,12 @@
 								</DropdownMenu.Group>
 								<DropdownMenu.Separator />
 							{/if}
-							<DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>
+							<DropdownMenu.Item onSelect={() => void signOutOfApp()}>
 								<LogOutIcon />
 								{m.sign_out()}
 							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
-					<!-- The menu item above submits this form, so signing out stays a remote form. -->
-					<form
-						{...signOut}
-						hidden
-						{@attach (form: HTMLFormElement) => void (signOutForm = form)}
-					></form>
 				</Sidebar.MenuItem>
 			</Sidebar.Menu>
 		</Sidebar.Footer>
