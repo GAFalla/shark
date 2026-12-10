@@ -93,32 +93,47 @@ test('a search that finds nobody says so', async ({ page }) => {
 	await expect(page.getByLabel('Search by name or email')).toHaveValue(nobody);
 });
 
-test('staff toggle into the staff area from the top bar, and back out to their workspace', async ({
+test('staff mode swaps the sidebar to the staff pages, and back to the page they left', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/notes');
+	const staffMode = page.getByRole('switch', { name: 'Staff area' });
+	await expect(staffMode).toHaveAttribute('aria-checked', 'false');
 	// The sidebar leads only to the workspace's pages.
 	const sidebar = page.getByRole('navigation', { name: 'Main' });
 	await expect(sidebar.getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Users', exact: true })).toBeHidden();
 
-	await page.getByRole('link', { name: 'Staff area' }).click();
+	await staffMode.click();
 	await expect(page).toHaveURL(/\/staff\/users$/);
 	await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
-	await expect(page.getByText('Staff area: these pages cover every workspace.')).toBeVisible();
+	await expect(staffMode).toHaveAttribute('aria-checked', 'true');
 
-	// The sidebar stays the same; the staff area lists its own pages.
-	await expect(sidebar.getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
+	// The sidebar now leads only to the staff pages, and has no workspace switcher.
 	const staffLinks = page.getByRole('navigation', { name: 'Staff' });
 	await expect(staffLinks.getByRole('link', { name: 'Users' })).toHaveAttribute(
 		'aria-current',
 		'page'
 	);
+	await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+	await expect(page.getByRole('button', { name: /Switch workspace/ })).toBeHidden();
 	await staffLinks.getByRole('link', { name: 'All notes' }).click();
 	await expect(page.getByRole('heading', { name: 'All notes' })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Leave staff area' }).click();
+	// Turning it off goes back to the workspace page they were on.
+	await staffMode.click();
+	await expect(page).toHaveURL(/\/notes$/);
+	await expect(staffMode).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('button', { name: /Switch workspace/ })).toBeVisible();
+});
+
+test('a staff page reached by its address is in staff mode', async ({ page }) => {
+	await page.goto('/staff/notes');
+	await expect(page.getByRole('switch', { name: 'Staff area' })).toHaveAttribute(
+		'aria-checked',
+		'true'
+	);
+	// With nowhere remembered to go back to, turning it off goes to the workspace's home page.
+	await page.getByRole('switch', { name: 'Staff area' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByRole('link', { name: 'Staff area' })).toBeVisible();
-	await expect(page.getByRole('navigation', { name: 'Staff' })).toBeHidden();
 });

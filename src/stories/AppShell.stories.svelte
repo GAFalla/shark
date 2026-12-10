@@ -44,7 +44,7 @@
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
 		// Only owners and admins see the activity page.
 		await expect(canvas.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument();
-		await expect(canvas.queryByRole('link', { name: 'Staff area' })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('switch', { name: 'Staff area' })).not.toBeInTheDocument();
 		await openAccountMenu(canvasElement);
 	}}
 >
@@ -59,11 +59,14 @@
 <Story
 	name="Staff"
 	play={async ({ canvasElement }) => {
-		// Staff enter the staff area from the top bar…
+		// Staff turn staff mode on from the top bar; on a workspace's page it is off…
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole('link', { name: 'Staff area' })).toBeVisible();
+		const staffMode = canvas.getByRole('switch', { name: 'Staff area' });
+		await expect(staffMode).toBeVisible();
+		await expect(staffMode).toHaveAttribute('aria-checked', 'false');
+		await expect(canvas.getByRole('button', { name: /Switch workspace/ })).toBeVisible();
 
-		// …and nowhere else: the sidebar and account menu hold only the workspace and the person.
+		// …and the staff pages are nowhere else: not in the sidebar or the account menu.
 		await expect(canvas.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
 		await expect(canvas.queryByRole('link', { name: 'All notes' })).not.toBeInTheDocument();
 		const menu = await openAccountMenu(canvasElement);

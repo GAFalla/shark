@@ -1,3 +1,10 @@
+<script module lang="ts">
+	// The workspace page a staff member was on when they turned staff mode on, so turning it off
+	// takes them back there. It lives as long as the tab's app does; after a reload, the
+	// workspace's home page stands in.
+	let workspacePage: string | undefined;
+</script>
+
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
@@ -8,13 +15,16 @@
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import NotebookTextIcon from '@lucide/svelte/icons/notebook-text';
 	import ShieldUserIcon from '@lucide/svelte/icons/shield-user';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { signOut } from '#lib/auth.remote.ts';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -46,11 +56,18 @@
 		children: Snippet;
 	} = $props();
 
-	// The workspace's pages. The sidebar is the same on every signed-in page, and leads only to
-	// pages of the workspace being worked in. Add a page here when it should be reachable from
-	// everywhere. Each shows only to those who may open its section
+	const uid = $props.id();
+
+	// Staff mode: the staff area, for the people who run the app, across every workspace. The
+	// sidebar keeps its place and shape in both modes, but leads only to the current mode's
+	// pages, so the workspace's pages and the app-wide ones never mix. It follows the page, so
+	// arriving at a staff page by its address turns it on too.
+	const staffMode = $derived(user.isStaff && (page.route.id?.startsWith('/(staff)') ?? false));
+
+	// The workspace's pages. Add a page here when it should be reachable from everywhere in the
+	// workspace. Each shows only to those who may open its section
 	// (src/lib/server/page-permissions.ts).
-	const links = $derived(
+	const workspaceLinks = $derived(
 		[
 			{ section: '/(app)', href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
 			{
@@ -74,9 +91,23 @@
 		].filter((link) => user.sections.includes(link.section))
 	);
 
-	// The staff area covers every workspace, so it is not in the sidebar, the account menu or the
-	// workspace switcher. Staff toggle in and out of it from the top bar.
-	const inStaffArea = $derived(page.route.id?.startsWith('/(staff)') ?? false);
+	// The staff area's pages. Add a staff page here; the first is where staff mode opens.
+	const staffLinks = [
+		{ href: resolve('/(staff)/staff/users'), label: m.nav_staff_users(), icon: ShieldUserIcon },
+		{ href: resolve('/(staff)/staff/notes'), label: m.nav_staff_notes(), icon: NotebookTextIcon }
+	];
+
+	const links = $derived(staffMode ? staffLinks : workspaceLinks);
+
+	async function setStaffMode(on: boolean) {
+		if (on) {
+			workspacePage = page.url.pathname + page.url.search;
+			await goto(staffLinks[0].href);
+		} else {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of this app the visitor was on, kept above
+			await goto(workspacePage ?? resolve('/(app)'));
+		}
+	}
 
 	const initials = $derived(
 		user.name
@@ -125,11 +156,24 @@
 		<Sidebar.Header>
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
-					<WorkspaceSwitcher
-						workspaces={workspaces.list}
-						canCreate={workspaces.canCreate}
-						leave={workspaces.leave}
-					/>
+					{#if staffMode}
+						<!-- Only says where the visitor is: nothing to choose, so it does not look clickable. -->
+						<p class="flex h-12 items-center gap-2 p-2">
+							<span class="grid flex-1">
+								<span class="text-subheading">{m.app_name()}</span>
+								<span class="truncate text-caption text-muted-foreground">
+									{m.nav_staff_area()}
+								</span>
+							</span>
+							<ShieldUserIcon class="size-4" aria-hidden="true" />
+						</p>
+					{:else}
+						<WorkspaceSwitcher
+							workspaces={workspaces.list}
+							canCreate={workspaces.canCreate}
+							leave={workspaces.leave}
+						/>
+					{/if}
 				</Sidebar.MenuItem>
 			</Sidebar.Menu>
 		</Sidebar.Header>
@@ -137,7 +181,7 @@
 		<Sidebar.Content>
 			<Sidebar.Group>
 				<Sidebar.GroupContent>
-					<nav aria-label={m.nav_main()}>
+					<nav aria-label={staffMode ? m.nav_staff() : m.nav_main()}>
 						<Sidebar.Menu>
 							{#each links as link (link.href)}
 								<Sidebar.MenuItem>
@@ -243,22 +287,13 @@
 				<Spinner class="text-muted-foreground" aria-label={m.loading()} />
 			{/if}
 			{#if user.isStaff}
-				{#if inStaffArea}
-					<Button href={resolve('/(app)')} size="sm" class="ml-auto">
-						<ShieldUserIcon />
-						{m.staff_area_leave()}
-					</Button>
-				{:else}
-					<Button
-						href={resolve('/(staff)/staff/users')}
-						size="sm"
-						variant="outline"
-						class="ml-auto"
-					>
-						<ShieldUserIcon />
-						{m.nav_staff_area()}
-					</Button>
-				{/if}
+				<div class="ml-auto flex items-center gap-2">
+					<Label for="{uid}-staff-mode">{m.nav_staff_area()}</Label>
+					<Switch
+						id="{uid}-staff-mode"
+						bind:checked={() => staffMode, (on: boolean) => void setStaffMode(on)}
+					/>
+				</div>
 			{/if}
 		</header>
 		<!-- Sidebar.Inset is the page's <main>, so this is a plain container. -->
