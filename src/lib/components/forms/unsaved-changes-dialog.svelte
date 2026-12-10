@@ -3,10 +3,17 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	// Asks whether to go on when something typed and not saved would be lost
-	// (src/lib/unsaved-changes.svelte.ts). Staying is the safe answer, so focus starts on it: Enter
+	// (src/lib/unsaved-changes.svelte.ts). Going back is the safe answer, so focus starts on it: Enter
 	// keeps what was typed, as Escape does.
 
-	let { open = $bindable(false), onleave }: { open?: boolean; onleave: () => void } = $props();
+	type Props = {
+		open?: boolean;
+		/** What the button that goes on says, naming what they were doing: "Discard and switch". */
+		goOn: string;
+		onleave: () => void;
+	};
+
+	let { open = $bindable(false), goOn, onleave }: Props = $props();
 
 	let stay = $state<HTMLElement | null>(null);
 </script>
@@ -25,7 +32,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel bind:ref={stay}>{m.unsaved_stay()}</AlertDialog.Cancel>
 			<AlertDialog.Action variant="destructive" onclick={onleave}>
-				{m.unsaved_leave()}
+				{goOn}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>

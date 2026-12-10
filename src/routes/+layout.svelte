@@ -30,6 +30,6 @@
 
 {@render children()}
 
-<UnsavedChangesDialog bind:open={unsaved.asking} onleave={unsaved.leave} />
+<UnsavedChangesDialog bind:open={unsaved.asking} goOn={unsaved.goOn} onleave={unsaved.leave} />
 
 <Toaster {theme} containerAriaLabel={m.toast_region()} closeButtonAriaLabel={m.toast_close()} />

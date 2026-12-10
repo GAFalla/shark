@@ -110,7 +110,7 @@
 	{...switchWorkspace.enhance(async (form) => {
 		try {
 			// What is typed on the pages belongs to this workspace.
-			if (await discardingUnsaved()) await form.submit();
+			if (await discardingUnsaved(m.workspace_switch_discard())) await form.submit();
 		} catch (caught) {
 			toastFailure(m.workspace_switch_failed(), caught);
 		}
@@ -130,7 +130,7 @@
 	submit={m.workspace_create()}
 	submitting={m.workspace_creating()}
 	failed={m.workspace_create_failed()}
-	before={discardingUnsaved}
+	before={() => discardingUnsaved(m.workspace_create_discard())}
 	onsuccess={() => toast.success(m.workspace_created())}
 >
 	<FormField label={m.workspace_name_label()} issues={name.issues()}>
@@ -153,7 +153,7 @@
 				const workspace = current?.name ?? '';
 				leaving = false;
 				try {
-					if (!(await discardingUnsaved())) return;
+					if (!(await discardingUnsaved(m.workspace_leave_discard()))) return;
 					// The server sends them to the home page, in another of their workspaces.
 					if (await form.submit()) toast.success(m.workspace_left({ workspace }));
 				} catch (caught) {
