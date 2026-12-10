@@ -300,6 +300,21 @@ describe('checking forms as people type', () => {
 		expect(without, 'Add {@attach formValidation(form, schema)} to these forms').toEqual([]);
 	});
 
+	test('a choice from a list in a form is a FormSelect', () => {
+		// A Select sent with a form has a `name`. Its choice is state of its own, which the form's
+		// reset does not reach: bare, it keeps the last choice once the form is sent and emptied.
+		const bare = sources()
+			.filter(({ file }) => file.endsWith('.svelte') && !file.startsWith('stories/'))
+			.filter(({ file }) => !file.startsWith('lib/components/ui/'))
+			.filter(({ file }) => file !== 'lib/components/forms/form-select.svelte')
+			.filter(({ text }) => /<Select\.Root\b[^>]*(\bname=|\{name\})/.test(text))
+			.map(({ file }) => file);
+		expect(
+			bare,
+			'Use FormSelect from src/lib/components/forms/form-select.svelte, which goes back to its first choice when the form is reset'
+		).toEqual([]);
+	});
+
 	test('sets the check in the browser only through formValidation', () => {
 		// formValidation holds back what the schema says about empty fields until a submission is
 		// refused. A form setting its own preflight schema would skip that.

@@ -53,6 +53,9 @@ test('someone without an account is invited, signs up, joins, and is managed', a
 	try {
 		await signUpAndConfirm(page, owner);
 		await invite(page, invitee.email, 'Admin');
+		// The form is ready for the next invitation: empty, and back to the usual role.
+		await expect(page.getByLabel('Email')).toHaveValue('');
+		await expect(page.getByRole('combobox', { name: 'Role' })).toHaveText('Member');
 		await expect(page.getByRole('row', { name: new RegExp(invitee.email) })).toContainText(
 			'Waiting'
 		);

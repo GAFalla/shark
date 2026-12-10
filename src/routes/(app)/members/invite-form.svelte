@@ -7,14 +7,13 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
-	import * as Select from '#lib/components/ui/select/index.js';
+	import FormSelect from '#lib/components/forms/form-select.svelte';
 	import { invitedRoles, roleName } from '#lib/roles.ts';
 	import { inviteMember } from './members.remote.ts';
 	import { inviteSchema } from './members.schema.ts';
 
 	const uid = $props.id();
 	const { email, role } = inviteMember.fields;
-	let chosenRole = $state<string>('member');
 </script>
 
 <section class="grid gap-stack" aria-labelledby="{uid}-heading">
@@ -47,24 +46,14 @@
 					<Input {...attributes} autocomplete="off" {...email.as('email')} />
 				{/snippet}
 			</FormField>
-			<FormField label={m.invite_role_label()} issues={role.issues()} class="w-auto">
-				{#snippet control(attributes)}
-					<!-- The select keeps its value in a hidden input named after the field, so the form
-					sends it like any other. The label names its button. -->
-					<Select.Root type="single" name={role.as('select').name} bind:value={chosenRole}>
-						<Select.Trigger {...attributes} class="w-36">
-							{roleName(chosenRole === 'admin' ? 'admin' : 'member')}
-						</Select.Trigger>
-						<Select.Content>
-							{#each invitedRoles as option (option)}
-								<Select.Item value={option} label={roleName(option)}>
-									{roleName(option)}
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/snippet}
-			</FormField>
+			<FormSelect
+				label={m.invite_role_label()}
+				name={role.as('select').name}
+				issues={role.issues()}
+				options={invitedRoles.map((option) => ({ value: option, label: roleName(option) }))}
+				initial="member"
+				class="w-36"
+			/>
 		</div>
 		<Button type="submit" class="justify-self-start" disabled={!!inviteMember.pending}>
 			{#if inviteMember.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
