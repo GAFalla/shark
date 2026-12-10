@@ -1,4 +1,4 @@
-import type { Actor, WorkspaceRole } from './actor.ts';
+import { STAFF_ROLE, type Actor, type StaffActor, type WorkspaceRole } from './actor.ts';
 import type { DomainEvent } from './events.ts';
 import type { UserId, WorkspaceId } from './ids.ts';
 import type { UnitOfWork } from './unit-of-work.ts';
@@ -21,6 +21,15 @@ export function testActor(
 		siteRoles: [],
 		workspace: { id: workspace, name: 'Workspace', role }
 	};
+}
+
+/**
+ * A staff member named `name`, for tests of staff-only use cases. Outside tests, only `asStaff`
+ * in src/lib/server/access.ts makes a StaffActor.
+ */
+export function testStaff(name: string): StaffActor {
+	const actor: Actor = { ...testActor(name), siteRoles: [STAFF_ROLE] };
+	return actor as StaffActor;
 }
 
 /** A unit of work for use case tests: it runs the work on the fake ports given, with no rollback. */

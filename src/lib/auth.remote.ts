@@ -40,10 +40,13 @@ export const signIn = form(
 		if (!result.ok) {
 			rejectIfRateLimited(result);
 			if (result.status >= 500) error(500, m.sign_in_failed());
-			// Only reached with the right password, so this does not reveal anything to a stranger.
+			// These two are only reached with the right password, so they reveal nothing to a
+			// stranger.
 			if (result.code === 'EMAIL_NOT_VERIFIED') {
 				invalid(m.sign_in_email_not_verified());
 			}
+			// Staff banned them (src/lib/server/users/).
+			if (result.code === 'BANNED_USER') invalid(m.sign_in_banned());
 			// Better Auth rejects unknown emails and wrong passwords the same way, on purpose.
 			invalid(m.sign_in_incorrect());
 		}

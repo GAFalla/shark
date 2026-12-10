@@ -8,7 +8,8 @@
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
-	import ShieldIcon from '@lucide/svelte/icons/shield';
+	import NotebookTextIcon from '@lucide/svelte/icons/notebook-text';
+	import ShieldUserIcon from '@lucide/svelte/icons/shield-user';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
@@ -69,8 +70,20 @@
 				icon: HistoryIcon
 			}
 		].filter((link) => user.sections.includes(link.section)),
+		// The staff pages, for the people who run the app.
 		...(user.isStaff
-			? [{ href: resolve('/(staff)/staff'), label: m.nav_staff(), icon: ShieldIcon }]
+			? [
+					{
+						href: resolve('/(staff)/staff/users'),
+						label: m.nav_staff_users(),
+						icon: ShieldUserIcon
+					},
+					{
+						href: resolve('/(staff)/staff/notes'),
+						label: m.nav_staff_notes(),
+						icon: NotebookTextIcon
+					}
+				]
 			: [])
 	]);
 

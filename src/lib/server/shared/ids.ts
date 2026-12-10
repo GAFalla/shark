@@ -7,7 +7,10 @@ import { ValidationError } from './errors.ts';
 /** Makes a new UUID. A port: src/lib/server/uuid.ts implements it, tests pass a fixed one. */
 export type IdGenerator = () => string;
 
-/** The id of a user. Comes only from the session (see `toActor` in src/lib/server/access.ts). */
+/**
+ * The id of a user. Comes from the session (see `actorFor` in src/lib/server/access.ts), or from
+ * staff choosing someone, checked with `userId`.
+ */
 export type UserId = Brand<string, 'UserId'>;
 
 /** The id of a workspace (an organization in Better Auth and the database). */
@@ -24,4 +27,10 @@ export function isUuid(value: string) {
 export function workspaceId(value: string): WorkspaceId {
 	if (!isUuid(value)) throw new ValidationError('A workspace id must be a UUID');
 	return value as WorkspaceId;
+}
+
+/** Checks that a value is a user id. */
+export function userId(value: string): UserId {
+	if (!isUuid(value)) throw new ValidationError('A user id must be a UUID');
+	return value as UserId;
 }
