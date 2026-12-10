@@ -92,3 +92,27 @@ test('a search that finds nobody says so', async ({ page }) => {
 	await expect(page.getByText('No one found')).toBeVisible();
 	await expect(page.getByLabel('Search by name or email')).toHaveValue(nobody);
 });
+
+test('staff enter the staff area from the account menu, and leave it for their workspace', async ({
+	page
+}) => {
+	await page.goto('/');
+	// A workspace's sidebar leads only to the workspace's pages.
+	const sidebar = page.getByRole('navigation', { name: 'Main' });
+	await expect(sidebar.getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Users', exact: true })).toBeHidden();
+
+	await page.getByRole('button', { name: `Account ${staffUser.name}` }).click();
+	await page.getByRole('menuitem', { name: 'Staff area' }).click();
+	await expect(page).toHaveURL(/\/staff\/users$/);
+	await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+
+	// Nothing in the staff area belongs to a workspace.
+	const staffLinks = page.getByRole('navigation', { name: 'Staff' });
+	await expect(staffLinks.getByRole('link', { name: 'All notes' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Switch workspace/ })).toBeHidden();
+
+	await page.getByRole('link', { name: /^Back to / }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByRole('button', { name: /Switch workspace/ })).toBeVisible();
+});

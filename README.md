@@ -153,7 +153,7 @@ Each component has a story in `src/stories/`, and the stories run as tests under
 - `src/lib/components/ui/` — UI components
 - `src/stories/` — component stories and design docs
 - `src/lib/components/auth/` — sign-in and sign-up forms
-- `src/lib/components/app/` — the app shell: sidebar, account menu and page frame
+- `src/lib/components/app/` — the app shell (sidebar, account menu and page frame), filled in for a workspace and for the staff area
 - `src/routes/(public)/` — the only pages a signed-out visitor can open
 - `src/routes/(open)/` — endpoints that links in emails lead to, open whether signed in or not
 - `src/routes/(app)/` — signed-in pages, shown inside the app shell
@@ -185,9 +185,9 @@ People manage their own account from **Account** in the account menu: their name
 
 Separately, **staff** are the people who run the app, across every workspace: users with Better Auth's site-wide `admin` role. Nobody can promote themselves, so make the first staff member with `pnpm auth:make-staff <email>` after that person has signed up.
 
-Staff find anyone's account on the **Users** page (`/staff/users`), by name or email address, with their workspaces and whether they have confirmed their address. They can ban someone, with a reason only staff see: the person is signed out everywhere and told their account is suspended when they try to sign in, until staff unban them. Their workspaces and what they wrote stay. Staff cannot ban themselves or other staff, so no one staff account can lock out the rest; take someone's staff role away in the database first. The feature is `src/lib/server/users/`.
+Staff have an area of their own, entered from the account menu ("Staff area"): its sidebar has no workspace switcher, since nothing there belongs to a workspace, and a link back to theirs. There they find anyone's account on the **Users** page (`/staff/users`), by name or email address, with their workspaces and whether they have confirmed their address. They can ban someone, with a reason only staff see: the person is signed out everywhere and told their account is suspended when they try to sign in, until staff unban them. Their workspaces and what they wrote stay. Staff cannot ban themselves or other staff, so no one staff account can lock out the rest; take someone's staff role away in the database first. The feature is `src/lib/server/users/`.
 
-The notes pages (`/notes` and `/staff/notes`) are a worked example of rows that belong to a workspace, of permissions and a rule about who may change them (the author, or anyone whose role may delete any note), and of a staff-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(staff)/staff/notes/`, the `note` permissions in `src/lib/server/shared/permissions.ts` and its entry in `src/lib/server/page-permissions.ts`, their entries in the sidebar (`src/lib/components/app/app-shell.svelte`), and the `note` table in `src/lib/server/db/app.schema.ts`.
+The notes pages (`/notes` and `/staff/notes`) are a worked example of rows that belong to a workspace, of permissions and a rule about who may change them (the author, or anyone whose role may delete any note), and of a staff-only view. Copy the pattern from `src/lib/server/notes/`, then delete the example: that folder, `src/routes/(app)/notes/`, `src/routes/(staff)/staff/notes/`, the `note` permissions in `src/lib/server/shared/permissions.ts` and its entry in `src/lib/server/page-permissions.ts`, their entries in the sidebars (`workspace-shell.svelte` and `staff-shell.svelte` in `src/lib/components/app/`), and the `note` table in `src/lib/server/db/app.schema.ts`.
 
 Sign-in and sign-up are each limited to 5 attempts a minute per client address. The limits are set in `src/lib/server/auth.ts`, are off in `pnpm dev`, and are counted in Postgres (the `rate_limit` table), so they survive a restart and every server shares them.
 
