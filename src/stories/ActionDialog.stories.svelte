@@ -69,3 +69,20 @@
 		await expect(onsuccess).not.toHaveBeenCalled();
 	}}
 />
+
+<!-- A remote form keeps what was typed for as long as the tab has the app loaded. Closing the
+	dialog forgets it there too, so nothing typed, a password least of all, stays in memory. -->
+<Story
+	name="Closed"
+	template={dialog}
+	play={async () => {
+		const open = await screen.findByRole('dialog', { name: 'Create a workspace' });
+		await waitFor(() => expect(within(open).getByLabelText('Name')).toBeVisible());
+		await userEvent.type(within(open).getByLabelText('Name'), 'Side project');
+		await expect(name.value()).toBe('Side project');
+
+		await userEvent.click(within(open).getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		await expect(name.value()).toBeFalsy();
+	}}
+/>

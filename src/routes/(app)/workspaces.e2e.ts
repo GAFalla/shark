@@ -40,17 +40,31 @@ test('a user creates a workspace, and each workspace keeps its own notes', async
 		await page.getByLabel('New note').fill('Half a thought');
 		await switcher.click();
 		await page.getByRole('menuitemradio', { name: personal }).click();
-		const asking = page.getByRole('alertdialog', { name: 'Leave without saving?' });
-		// Staying is the safe answer, so it is where focus starts.
-		await expect(asking.getByRole('button', { name: 'Stay' })).toBeFocused();
-		await asking.getByRole('button', { name: 'Stay' }).click();
+		const asking = page.getByRole('alertdialog', { name: 'Discard what you typed?' });
+		// Going back is the safe answer, so it is where focus starts.
+		await expect(asking.getByRole('button', { name: 'Go back' })).toBeFocused();
+		await asking.getByRole('button', { name: 'Go back' }).click();
+		await expect(switcher).toContainText('Side project');
+		await expect(page.getByLabel('New note')).toHaveValue('Half a thought');
+
+		// Creating a workspace asks too, and its button says so. Going back leaves that dialog open.
+		await switcher.click();
+		await page.getByRole('menuitem', { name: 'New workspace' }).click();
+		const creating = page.getByRole('dialog', { name: 'Create a workspace' });
+		await creating.getByLabel('Name').fill('Another');
+		await creating.getByRole('button', { name: 'Create workspace' }).click();
+		await expect(asking.getByRole('button', { name: 'Discard and create' })).toBeVisible();
+		await asking.getByRole('button', { name: 'Go back' }).click();
+		await expect(asking).toBeHidden();
+		await creating.getByRole('button', { name: 'Cancel' }).click();
+		await expect(creating).toBeHidden();
 		await expect(switcher).toContainText('Side project');
 		await expect(page.getByLabel('New note')).toHaveValue('Half a thought');
 
 		// …and going on forgets it. Back in their own workspace, the note is not there.
 		await switcher.click();
 		await page.getByRole('menuitemradio', { name: personal }).click();
-		await asking.getByRole('button', { name: 'Leave without saving' }).click();
+		await asking.getByRole('button', { name: 'Discard and switch' }).click();
 		await expect(switcher).toContainText(personal);
 		await expect(page.getByLabel('New note')).toHaveValue('');
 		await expect(page.getByText(`Everyone in ${personal} can see these.`)).toBeVisible();

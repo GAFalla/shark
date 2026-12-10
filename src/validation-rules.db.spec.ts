@@ -351,8 +351,11 @@ describe('where forms live', () => {
 					.map(([form]) => ({
 						file,
 						typed: /\.as\(\s*'(?!hidden'|submit')/.test(form),
-						// A second argument is the value the field opens with.
-						opensFilled: /\.as\(\s*'(?!hidden'|submit'|checkbox'|radio')[^']+'\s*,/.test(form),
+						// A second argument is the value the field opens with, and so is a `value` written
+						// on the control by hand.
+						opensFilled:
+							/\.as\(\s*'(?!hidden'|submit'|checkbox'|radio')[^']+'\s*,/.test(form) ||
+							/<(Input|Textarea)\b[^>]*\s(bind:)?value=/.test(form),
 						password: /\.as\(\s*'password'/.test(form)
 					}))
 					.filter(({ typed }) => typed)
@@ -378,6 +381,28 @@ describe('where forms live', () => {
 				.map(({ file }) => file)
 		);
 		expect(Object.keys(opensWithADefault).filter((file) => !filled.has(file))).toEqual([]);
+	});
+
+	test('a form is emptied by resetting it, never by setting what its fields hold', () => {
+		// formValidation keeps what was typed while a form was being sent by refusing the reset
+		// that would empty it. Setting a field's value goes round that.
+		const allowed: Record<string, string> = {
+			'lib/form-validation.svelte.ts': 'forgets a form that has been left',
+			'lib/components/auth/sign-in-form.svelte':
+				'forgets the password once signed in; the page is left at once',
+			'lib/components/auth/sign-up-form.svelte':
+				'forgets the password once signed up; the page is left at once'
+		};
+		const setting = sources()
+			.filter(({ file }) => !file.startsWith('stories/') && !file.startsWith('lib/components/ui/'))
+			.filter(({ file }) => !/\.(spec|e2e)\.ts$/.test(file))
+			.filter(({ text }) => /\bfields(\.\w+)*\.set\(|\.value\s*=\s*['"`]/.test(text))
+			.map(({ file }) => file);
+		expect(
+			setting.filter((file) => !(file in allowed)),
+			'Empty the form with form.element.reset() once form.submit() has worked'
+		).toEqual([]);
+		expect(Object.keys(allowed).filter((file) => !setting.includes(file))).toEqual([]);
 	});
 
 	test('in the signed-in app, a password is only typed in a dialog', () => {

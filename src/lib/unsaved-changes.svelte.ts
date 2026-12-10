@@ -64,7 +64,7 @@ const isPublic = (target: NavigationTarget | null) => /^\/\(public\)/.test(targe
 
 class UnsavedChangesGuard {
 	/** What the dialog is asking about: what to do if they go on, and if they stay. */
-	#question = $state<{ leave: () => void; stay: () => void } | null>(null);
+	#question = $state<{ goOn: string; leave: () => void; stay: () => void } | null>(null);
 
 	constructor() {
 		beforeNavigate((navigation) => {
@@ -97,6 +97,11 @@ class UnsavedChangesGuard {
 		});
 	}
 
+	/** What the button that goes on says, such as "Discard and switch". */
+	get goOn() {
+		return this.#question?.goOn ?? '';
+	}
+
 	/** Whether the dialog is asking. Setting it to false means they stay. */
 	get asking() {
 		return this.#question !== null;
@@ -117,10 +122,11 @@ class UnsavedChangesGuard {
 	};
 
 	/** Asks whether to go on and lose the drafts on pages. Answers at once if there are none. */
-	discarding() {
+	discarding(goOn: string) {
 		if (onPages().length === 0) return Promise.resolve(true);
 		return new Promise<boolean>((resolve) => {
 			this.#question = {
+				goOn,
 				leave: () => {
 					for (const form of onPages()) form.discard();
 					resolve(true);
@@ -142,7 +148,8 @@ export function guardUnsavedChanges() {
 /**
  * Before something that changes what the pages are about, such as switching workspace: asks
  * whether to lose what is typed and not saved, and forgets it if so. False means they stay.
+ * `goOn` is what the button that goes on says, naming what they were doing: "Discard and switch".
  */
-export function discardingUnsaved() {
-	return guard?.discarding() ?? Promise.resolve(true);
+export function discardingUnsaved(goOn: string) {
+	return guard?.discarding(goOn) ?? Promise.resolve(true);
 }

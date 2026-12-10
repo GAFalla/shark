@@ -9,7 +9,7 @@
 	const { Story } = defineMeta({
 		title: 'Forms/Unsaved changes dialog',
 		component: UnsavedChangesDialog,
-		args: { open: true, onleave: fn() }
+		args: { open: true, goOn: 'Discard and switch', onleave: fn() }
 	});
 </script>
 
@@ -18,13 +18,13 @@
 	play={async ({ canvasElement, args }) => {
 		// The dialog is portalled to the body, outside the story's own element.
 		const body = within(canvasElement.ownerDocument.body);
-		const asking = await body.findByRole('alertdialog', { name: 'Leave without saving?' });
+		const asking = await body.findByRole('alertdialog', { name: 'Discard what you typed?' });
 		await expect(asking).toHaveAccessibleDescription(
-			'What you have typed is not saved. If you go on, it will be lost.'
+			'You typed something and did not send it. It belongs to this workspace, so it will be discarded if you go on.'
 		);
-		// Where focus starts (on Stay) is checked as it opens, in src/routes/(app)/workspaces.e2e.ts.
+		// Where focus starts (on Go back) is checked as it opens, in src/routes/(app)/workspaces.e2e.ts.
 
-		await userEvent.click(within(asking).getByRole('button', { name: 'Leave without saving' }));
+		await userEvent.click(within(asking).getByRole('button', { name: 'Discard and switch' }));
 		await expect(args.onleave).toHaveBeenCalledOnce();
 	}}
 />
