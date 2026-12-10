@@ -24,7 +24,7 @@ test.describe('as staff', () => {
 		await userPage.getByRole('button', { name: 'Add note' }).click();
 		await expect(userPage.getByText(text)).toBeVisible();
 
-		// Staff open the page from the staff area. Navigating in the browser makes it fetch the
+		// Staff open the page from the staff area's links. Navigating in the browser makes it fetch the
 		// staff-only remote function, which gives us that function's URL.
 		await page.goto('/staff/users');
 		const [fetched] = await Promise.all([

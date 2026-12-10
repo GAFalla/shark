@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getUser } from '#lib/auth.remote.ts';
-	import WorkspaceShell from '#lib/components/app/workspace-shell.svelte';
+	import AppShell from '#lib/components/app/app-shell.svelte';
 	import { getTheme } from '#lib/theme.remote.ts';
 	import { getWorkspaces } from '#lib/workspaces.remote.ts';
 	import type { LayoutProps } from './$types';
@@ -12,6 +12,6 @@
 	const workspaces = $derived(await getWorkspaces());
 </script>
 
-<WorkspaceShell {user} {theme} {workspaces}>
+<AppShell {user} {theme} {workspaces}>
 	{@render children()}
-</WorkspaceShell>
+</AppShell>

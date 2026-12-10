@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import StaffShell from '#lib/components/app/staff-shell.svelte';
-	import WorkspaceShell from '#lib/components/app/workspace-shell.svelte';
+	import AppShell from '#lib/components/app/app-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -26,9 +25,6 @@
 	// the only error page, so it covers every route, and errors from the route guard too.
 	const shell = $derived(await getShell());
 	const theme = $derived(await getTheme());
-	// An error in the staff area stays in the staff area's shell, for staff. Anyone else who
-	// tried a staff page sees it in their workspace, where they belong.
-	const inStaffArea = $derived(!!shell?.user.isStaff && !!page.route.id?.startsWith('/(staff)'));
 </script>
 
 <svelte:head>
@@ -60,22 +56,16 @@
 	{/if}
 {/snippet}
 
-{#snippet inShell()}
-	<header class="grid gap-1">
-		<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
-		<h1 class="text-heading">{details.title}</h1>
-		<p class="text-body text-muted-foreground">{details.message}</p>
-		{@render reference()}
-	</header>
-	<div>{@render action()}</div>
-{/snippet}
-
-{#if shell && inStaffArea}
-	<StaffShell user={shell.user} {theme}>{@render inShell()}</StaffShell>
-{:else if shell}
-	<WorkspaceShell user={shell.user} {theme} workspaces={shell.workspaces}>
-		{@render inShell()}
-	</WorkspaceShell>
+{#if shell}
+	<AppShell user={shell.user} {theme} workspaces={shell.workspaces}>
+		<header class="grid gap-1">
+			<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
+			<h1 class="text-heading">{details.title}</h1>
+			<p class="text-body text-muted-foreground">{details.message}</p>
+			{@render reference()}
+		</header>
+		<div>{@render action()}</div>
+	</AppShell>
 {:else}
 	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
 		<Card.Root class="w-full">

@@ -1,21 +1,20 @@
-<script module lang="ts">
-	import type { LucideIcon } from '@lucide/svelte';
-
-	/** A link in the shell's sidebar or account menu. Every href comes from resolve(). */
-	export type ShellLink = { href: string; label: string; icon: LucideIcon };
-</script>
-
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
+	import HistoryIcon from '@lucide/svelte/icons/history';
+	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import UserIcon from '@lucide/svelte/icons/user';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import ShieldUserIcon from '@lucide/svelte/icons/shield-user';
+	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+	import UsersIcon from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { signOut } from '#lib/auth.remote.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -26,37 +25,58 @@
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
 	import { leaveApp } from '#lib/unsaved-changes.svelte.ts';
-
-	// The frame every signed-in page sits in: a sidebar with where the visitor is, that area's
-	// links and their account menu, and the page beside it. Each area of the app fills it in:
-	// workspace-shell.svelte for a workspace's pages, staff-shell.svelte for the staff area. An
-	// area's sidebar only ever leads to its own pages, so nobody mistakes one for the other.
+	import WorkspaceSwitcher from './workspace-switcher.svelte';
 
 	let {
 		user,
 		theme,
-		header,
-		nav,
-		exits = [],
-		accountLinks = [],
+		workspaces,
 		children
 	}: {
-		user: { name: string; email: string };
+		/** From getUser() in src/lib/auth.remote.ts. */
+		user: { name: string; email: string; isStaff: boolean; sections: string[] };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
-		/** The top of the sidebar, which says which area this is. */
-		header: Snippet;
-		/** The area's pages, and what screen readers call the list. */
-		nav: { label: string; links: ShellLink[] };
-		/** Ways out of the area, at the foot of the sidebar. */
-		exits?: ShellLink[];
-		/** More places in the account menu, after Account. */
-		accountLinks?: ShellLink[];
+		/** The user's workspaces, from getWorkspaces() in src/lib/workspaces.remote.ts. */
+		workspaces: {
+			list: ComponentProps<typeof WorkspaceSwitcher>['workspaces'];
+			canCreate: boolean;
+			leave: ComponentProps<typeof WorkspaceSwitcher>['leave'];
+		};
 		children: Snippet;
 	} = $props();
 
-	/** Marks the link to the page being shown, for screen readers. */
-	const currentPage = (href: string) => (page.url.pathname === href ? 'page' : undefined);
+	// The workspace's pages. The sidebar is the same on every signed-in page, and leads only to
+	// pages of the workspace being worked in. Add a page here when it should be reachable from
+	// everywhere. Each shows only to those who may open its section
+	// (src/lib/server/page-permissions.ts).
+	const links = $derived(
+		[
+			{ section: '/(app)', href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
+			{
+				section: '/(app)/notes',
+				href: resolve('/(app)/notes'),
+				label: m.nav_notes(),
+				icon: StickyNoteIcon
+			},
+			{
+				section: '/(app)/members',
+				href: resolve('/(app)/members'),
+				label: m.nav_members(),
+				icon: UsersIcon
+			},
+			{
+				section: '/(app)/activity',
+				href: resolve('/(app)/activity'),
+				label: m.nav_activity(),
+				icon: HistoryIcon
+			}
+		].filter((link) => user.sections.includes(link.section))
+	);
+
+	// The staff area covers every workspace, so it is not in the sidebar, the account menu or the
+	// workspace switcher. Staff toggle in and out of it from the top bar.
+	const inStaffArea = $derived(page.route.id?.startsWith('/(staff)') ?? false);
 
 	const initials = $derived(
 		user.name
@@ -104,21 +124,31 @@
 	<Sidebar.Root>
 		<Sidebar.Header>
 			<Sidebar.Menu>
-				<Sidebar.MenuItem>{@render header()}</Sidebar.MenuItem>
+				<Sidebar.MenuItem>
+					<WorkspaceSwitcher
+						workspaces={workspaces.list}
+						canCreate={workspaces.canCreate}
+						leave={workspaces.leave}
+					/>
+				</Sidebar.MenuItem>
 			</Sidebar.Menu>
 		</Sidebar.Header>
 
 		<Sidebar.Content>
 			<Sidebar.Group>
 				<Sidebar.GroupContent>
-					<nav aria-label={nav.label}>
+					<nav aria-label={m.nav_main()}>
 						<Sidebar.Menu>
-							{#each nav.links as link (link.href)}
+							{#each links as link (link.href)}
 								<Sidebar.MenuItem>
 									<Sidebar.MenuButton isActive={page.url.pathname === link.href}>
 										{#snippet child({ props })}
-											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
-											<a href={link.href} aria-current={currentPage(link.href)} {...props}>
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every href above comes from resolve() -->
+											<a
+												href={link.href}
+												aria-current={page.url.pathname === link.href ? 'page' : undefined}
+												{...props}
+											>
 												<link.icon />
 												<span>{link.label}</span>
 											</a>
@@ -130,27 +160,6 @@
 					</nav>
 				</Sidebar.GroupContent>
 			</Sidebar.Group>
-			{#if exits.length}
-				<Sidebar.Group class="mt-auto">
-					<Sidebar.GroupContent>
-						<Sidebar.Menu>
-							{#each exits as exit (exit.href)}
-								<Sidebar.MenuItem>
-									<Sidebar.MenuButton>
-										{#snippet child({ props })}
-											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
-											<a href={exit.href} {...props}>
-												<exit.icon />
-												<span>{exit.label}</span>
-											</a>
-										{/snippet}
-									</Sidebar.MenuButton>
-								</Sidebar.MenuItem>
-							{/each}
-						</Sidebar.Menu>
-					</Sidebar.GroupContent>
-				</Sidebar.Group>
-			{/if}
 		</Sidebar.Content>
 
 		<Sidebar.Footer>
@@ -181,17 +190,6 @@
 									</a>
 								{/snippet}
 							</DropdownMenu.Item>
-							{#each accountLinks as link (link.href)}
-								<DropdownMenu.Item>
-									{#snippet child({ props })}
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
-										<a href={link.href} {...props}>
-											<link.icon />
-											{link.label}
-										</a>
-									{/snippet}
-								</DropdownMenu.Item>
-							{/each}
 							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
 								<DropdownMenu.GroupHeading>{m.theme_heading()}</DropdownMenu.GroupHeading>
@@ -243,6 +241,24 @@
 			{#if navigating.to}
 				<!-- The current page stays on screen until the next one has loaded its data. -->
 				<Spinner class="text-muted-foreground" aria-label={m.loading()} />
+			{/if}
+			{#if user.isStaff}
+				{#if inStaffArea}
+					<Button href={resolve('/(app)')} size="sm" class="ml-auto">
+						<ShieldUserIcon />
+						{m.staff_area_leave()}
+					</Button>
+				{:else}
+					<Button
+						href={resolve('/(staff)/staff/users')}
+						size="sm"
+						variant="outline"
+						class="ml-auto"
+					>
+						<ShieldUserIcon />
+						{m.nav_staff_area()}
+					</Button>
+				{/if}
 			{/if}
 		</header>
 		<!-- Sidebar.Inset is the page's <main>, so this is a plain container. -->
