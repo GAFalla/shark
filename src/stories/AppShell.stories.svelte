@@ -32,7 +32,8 @@
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
 		// Only owners and admins see the activity page.
 		await expect(canvas.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument();
-		await expect(canvas.queryByRole('link', { name: 'Staff' })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: 'All notes' })).not.toBeInTheDocument();
 
 		await userEvent.click(canvas.getByRole('button', { name: /Account Ada Tester/ }));
 		const menu = await screen.findByRole('menu');
@@ -53,7 +54,8 @@
 <Story
 	name="Staff"
 	play={async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByRole('link', { name: 'Staff' })).toBeVisible();
+		await expect(within(canvasElement).getByRole('link', { name: 'Users' })).toBeVisible();
+		await expect(within(canvasElement).getByRole('link', { name: 'All notes' })).toBeVisible();
 	}}
 >
 	{#snippet template()}

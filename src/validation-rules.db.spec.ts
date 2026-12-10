@@ -28,6 +28,7 @@ import {
 	WORKSPACE_NAME_MAX_LENGTH,
 	workspaceName
 } from '#lib/server/workspaces/index.ts';
+import { BAN_REASON_MAX_LENGTH, banReason, userId } from '#lib/server/users/index.ts';
 import { themeSchema } from '#lib/theme.schema.ts';
 import { switchWorkspaceSchema, createWorkspaceSchema } from '#lib/workspaces.schema.ts';
 import {
@@ -42,6 +43,11 @@ import {
 	memberIdSchema
 } from './routes/(app)/members/members.schema.ts';
 import { noteIdSchema, noteSchema } from './routes/(app)/notes/notes.schema.ts';
+import {
+	banSchema,
+	unbanSchema,
+	userSearchSchema
+} from './routes/(staff)/staff/users/users.schema.ts';
 
 // The rule behind every field of every schema.
 //
@@ -163,6 +169,15 @@ const rules = new Map<v.GenericSchema, Rule>([
 	// Activity
 	[activityPageSchema.entries.before, none('readCursor in the audit domain reads it')],
 	[activityPageSchema.entries.after, none('readCursor in the audit domain reads it')],
+
+	// Staff: users
+	[
+		userSearchSchema.entries.search,
+		none('a search, which may hold anything: it only narrows the list')
+	],
+	[banSchema.entries.userId, domain(userId, samples.uuid)],
+	[banSchema.entries.reason, domain(banReason, samples.text(BAN_REASON_MAX_LENGTH))],
+	[unbanSchema.entries.userId, domain(userId, samples.uuid)],
 
 	// The theme is a setting of the browser: its list of themes is the whole rule.
 	[themeSchema, none('a browser setting with no rule on the server')]

@@ -19,7 +19,7 @@ export type Actor = {
 	readonly id: UserId;
 	readonly name: string;
 	readonly email: string;
-	/** Roles across the whole site. Better Auth's "admin" role makes someone staff. */
+	/** Roles across the whole site. STAFF_ROLE makes someone staff. */
 	readonly siteRoles: readonly string[];
 	readonly workspace: ActorWorkspace;
 };
@@ -31,6 +31,14 @@ export type Actor = {
  * plain `Actor` cannot call them: it fails type-check.
  */
 export type StaffActor = Brand<Actor, 'StaffActor'>;
+
+/** The site-wide role that makes someone staff: Better Auth's admin plugin calls it "admin". */
+export const STAFF_ROLE = 'admin';
+
+/** A user's site-wide roles, from Better Auth's `role` column, which may list several. */
+export function siteRoles(stored: string | null | undefined): string[] {
+	return stored?.split(',').map((role) => role.trim()) ?? [];
+}
 
 /**
  * A member's role as the app understands it. Better Auth stores roles as text and allows a

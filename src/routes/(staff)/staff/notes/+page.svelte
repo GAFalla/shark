@@ -3,7 +3,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getAllNotes } from './staff.remote.ts';
+	import { getAllNotes } from './staff-notes.remote.ts';
 
 	const notes = $derived(await getAllNotes());
 </script>

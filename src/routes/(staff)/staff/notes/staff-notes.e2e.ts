@@ -6,7 +6,7 @@ import {
 	signedOut,
 	staffFile,
 	test
-} from '../../../../playwright/fixtures.ts';
+} from '../../../../../playwright/fixtures.ts';
 
 test.describe('as staff', () => {
 	test.use({ storageState: staffFile });
@@ -29,7 +29,7 @@ test.describe('as staff', () => {
 		await page.goto('/');
 		const [fetched] = await Promise.all([
 			page.waitForRequest((request) => request.url().includes('/getAllNotes')),
-			page.getByRole('link', { name: 'Staff' }).click()
+			page.getByRole('link', { name: 'All notes', exact: true }).click()
 		]);
 		const note = page.getByRole('listitem').filter({ hasText: text });
 		await expect(note).toBeVisible();
@@ -55,27 +55,31 @@ test.describe('as staff', () => {
 	});
 });
 
-test('an ordinary user cannot open the staff page and is not offered it', async ({ page }) => {
-	const response = await page.goto('/staff');
+test('an ordinary user cannot open the staff pages and is not offered them', async ({ page }) => {
+	const response = await page.goto('/staff/notes');
 	expect(response?.status()).toBe(403);
 	// The app's error page, inside the app, so the way back is the sidebar.
 	await expect(page.getByRole('heading', { name: 'No access' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Staff' })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'All notes', exact: true })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Users', exact: true })).toBeHidden();
+	expect((await page.goto('/staff/users'))?.status()).toBe(403);
 
-	await page.getByRole('link', { name: 'Notes' }).click();
+	await page.getByRole('link', { name: 'Notes', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 
 	// Anything but a browser asking for the page, such as its data, is refused by the route guard.
-	const asJson = await page.request.get('/staff', { headers: { accept: 'application/json' } });
+	const asJson = await page.request.get('/staff/notes', {
+		headers: { accept: 'application/json' }
+	});
 	expect(asJson.status()).toBe(403);
-	expect((await page.request.get('/staff/__data.json')).status()).toBe(403);
+	expect((await page.request.get('/staff/notes/__data.json')).status()).toBe(403);
 });
 
 test.describe('signed out', () => {
 	test.use({ storageState: signedOut });
 
-	test('the staff page sends the visitor to the sign-in page', async ({ page }) => {
-		await page.goto('/staff');
-		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fstaff$/);
+	test('a staff page sends the visitor to the sign-in page', async ({ page }) => {
+		await page.goto('/staff/notes');
+		await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fstaff%2Fnotes$/);
 	});
 });

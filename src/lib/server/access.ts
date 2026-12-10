@@ -5,7 +5,7 @@ import type { User } from '#lib/server/auth.ts';
 import { withHttpErrors } from '#lib/server/http.ts';
 import { mayOpen } from '#lib/server/page-permissions.ts';
 import { signInReturningTo } from '#lib/server/return-to.ts';
-import type { Actor, StaffActor } from '#lib/server/shared/actor.ts';
+import { siteRoles, STAFF_ROLE, type Actor, type StaffActor } from '#lib/server/shared/actor.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import { workspaces } from '#lib/server/workspaces/index.ts';
 
@@ -42,8 +42,7 @@ export async function actorFor(user: User, activeWorkspaceId: string | null | un
 		id,
 		name: user.name,
 		email: user.email,
-		// Better Auth stores several roles as a comma-separated list.
-		siteRoles: user.role?.split(',').map((role) => role.trim()) ?? [],
+		siteRoles: siteRoles(user.role),
 		workspace: { ...membership.workspace, role: membership.role }
 	} satisfies Actor;
 }
@@ -53,7 +52,7 @@ export async function actorFor(user: User, activeWorkspaceId: string | null | un
  * `StaffActor` is made. Staff are the users with Better Auth's site-wide "admin" role.
  */
 export function asStaff(actor: Actor | undefined): StaffActor | undefined {
-	return actor?.siteRoles.includes('admin') ? (actor as StaffActor) : undefined;
+	return actor?.siteRoles.includes(STAFF_ROLE) ? (actor as StaffActor) : undefined;
 }
 
 /**
