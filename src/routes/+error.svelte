@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import AppShell from '#lib/components/app/app-shell.svelte';
+	import AdminConsoleShell from '#lib/components/app/admin-console-shell.svelte';
+	import WorkspaceShell from '#lib/components/app/workspace-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -25,6 +26,9 @@
 	// the only error page, so it covers every route, and errors from the route guard too.
 	const shell = $derived(await getShell());
 	const theme = $derived(await getTheme());
+	// An error in the admin console keeps staff in its frame. Anyone else who tried an admin page
+	// sees the error in their workspace, where they belong.
+	const inAdminConsole = $derived(!!shell?.user.isStaff && !!page.route.id?.startsWith('/(staff)'));
 </script>
 
 <svelte:head>
@@ -56,16 +60,22 @@
 	{/if}
 {/snippet}
 
-{#if shell}
-	<AppShell user={shell.user} {theme} workspaces={shell.workspaces}>
-		<header class="grid gap-1">
-			<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
-			<h1 class="text-heading">{details.title}</h1>
-			<p class="text-body text-muted-foreground">{details.message}</p>
-			{@render reference()}
-		</header>
-		<div>{@render action()}</div>
-	</AppShell>
+{#snippet inShell()}
+	<header class="grid gap-1">
+		<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
+		<h1 class="text-heading">{details.title}</h1>
+		<p class="text-body text-muted-foreground">{details.message}</p>
+		{@render reference()}
+	</header>
+	<div>{@render action()}</div>
+{/snippet}
+
+{#if shell && inAdminConsole}
+	<AdminConsoleShell user={shell.user} {theme}>{@render inShell()}</AdminConsoleShell>
+{:else if shell}
+	<WorkspaceShell user={shell.user} {theme} workspaces={shell.workspaces}>
+		{@render inShell()}
+	</WorkspaceShell>
 {:else}
 	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
 		<Card.Root class="w-full">

@@ -31,19 +31,4 @@ describe('the Drizzle note read model', () => {
 				{ ...bobs, authorName: 'Bob' }
 			]);
 		}));
-
-	test('lists every note with its owner for staff', () =>
-		inRolledBackTransaction(async (tx) => {
-			const repository = makeDrizzleNoteRepository(tx);
-			const readModel = makeDrizzleNoteReadModel(tx);
-			const ada = await addTestActor(tx, 'Ada');
-			const adas = aNote(ada, 'Ada’s note');
-			await repository.add(adas);
-
-			expect(await readModel.listAllWithOwners()).toContainEqual({
-				id: adas.id,
-				text: adas.text,
-				owner: ada.email
-			});
-		}));
 });

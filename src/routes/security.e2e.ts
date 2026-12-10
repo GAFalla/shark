@@ -70,12 +70,10 @@ test('the signed-in pages break no part of the policy', async ({ page }) => {
 test.describe('as staff', () => {
 	test.use({ storageState: staffFile });
 
-	test('the staff pages break no part of the policy', async ({ page }) => {
+	test('the admin console breaks no part of the policy', async ({ page }) => {
 		const violations = watchForViolations(page);
 		await page.goto('/staff/users');
 		await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
-		await page.goto('/staff/notes');
-		await expect(page.getByRole('heading', { name: 'All notes' })).toBeVisible();
 		expect(violations).toEqual([]);
 	});
 });

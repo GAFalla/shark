@@ -1,17 +1,18 @@
+<script module lang="ts">
+	import type { LucideIcon } from '@lucide/svelte';
+
+	/** A link in the shell's sidebar or account menu. Every href comes from resolve(). */
+	export type ShellLink = { href: string; label: string; icon: LucideIcon };
+</script>
+
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
-	import HistoryIcon from '@lucide/svelte/icons/history';
-	import HouseIcon from '@lucide/svelte/icons/house';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import UserIcon from '@lucide/svelte/icons/user';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
-	import NotebookTextIcon from '@lucide/svelte/icons/notebook-text';
-	import ShieldUserIcon from '@lucide/svelte/icons/shield-user';
-	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
-	import UsersIcon from '@lucide/svelte/icons/users';
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { signOut } from '#lib/auth.remote.ts';
@@ -25,67 +26,37 @@
 	import { parseTheme, showTheme, type Theme } from '#lib/theme.ts';
 	import { getTheme, setTheme } from '#lib/theme.remote.ts';
 	import { leaveApp } from '#lib/unsaved-changes.svelte.ts';
-	import WorkspaceSwitcher from './workspace-switcher.svelte';
+
+	// The frame every signed-in page sits in: a sidebar with where the visitor is, that place's
+	// links and the account menu, and the page beside it. Each part of the app fills it in:
+	// workspace-shell.svelte for a workspace's pages, admin-console-shell.svelte for the admin
+	// console. A sidebar only ever leads to its own part's pages.
 
 	let {
 		user,
 		theme,
-		workspaces,
+		header,
+		nav,
+		exits = [],
+		accountLinks = [],
 		children
 	}: {
-		/** From getUser() in src/lib/auth.remote.ts. */
-		user: { name: string; email: string; isStaff: boolean; sections: string[] };
+		user: { name: string; email: string };
 		/** The visitor's theme, from getTheme() in src/lib/theme.remote.ts. */
 		theme: Theme;
-		/** The user's workspaces, from getWorkspaces() in src/lib/workspaces.remote.ts. */
-		workspaces: {
-			list: ComponentProps<typeof WorkspaceSwitcher>['workspaces'];
-			canCreate: boolean;
-			leave: ComponentProps<typeof WorkspaceSwitcher>['leave'];
-		};
+		/** The top of the sidebar, which says where the visitor is. */
+		header: Snippet;
+		/** The pages of this part of the app, and what screen readers call the list. */
+		nav: { label: string; links: ShellLink[] };
+		/** Ways out to another part of the app, at the foot of the sidebar's links. */
+		exits?: ShellLink[];
+		/** More places in the account menu, after Account. */
+		accountLinks?: ShellLink[];
 		children: Snippet;
 	} = $props();
 
-	// The pages in the sidebar. Add a page here when it should be reachable from everywhere. Each
-	// shows only to those who may open its section (src/lib/server/page-permissions.ts).
-	const links = $derived([
-		...[
-			{ section: '/(app)', href: resolve('/(app)'), label: m.nav_home(), icon: HouseIcon },
-			{
-				section: '/(app)/notes',
-				href: resolve('/(app)/notes'),
-				label: m.nav_notes(),
-				icon: StickyNoteIcon
-			},
-			{
-				section: '/(app)/members',
-				href: resolve('/(app)/members'),
-				label: m.nav_members(),
-				icon: UsersIcon
-			},
-			{
-				section: '/(app)/activity',
-				href: resolve('/(app)/activity'),
-				label: m.nav_activity(),
-				icon: HistoryIcon
-			}
-		].filter((link) => user.sections.includes(link.section)),
-		// The staff pages, for the people who run the app.
-		...(user.isStaff
-			? [
-					{
-						href: resolve('/(staff)/staff/users'),
-						label: m.nav_staff_users(),
-						icon: ShieldUserIcon
-					},
-					{
-						href: resolve('/(staff)/staff/notes'),
-						label: m.nav_staff_notes(),
-						icon: NotebookTextIcon
-					}
-				]
-			: [])
-	]);
+	/** Marks the link to the page being shown, for screen readers. */
+	const currentPage = (href: string) => (page.url.pathname === href ? 'page' : undefined);
 
 	const initials = $derived(
 		user.name
@@ -133,31 +104,21 @@
 	<Sidebar.Root>
 		<Sidebar.Header>
 			<Sidebar.Menu>
-				<Sidebar.MenuItem>
-					<WorkspaceSwitcher
-						workspaces={workspaces.list}
-						canCreate={workspaces.canCreate}
-						leave={workspaces.leave}
-					/>
-				</Sidebar.MenuItem>
+				<Sidebar.MenuItem>{@render header()}</Sidebar.MenuItem>
 			</Sidebar.Menu>
 		</Sidebar.Header>
 
 		<Sidebar.Content>
 			<Sidebar.Group>
 				<Sidebar.GroupContent>
-					<nav aria-label={m.nav_main()}>
+					<nav aria-label={nav.label}>
 						<Sidebar.Menu>
-							{#each links as link (link.href)}
+							{#each nav.links as link (link.href)}
 								<Sidebar.MenuItem>
 									<Sidebar.MenuButton isActive={page.url.pathname === link.href}>
 										{#snippet child({ props })}
-											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every href above comes from resolve() -->
-											<a
-												href={link.href}
-												aria-current={page.url.pathname === link.href ? 'page' : undefined}
-												{...props}
-											>
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
+											<a href={link.href} aria-current={currentPage(link.href)} {...props}>
 												<link.icon />
 												<span>{link.label}</span>
 											</a>
@@ -169,6 +130,27 @@
 					</nav>
 				</Sidebar.GroupContent>
 			</Sidebar.Group>
+			{#if exits.length}
+				<Sidebar.Group class="mt-auto">
+					<Sidebar.GroupContent>
+						<Sidebar.Menu>
+							{#each exits as exit (exit.href)}
+								<Sidebar.MenuItem>
+									<Sidebar.MenuButton>
+										{#snippet child({ props })}
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
+											<a href={exit.href} {...props}>
+												<exit.icon />
+												<span>{exit.label}</span>
+											</a>
+										{/snippet}
+									</Sidebar.MenuButton>
+								</Sidebar.MenuItem>
+							{/each}
+						</Sidebar.Menu>
+					</Sidebar.GroupContent>
+				</Sidebar.Group>
+			{/if}
 		</Sidebar.Content>
 
 		<Sidebar.Footer>
@@ -199,6 +181,17 @@
 									</a>
 								{/snippet}
 							</DropdownMenu.Item>
+							{#each accountLinks as link (link.href)}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every ShellLink's href comes from resolve() -->
+										<a href={link.href} {...props}>
+											<link.icon />
+											{link.label}
+										</a>
+									{/snippet}
+								</DropdownMenu.Item>
+							{/each}
 							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
 								<DropdownMenu.GroupHeading>{m.theme_heading()}</DropdownMenu.GroupHeading>

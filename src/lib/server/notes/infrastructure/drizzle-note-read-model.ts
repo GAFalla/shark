@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { note, user } from '#lib/server/db/schema.ts';
-import { acrossWorkspaces, inWorkspace } from '#lib/server/db/scope.ts';
+import { inWorkspace } from '#lib/server/db/scope.ts';
 import type { NoteReadModel } from '../application/ports/note-read-model.ts';
 
 /**
@@ -23,16 +23,6 @@ export function makeDrizzleNoteReadModel(db: Database): NoteReadModel {
 					.from(note)
 					.innerJoin(user, eq(note.authorId, user.id))
 					.where(eq(note.workspaceId, workspaceId))
-					.orderBy(desc(note.createdAt))
-			),
-
-		// For staff, who see every workspace's notes.
-		listAllWithOwners: () =>
-			acrossWorkspaces(db, (tx) =>
-				tx
-					.select({ id: note.id, text: note.text, owner: user.email })
-					.from(note)
-					.innerJoin(user, eq(note.authorId, user.id))
 					.orderBy(desc(note.createdAt))
 			)
 	};

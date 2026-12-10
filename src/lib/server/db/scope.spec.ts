@@ -7,8 +7,8 @@ import { expect, test } from 'vitest';
  * page; anything a workspace's members use takes `inWorkspace`.
  */
 const mayReachEveryWorkspace: Record<string, string> = {
-	'src/lib/server/notes/infrastructure/drizzle-note-read-model.ts':
-		'listAllWithOwners, for the staff notes page'
+	// None yet: the admin console's Users page reads accounts and memberships, which are not
+	// workspace rows.
 };
 
 const importsIt = /import\s*\{[^}]*\bacrossWorkspaces\b[^}]*\}\s*from/;

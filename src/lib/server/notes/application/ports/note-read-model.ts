@@ -7,12 +7,7 @@ import type { Note } from '../../domain/note.ts';
 /** A note in a workspace list, with who wrote it. */
 export type NoteInList = Note & { readonly authorName: string };
 
-/** A note with the email address of whoever wrote it, for the staff view. */
-export type NoteWithOwner = Pick<Note, 'id' | 'text'> & { readonly owner: string };
-
 export type NoteReadModel = {
 	/** The workspace's notes, newest first. */
 	listInWorkspace(workspaceId: WorkspaceId): Promise<NoteInList[]>;
-	/** Every note in every workspace, newest first. */
-	listAllWithOwners(): Promise<NoteWithOwner[]>;
 };

@@ -3,7 +3,6 @@ import type { IdGenerator } from '#lib/server/shared/ids.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { makeAddNote } from './application/commands/add-note.ts';
 import { makeDeleteNote } from './application/commands/delete-note.ts';
-import { makeListAllNotes } from './application/queries/list-all-notes.ts';
 import { makeListWorkspaceNotes } from './application/queries/list-workspace-notes.ts';
 import { makeDrizzleNoteReadModel } from './infrastructure/drizzle-note-read-model.ts';
 import { makeDrizzleNoteRepository } from './infrastructure/drizzle-note-repository.ts';
@@ -23,8 +22,7 @@ export function makeNotes(deps: { db: Database; newId: IdGenerator }) {
 	return {
 		addNote: makeAddNote({ noteRepository, newId: deps.newId }),
 		deleteNote: makeDeleteNote({ noteRepository }),
-		listWorkspaceNotes: makeListWorkspaceNotes({ noteReadModel }),
-		listAllNotes: makeListAllNotes({ noteReadModel })
+		listWorkspaceNotes: makeListWorkspaceNotes({ noteReadModel })
 	};
 }
 
@@ -34,4 +32,4 @@ export const notes = makeNotes({ db: appDatabase, newId: newUuid });
 export type { Note, NoteId, NoteText } from './domain/note.ts';
 /** The rules for valid input, which the forms' schemas repeat (src/validation-rules.db.spec.ts). */
 export { NOTE_TEXT_MAX_LENGTH, noteId, noteText } from './domain/note.ts';
-export type { NoteInList, NoteWithOwner } from './application/ports/note-read-model.ts';
+export type { NoteInList } from './application/ports/note-read-model.ts';
