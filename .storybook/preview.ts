@@ -1,6 +1,7 @@
 import type { Preview } from '@storybook/sveltekit';
 import { configure } from 'storybook/test';
 import '../src/routes/layout.css';
+import './preview.css';
 
 /** Set by the Vitest projects in vite.config.ts, which run every story in each theme. */
 declare const __STORY_THEME__: 'light' | 'dark' | undefined;

@@ -527,11 +527,22 @@ export default defineConfig(
 		files: ['src/lib/components/ui/**'],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off',
+			// The linter reads a component imported from a .svelte file, and props built from one
+			// (ComponentProps<typeof Calendar>), as untyped, and loses the type of some props
+			// destructured from a union. svelte-check types all of these (`pnpm check`). Styles shared
+			// between components live in .ts files (button-variants.ts) so code outside this folder
+			// keeps these rules.
 			'@typescript-eslint/no-unsafe-assignment': 'off',
 			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
 			'better-tailwindcss/no-duplicate-classes': 'off',
 			// Marker classes the components use as hooks, not Tailwind utilities.
-			'better-tailwindcss/no-unknown-classes': ['error', { ignore: ['cn-rtl-flip', 'toaster'] }]
+			'better-tailwindcss/no-unknown-classes': [
+				'error',
+				{ ignore: ['cn-rtl-flip', 'cn-input-otp', 'toaster'] }
+			]
 		}
 	},
 	{

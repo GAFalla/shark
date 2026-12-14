@@ -4,7 +4,12 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 
-const REGISTRY = 'https://shadcn-svelte.com/registry/index.json';
+// The registry and style the shadcn-svelte CLI installs from. Each style has its own index, and
+// they differ: a component in the general index may not exist in this project's style.
+const config = JSON.parse(
+	await readFile(new URL('../components.json', import.meta.url), 'utf8')
+) as { registry: string; style: string };
+const REGISTRY = `${config.registry}/styles/${config.style}/index.json`;
 const DOCS_INDEX = 'https://shadcn-svelte.com/llms.txt';
 const TARGET = new URL('../AGENTS.md', import.meta.url);
 const START = '<!-- ui-catalog:start -->';
