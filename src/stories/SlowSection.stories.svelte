@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { tick } from 'svelte';
 	import { expect, userEvent, waitFor, within } from 'storybook/test';
 	import ListSkeleton from '#lib/components/loading/list-skeleton.svelte';

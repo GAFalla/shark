@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, fn, userEvent, within } from 'storybook/test';
 	import BookOpenCheckIcon from '@lucide/svelte/icons/book-open-check';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';

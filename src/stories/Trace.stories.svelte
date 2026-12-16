@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import BrainIcon from '@lucide/svelte/icons/brain';

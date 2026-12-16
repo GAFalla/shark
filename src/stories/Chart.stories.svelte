@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { AreaChart, BarChart, LineChart, PieChart } from 'layerchart';
 	import { expect, within } from 'storybook/test';
 	import * as Chart from '#lib/components/ui/chart/index.js';

@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { CalendarDate } from '@internationalized/date';
 	import { expect, userEvent, within } from 'storybook/test';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
