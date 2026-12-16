@@ -21,6 +21,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
+		"lint:quick": "prettier --check . --cache && eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
 		"format": "prettier --write .",
 		"test:unit": "vitest --project '!db'",
 		"test:db": "vitest run --project db",

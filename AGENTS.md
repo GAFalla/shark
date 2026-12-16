@@ -2,6 +2,7 @@
 
 - **Language**: TypeScript
 - **Package Manager**: pnpm
+- **Linting**: `pnpm lint:quick` while working, `pnpm lint` before a commit. The quick one remembers its results and checks only files that changed, so it takes seconds, but it misses a problem that a change in one file causes in another. The full one takes minutes, because TypeScript works the whole project out again for each `.svelte` file. Do not add `--concurrency`: measured on 12 cores, it made lint slower.
 - **Add-ons**: prettier, eslint, vitest, playwright, tailwindcss, enhanced-img, devtools, drizzle, sveltekit-adapter, paraglide, storybook, experimental, ai-tools, better-auth
 
 ---

@@ -30,6 +30,7 @@ To start the whole local database again, `pnpm db:reset` deletes it, creates it 
 | `pnpm preview`                 | Serve the production build                                |
 | `pnpm check`                   | Type-check with `svelte-check`                            |
 | `pnpm lint`                    | Prettier and ESLint                                       |
+| `pnpm lint:quick`              | The same, checking only files that changed                |
 | `pnpm format`                  | Format with Prettier                                      |
 | `pnpm test:unit`               | Vitest (server, browser component, and Storybook tests)   |
 | `pnpm test:db`                 | Store adapters against Postgres (needs `pnpm db:start`)   |
