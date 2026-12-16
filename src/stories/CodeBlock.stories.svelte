@@ -6,12 +6,20 @@
 	import WrapTextIcon from '@lucide/svelte/icons/text-wrap';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as CodeBlock from '#lib/components/ui/code-block/index.js';
+	import { loadHighlighter } from '#lib/highlighter.js';
 	import { useHighlightedCode } from '#lib/hooks/use-highlighted-code.svelte.js';
 
 	const { Story } = defineMeta({
 		title: 'UI/Code block',
 		component: CodeBlock.Root,
-		tags: ['autodocs']
+		tags: ['autodocs'],
+		// Highlighting loads its themes and languages on demand, which can take longer than a play
+		// function waits while every story is starting at once. So they load before a story renders.
+		loaders: [
+			async () => {
+				await Promise.all(['ansi', 'js', 'json', 'svelte', 'ts'].map(loadHighlighter));
+			}
+		]
 	});
 
 	const command = 'pnpm add valibot';

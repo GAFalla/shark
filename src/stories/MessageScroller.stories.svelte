@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
-	import { expect, userEvent, waitFor, within } from 'storybook/test';
+	import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 	import * as Bubble from '#lib/components/ui/bubble/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Marker from '#lib/components/ui/marker/index.js';
@@ -289,7 +289,9 @@
 		const viewport = canvas.getByRole('region', { name: 'Messages' });
 		await waitFor(() => expect(atEdge(viewport, 'end')).toBe(true));
 		// The reader scrolls up to the oldest loaded message and asks for more.
-		viewport.scrollTop = 0;
+		// The scroller notes the reader's place when it hears of the scroll. A browser reports one a
+		// moment later, which on a busy machine is after the click below, so the test reports it.
+		await fireEvent.scroll(viewport, { target: { scrollTop: 0 } });
 		const oldest = within(viewport).getByText(thread[4].text);
 		const before = oldest.getBoundingClientRect().top;
 		const load = canvas.getByRole('button', { name: 'Load earlier messages' });

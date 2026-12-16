@@ -25,6 +25,8 @@ function storybookProject(theme: 'light' | 'dark') {
 		define: { __STORY_THEME__: JSON.stringify(theme) },
 		test: {
 			name: theme === 'light' ? 'storybook' : `storybook-${theme}`,
+			// Twice the default: on a clean start, as in CI, the first stories also wait for their code.
+			testTimeout: 30_000,
 			browser: {
 				enabled: true,
 				headless: true,
