@@ -29,6 +29,11 @@
 		const last = canvas.getByRole('button', { name: /March 13, 2026/ });
 		await expect(getComputedStyle(first).cursor).toBe('pointer');
 
+		// The calendar is as wide as its days, however wide its container, so the arrows sit over them.
+		const saturday = canvas.getByRole('button', { name: /March 14, 2026/ }).getBoundingClientRect();
+		const arrow = canvas.getByRole('button', { name: 'Next' }).getBoundingClientRect();
+		await expect(Math.abs(arrow.right - saturday.right)).toBeLessThanOrEqual(1);
+
 		await userEvent.click(first);
 		await userEvent.click(last);
 		await expect(first).toHaveAttribute('data-selection-start');
