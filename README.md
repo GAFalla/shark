@@ -36,6 +36,8 @@ To start the whole local database again, `pnpm db:reset` deletes it, creates it 
 | `pnpm test:db`                 | Store adapters against Postgres (needs `pnpm db:start`)   |
 | `pnpm test:e2e`                | Playwright end-to-end tests against the production build  |
 | `pnpm storybook`               | Storybook on http://localhost:6006                        |
+| `pnpm build-storybook`         | Storybook as a website to publish, in `storybook-static/` |
+| `pnpm test:storybook`          | Open every story of that website and check it works       |
 | `pnpm db:start`                | Start Postgres and the mail catcher in the background     |
 | `pnpm db:stop`                 | Stop them; the data is kept                               |
 | `pnpm db:generate`             | Write a migration for changes made to the schema          |
