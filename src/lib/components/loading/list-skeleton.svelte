@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Skeleton, SkeletonText } from '#lib/components/ui/skeleton/index.js';
 
@@ -9,10 +10,12 @@
 		rows?: number;
 		/** Whether each item has a description under its title. */
 		description?: boolean;
+		/** Whether each item starts with an Avatar, as a list of people does. */
+		avatar?: boolean;
 		/** Whether each item has a small button at its end. */
 		action?: boolean;
 	}
-	let { rows = 3, description = true, action = false }: Props = $props();
+	let { rows = 3, description = true, avatar = false, action = false }: Props = $props();
 
 	// Uneven, as text is, and the same each time. Shares of the row, not fixed widths, which would
 	// push the button onto a line of its own where the row is narrow.
@@ -22,6 +25,11 @@
 <Item.Group class="gap-2">
 	{#each { length: rows }, row}
 		<Item.Root variant="outline" size="sm" role="listitem">
+			{#if avatar}
+				<Item.Media>
+					<Avatar.Root><Skeleton class="size-full rounded-full" /></Avatar.Root>
+				</Item.Media>
+			{/if}
 			<Item.Content>
 				<Item.Title class="w-full"><SkeletonText class={widths[row % widths.length]} /></Item.Title>
 				{#if description}

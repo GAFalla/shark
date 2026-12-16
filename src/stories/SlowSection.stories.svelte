@@ -32,7 +32,7 @@
 	<div class="max-w-md">
 		<SlowSection title="Open tasks" {query}>
 			{#snippet skeleton()}<ListSkeleton description={false} />{/snippet}
-			{#snippet children(list)}
+			{#snippet children(list: string[])}
 				<Item.Group class="gap-2">
 					{#each list as task (task)}
 						<Item.Root variant="outline" size="sm" role="listitem">
