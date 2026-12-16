@@ -258,9 +258,7 @@ account menu, and the page itself. The layouts add it, so a page renders only it
 				<Spinner class="text-muted-foreground" aria-label={m.loading()} />
 			{/if}
 		</header>
-		<!-- Sidebar.Inset is the page's <main>, so this is a plain container. -->
-		<div class="mx-auto grid w-full max-w-2xl content-start gap-stack p-gutter">
-			{@render children()}
-		</div>
+		<!-- Sidebar.Inset is the page's <main>. The page inside is a Page, which sets its own width. -->
+		{@render children()}
 	</Sidebar.Inset>
 </Sidebar.Provider>

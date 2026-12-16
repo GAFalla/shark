@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getUser } from '#lib/auth.remote.ts';
+	import Page from '#lib/components/page/page.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -25,63 +26,57 @@
 		`${resolve('/(app)/activity')}?${new URLSearchParams({ [side]: cursor })}`;
 </script>
 
-<svelte:head>
-	<title>{m.page_title({ page: m.activity_heading() })}</title>
-</svelte:head>
-
-<header class="grid gap-1">
-	<h1 class="text-heading">{m.activity_heading()}</h1>
-	<p class="text-body text-muted-foreground">
-		{m.activity_description({ workspace: user.workspace.name })}
-	</p>
-</header>
-
-{#if log.entries.length}
-	<Table.Root>
-		<Table.Header>
-			<Table.Row>
-				<Table.Head>{m.activity_column_when()}</Table.Head>
-				<Table.Head>{m.activity_column_what()}</Table.Head>
-			</Table.Row>
-		</Table.Header>
-		<Table.Body>
-			{#each log.entries as entry (entry.id)}
+<Page
+	title={m.activity_heading()}
+	description={m.activity_description({ workspace: user.workspace.name })}
+>
+	{#if log.entries.length}
+		<Table.Root>
+			<Table.Header>
 				<Table.Row>
-					<Table.Cell class="align-top text-muted-foreground">
-						<time datetime={entry.occurredAt.toISOString()}>
-							{formatDateTime(entry.occurredAt)}
-						</time>
-					</Table.Cell>
-					<Table.Cell class="wrap-anywhere whitespace-normal">{describeEntry(entry)}</Table.Cell>
+					<Table.Head>{m.activity_column_when()}</Table.Head>
+					<Table.Head>{m.activity_column_what()}</Table.Head>
 				</Table.Row>
-			{/each}
-		</Table.Body>
-	</Table.Root>
+			</Table.Header>
+			<Table.Body>
+				{#each log.entries as entry (entry.id)}
+					<Table.Row>
+						<Table.Cell class="align-top text-muted-foreground">
+							<time datetime={entry.occurredAt.toISOString()}>
+								{formatDateTime(entry.occurredAt)}
+							</time>
+						</Table.Cell>
+						<Table.Cell class="wrap-anywhere whitespace-normal">{describeEntry(entry)}</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 
-	{#if log.newer || log.older}
-		<nav aria-label={m.activity_pages()} class="flex justify-between gap-2">
-			{#if log.newer}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageAt() uses resolve() -->
-				<Button variant="outline" href={pageAt('after', log.newer)}>
-					<ChevronLeftIcon />
-					{m.activity_newer()}
-				</Button>
-			{/if}
-			{#if log.older}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageAt() uses resolve() -->
-				<Button variant="outline" class="ml-auto" href={pageAt('before', log.older)}>
-					{m.activity_older()}
-					<ChevronRightIcon />
-				</Button>
-			{/if}
-		</nav>
+		{#if log.newer || log.older}
+			<nav aria-label={m.activity_pages()} class="flex justify-between gap-2">
+				{#if log.newer}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageAt() uses resolve() -->
+					<Button variant="outline" href={pageAt('after', log.newer)}>
+						<ChevronLeftIcon />
+						{m.activity_newer()}
+					</Button>
+				{/if}
+				{#if log.older}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- pageAt() uses resolve() -->
+					<Button variant="outline" class="ml-auto" href={pageAt('before', log.older)}>
+						{m.activity_older()}
+						<ChevronRightIcon />
+					</Button>
+				{/if}
+			</nav>
+		{/if}
+	{:else}
+		<Empty.Root>
+			<Empty.Header>
+				<Empty.Media variant="icon"><HistoryIcon /></Empty.Media>
+				<Empty.Title>{m.activity_empty_title()}</Empty.Title>
+				<Empty.Description>{m.activity_empty_description()}</Empty.Description>
+			</Empty.Header>
+		</Empty.Root>
 	{/if}
-{:else}
-	<Empty.Root>
-		<Empty.Header>
-			<Empty.Media variant="icon"><HistoryIcon /></Empty.Media>
-			<Empty.Title>{m.activity_empty_title()}</Empty.Title>
-			<Empty.Description>{m.activity_empty_description()}</Empty.Description>
-		</Empty.Header>
-	</Empty.Root>
-{/if}
+</Page>

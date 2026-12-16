@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageSection from '#lib/components/page/page-section.svelte';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
@@ -13,11 +14,9 @@
 	type Invitation = Awaited<ReturnType<typeof getMembers>>['invitations'][number];
 
 	let { invitations }: { invitations: Invitation[] } = $props();
-	const uid = $props.id();
 </script>
 
-<section class="grid gap-stack" aria-labelledby="{uid}-heading">
-	<h2 id="{uid}-heading" class="text-subheading">{m.invitations_pending_heading()}</h2>
+<PageSection title={m.invitations_pending_heading()}>
 	<Table.Root>
 		<Table.Header>
 			<Table.Row>
@@ -83,4 +82,4 @@
 			{/each}
 		</Table.Body>
 	</Table.Root>
-</section>
+</PageSection>

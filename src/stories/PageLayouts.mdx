@@ -1,0 +1,47 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './PageLayouts.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Page layouts
+
+Every signed-in page is one of three kinds. Start a design by choosing which. The rule is in `AGENTS.md` under "Page layouts".
+
+<Markdown>{`
+| The page is about          | Use       | What is on it, from the top                                                 |
+| -------------------------- | --------- | --------------------------------------------------------------------------- |
+| Many things of one kind    | A list    | The title, a way to add one, a way to find one, the list, then other pages of it |
+| One thing                  | One thing | A way back, its name and state, what can be done to it, its details, its sections |
+| Things set once            | Settings  | A row for each, showing what is saved, and last whatever deletes everything |
+`}</Markdown>
+
+Some things are the same on all three:
+
+- **The title says what the page is**, and the line under it says what it is for, in one sentence.
+- **One main button.** Everything else is quieter. Three or more actions on one thing go in a menu, apart from the one or two people use most.
+- **One column.** The order on a phone is the order on a computer, so nothing has to be found again.
+- **Narrow, unless it is a table of five columns or more.** Long lines are hard to read.
+
+## A list
+
+Use Items when each thing has a name and perhaps a line about it. Use a Table when people compare the same details from row to row.
+
+<Canvas of={Stories.AList} />
+
+## One thing
+
+<Canvas of={Stories.OneThing} />
+
+## Settings
+
+The account page is the example in the app.
+
+<Canvas of={Stories.Settings} />
+
+## On a phone
+
+The page arranges itself by the room it has. A table keeps two or three columns and puts the rest under the name, as the members page does, so that it does not scroll sideways.
+
+<Canvas of={Stories.OneThingOnAPhone} />
+
+<Canvas of={Stories.AListOnAPhone} />

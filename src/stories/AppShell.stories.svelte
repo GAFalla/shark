@@ -2,6 +2,7 @@
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import AppShell from '#lib/components/app/app-shell.svelte';
+	import Page from '#lib/components/page/page.svelte';
 
 	const { Story } = defineMeta({
 		title: 'App/App shell',
@@ -47,8 +48,7 @@
 >
 	{#snippet template()}
 		<AppShell {user} theme="system" {workspaces}>
-			<h1 class="text-heading">Home</h1>
-			<p class="text-body text-muted-foreground">Page content goes here.</p>
+			<Page title="Home" description="Page content goes here." />
 		</AppShell>
 	{/snippet}
 </Story>
@@ -62,8 +62,7 @@
 >
 	{#snippet template()}
 		<AppShell user={{ ...user, isStaff: true }} theme="system" {workspaces}>
-			<h1 class="text-heading">Home</h1>
-			<p class="text-body text-muted-foreground">Page content goes here.</p>
+			<Page title="Home" description="Page content goes here." />
 		</AppShell>
 	{/snippet}
 </Story>

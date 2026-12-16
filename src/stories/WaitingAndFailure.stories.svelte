@@ -4,6 +4,7 @@
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import { navigating } from '$app/state';
 	import AppShell from '#lib/components/app/app-shell.svelte';
+	import Page from '#lib/components/page/page.svelte';
 	import ListSkeleton from '#lib/components/loading/list-skeleton.svelte';
 	import SlowSection from '#lib/components/loading/slow-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -81,10 +82,10 @@
 >
 	{#snippet template()}
 		<AppShell {user} theme="system" {workspaces}>
-			<h1 class="text-heading">Notes</h1>
-			<p class="text-body text-muted-foreground">
-				The page they are leaving stays until the next one has its data.
-			</p>
+			<Page
+				title="Notes"
+				description="The page they are leaving stays until the next one has its data."
+			/>
 		</AppShell>
 	{/snippet}
 </Story>

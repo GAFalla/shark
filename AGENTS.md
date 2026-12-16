@@ -245,7 +245,7 @@ Import components with the `#lib` alias, for example `import { Button } from '#l
 Signed-in pages share one layout: a sidebar with the page links and the account menu, from `src/lib/components/app/app-shell.svelte`.
 
 - **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(staff)/` for staff), and gets an entry in `src/lib/server/page-permissions.ts`. The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell.
-- **A page renders its content only.** Start with a `<header>` holding an `<h1 class="text-heading">`. Do not add a `<main>`, a full-height wrapper or a centred Card: the shell provides the landmark, width and padding.
+- **A page renders its content only, inside a `Page`** (`src/lib/components/page/page.svelte`), which sets its title, width and padding: see "Page layouts" below. Do not add a `<main>`, a full-height wrapper or a centred Card.
 - **The sidebar's header is the workspace switcher** (`src/lib/components/app/workspace-switcher.svelte`): it lists the user's workspaces and offers "New workspace" unless `usersMayCreateWorkspaces` (`src/lib/server/workspaces/domain/workspace-policy.ts`) is false. Switching or creating a workspace reloads every query on the page.
 - **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte` with its section. A link shows only to those who may open its section (`sections` from `getUser`, `openableSections` in `src/lib/server/page-permissions.ts`), so a page members cannot open is not offered to them.
 - **The account menu** (the sidebar's footer) leads to `/account`, which shows their name and email address, with a button on each row that opens a dialog to change it, change the password or delete the account (`src/lib/server/accounts/`). Changing the address takes a link to the current address, then one to the new one; changing the password signs out every other session; deleting needs the password, is refused while it would leave a workspace with other people and no owner, and takes workspaces nobody else is in with it.
@@ -267,6 +267,23 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 - **Nothing outlives the person who used the tab.** Any move from a signed-in page to a public one, after signing out, deleting the account or a session that ended, loads that page afresh (`leaveApp` in `src/lib/unsaved-changes.svelte.ts`), so whoever uses the tab next finds nothing from before: nothing typed, passwords included, and none of the data the app had loaded. The sign-in and sign-up forms forget what was typed once they have worked, so a password is not kept for the rest of the visit.
 - **Report the result of an action with a toast**, inside the form's `enhance` callback: `toast.success(…)` from `svelte-sonner` when it worked, and `toastFailure(m.notes_add_failed(), caught)` from `src/lib/toast-failure.ts` in the `catch` when it did not. `src/routes/(app)/notes/+page.svelte` is the example. `toastFailure` adds what the server said: the reason it refused, or, for an error nobody expected, its reference, in a toast that stays until it is closed so the reference can be quoted. `pnpm lint` rejects `toast.error` in pages and components. Validation messages stay next to their field.
 - **Waiting, and anything that fails, follows "Waiting and failure" below.** In short: await a page's data, and never give a page a skeleton or a `pending` snippet.
+
+### Page layouts
+
+Every signed-in page is one of three kinds, and starts by choosing which. The "Page layouts" page in Storybook (`src/stories/PageLayouts.mdx`) shows each, on a computer and on a phone. `src/page-layouts.spec.ts` enforces rule 1.
+
+| The page is about       | Use       | What is on it, from the top                                                                           |
+| ----------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| Many things of one kind | A list    | The title, a way to add one, a way to find one, the list, then other pages of it                      |
+| One thing               | One thing | A way back, its name and state, what can be done to it, its details, a section for what belongs to it |
+| Things set once         | Settings  | A row for each, showing what is saved, and last whatever deletes everything                           |
+
+1. **Everything on the page goes inside `<Page title={…}>`**, which writes the `<h1>` and the tab's title. `description` says what the page is for, in one sentence. A page about one thing also takes `back` (its list), `status` (a Badge) and `actions`.
+2. **One `default` button in a view**; the rest are quieter. When one thing has more than three actions, the one or two used most are buttons and the rest go in a Dropdown menu.
+3. **A part with a heading of its own is a `PageSection`**, or a `SlowSection` if its data is slow. The details of one thing are a `FactList`.
+4. **One column, in the same order on every screen.** A page arranges itself by the room it has, not by the screen's width, since the sidebar takes some of it: use container variants (`@md:`), which `Page` sets up, rather than `md:`.
+5. **Nothing scrolls sideways on a phone.** A table keeps two or three columns there and puts the rest under the name, as `members-table.svelte` does.
+6. **`width="wide"` is for a table of five columns or more.** Lines of text get hard to read.
 
 ### Waiting and failure
 

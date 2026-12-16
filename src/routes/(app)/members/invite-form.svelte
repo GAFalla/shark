@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import PageSection from '#lib/components/page/page-section.svelte';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import FormSelect from '#lib/components/forms/form-select.svelte';
@@ -12,15 +13,10 @@
 	import { inviteMember } from './members.remote.ts';
 	import { inviteSchema } from './members.schema.ts';
 
-	const uid = $props.id();
 	const { email, role } = inviteMember.fields;
 </script>
 
-<section class="grid gap-stack" aria-labelledby="{uid}-heading">
-	<div class="grid gap-1">
-		<h2 id="{uid}-heading" class="text-subheading">{m.invite_heading()}</h2>
-		<p class="text-body text-muted-foreground">{m.invite_description()}</p>
-	</div>
+<PageSection title={m.invite_heading()} description={m.invite_description()}>
 	<form
 		{...inviteMember.enhance(async (form) => {
 			// Read from the form itself: the address is cleared when the form resets below.
@@ -60,4 +56,4 @@
 			{inviteMember.pending ? m.invite_sending() : m.invite_submit()}
 		</Button>
 	</form>
-</section>
+</PageSection>

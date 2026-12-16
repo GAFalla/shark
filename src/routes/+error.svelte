@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/app/app-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import Page from '#lib/components/page/page.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getShell } from '#lib/shell.remote.ts';
@@ -58,13 +59,14 @@
 
 {#if shell}
 	<AppShell user={shell.user} {theme} workspaces={shell.workspaces}>
-		<header class="grid gap-1">
-			<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
-			<h1 class="text-heading">{details.title}</h1>
-			<p class="text-body text-muted-foreground">{details.message}</p>
+		<Page
+			title={details.title}
+			description={details.message}
+			eyebrow={m.error_heading({ status: page.status })}
+		>
 			{@render reference()}
-		</header>
-		<div>{@render action()}</div>
+			<div>{@render action()}</div>
+		</Page>
 	</AppShell>
 {:else}
 	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
