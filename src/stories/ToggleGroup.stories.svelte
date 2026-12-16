@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, userEvent, within } from 'storybook/test';
 	import AlignCenterIcon from '@lucide/svelte/icons/align-center';
 	import AlignLeftIcon from '@lucide/svelte/icons/align-left';

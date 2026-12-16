@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, within } from 'storybook/test';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';

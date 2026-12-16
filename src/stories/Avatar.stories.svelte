@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 
 	const { Story } = defineMeta({

@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import type { ComponentProps } from 'svelte';
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import WorkspaceSwitcher from '#lib/components/app/workspace-switcher.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';

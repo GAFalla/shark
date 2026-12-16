@@ -1,7 +1,8 @@
 <script module lang="ts">
-	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+	import { navigating } from '$app/state';
 	import AppShell from '#lib/components/app/app-shell.svelte';
 	import ListSkeleton from '#lib/components/loading/list-skeleton.svelte';
 	import SlowSection from '#lib/components/loading/slow-section.svelte';
@@ -59,7 +60,16 @@
 	name="Moving to another page"
 	parameters={{
 		layout: 'fullscreen',
-		sveltekit_experimental: { state: { navigating: { to: { url: new URL('http://localhost/') } } } }
+		// In a frame of its own on the guide page: the other stories there would share `navigating`.
+		docs: { story: { inline: false, height: '320px' } }
+	}}
+	beforeEach={() => {
+		navigating.to = {
+			url: new URL('http://localhost/'),
+			params: {},
+			route: { id: '/(app)' },
+			scroll: null
+		};
 	}}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
