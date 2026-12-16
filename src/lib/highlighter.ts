@@ -46,6 +46,10 @@ function getHighlighter() {
 		],
 		langs: [],
 		engine: createJavaScriptRegexEngine({ forgiving: true })
+	}).catch((error: unknown) => {
+		// Try again next time, rather than keep a failure such as a dropped connection.
+		highlighter = undefined;
+		throw error;
 	});
 
 	return highlighter;
