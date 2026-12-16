@@ -3,7 +3,7 @@
 import { tv, type VariantProps } from 'tailwind-variants';
 
 export const markerVariants = tv({
-	base: "gap-2 text-sm text-muted-foreground [a]:hover:text-foreground [a]:underline-offset-3 [a]:underline [&_svg:not([class*='size-'])]:size-4 min-h-4 text-left group/marker relative flex w-full items-center",
+	base: "gap-2 text-sm text-muted-foreground [a]:hover:text-foreground [a]:underline-offset-3 [a]:underline [button]:transition-colors [button]:hover:text-foreground [button]:disabled:pointer-events-none [button]:disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 min-h-4 text-left group/marker relative flex w-full items-center",
 	variants: {
 		variant: {
 			default: '',

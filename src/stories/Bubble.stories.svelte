@@ -156,6 +156,10 @@
 		await expect(getComputedStyle(suggestion).cursor).toBe('pointer');
 		await userEvent.click(suggestion);
 		await expect(pickSuggestion).toHaveBeenCalledOnce();
+		await expect(suggestion).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect(pickSuggestion).toHaveBeenCalledTimes(2);
+		await expect(canvas.getByRole('button', { name: 'Talk to a person' })).toBeDisabled();
 		const link = canvas.getByRole('link', { name: 'Read the help page on invoices' });
 		await expect(getComputedStyle(link).cursor).toBe('pointer');
 	}}
@@ -165,17 +169,13 @@
 			<Bubble.Root variant="muted">
 				<Bubble.Content>How can I help you today?</Bubble.Content>
 			</Bubble.Root>
-			<!-- The child snippet renders a bubble as a real button or link, so it can be focused. -->
+			<!-- With onclick the whole bubble is a button. The child snippet makes it a link. -->
 			<Bubble.Group>
 				<Bubble.Root variant="tinted" align="end">
-					<Bubble.Content>
-						{#snippet child({ props })}
-							<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the bubble is the button; Button's own height, padding and colours would replace the bubble's look -->
-							<button {...props} type="button" onclick={pickSuggestion}>
-								I forgot my password
-							</button>
-						{/snippet}
-					</Bubble.Content>
+					<Bubble.Content onclick={pickSuggestion}>I forgot my password</Bubble.Content>
+				</Bubble.Root>
+				<Bubble.Root variant="tinted" align="end">
+					<Bubble.Content onclick={pickSuggestion} disabled>Talk to a person</Bubble.Content>
 				</Bubble.Root>
 				<Bubble.Root variant="outline" align="end">
 					<Bubble.Content>

@@ -115,11 +115,15 @@
 		await expect(getComputedStyle(button).cursor).toBe('pointer');
 		await userEvent.click(button);
 		await expect(undo).toHaveBeenCalledOnce();
+		await expect(button).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect(undo).toHaveBeenCalledTimes(2);
+		await expect(canvas.getByRole('button', { name: 'Undo the change before it' })).toBeDisabled();
 	}}
 >
 	{#snippet template()}
 		<div class="flex max-w-sm flex-col gap-8">
-			<!-- The child snippet renders the marker as a real link or button, so it can be focused. -->
+			<!-- With onclick the whole marker is a button. The child snippet makes it a link. -->
 			<Marker.Root>
 				{#snippet child({ props })}
 					<a href="#notes" {...props}>
@@ -128,14 +132,13 @@
 					</a>
 				{/snippet}
 			</Marker.Root>
-			<Marker.Root class="transition-colors hover:text-foreground">
-				{#snippet child({ props })}
-					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the marker is the button; Button's own padding, height and colours would replace the marker's look -->
-					<button {...props} type="button" onclick={undo}>
-						<Marker.Icon><RotateCcwIcon /></Marker.Icon>
-						<Marker.Content>Undo this change</Marker.Content>
-					</button>
-				{/snippet}
+			<Marker.Root onclick={undo}>
+				<Marker.Icon><RotateCcwIcon /></Marker.Icon>
+				<Marker.Content>Undo this change</Marker.Content>
+			</Marker.Root>
+			<Marker.Root onclick={undo} disabled>
+				<Marker.Icon><RotateCcwIcon /></Marker.Icon>
+				<Marker.Content>Undo the change before it</Marker.Content>
 			</Marker.Root>
 		</div>
 	{/snippet}
