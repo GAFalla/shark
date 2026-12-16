@@ -1,0 +1,8 @@
+/*
+ * On a Docs page, each story sits in a box Storybook paints white whatever the theme, while the
+ * story inside follows the toolbar's theme. Give the box the app's background, so a story in the
+ * dark theme is seen as it is in the app. Two classes outrank Storybook's own single class.
+ */
+.sbdocs.sbdocs-preview {
+	background-color: var(--background);
+}

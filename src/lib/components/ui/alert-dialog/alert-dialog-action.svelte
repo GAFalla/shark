@@ -2,8 +2,7 @@
 	import { AlertDialog as AlertDialogPrimitive } from 'bits-ui';
 	import { Button, type ButtonVariant, type ButtonSize } from '#lib/components/ui/button/index.js';
 
-	// Renders the app's Button, so it looks like every other button. (The generated version
-	// called buttonVariants, which the linter cannot type through a .svelte module.)
+	// Renders the app's Button, so it looks like every other button.
 
 	let {
 		ref = $bindable(null),

@@ -42,7 +42,7 @@
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole('button', { name: 'Fail' }));
 		await waitFor(() => expect(screen.getByText(/K7Q2-M9XD/)).toBeVisible());
-		await userEvent.click(screen.getByRole('button', { name: 'Close toast' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 		await waitFor(() => expect(screen.queryByText(/K7Q2-M9XD/)).toBeNull());
 	}}
 >

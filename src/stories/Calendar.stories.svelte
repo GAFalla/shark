@@ -1,0 +1,164 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/addon-svelte-csf';
+	import { CalendarDate, type DateValue } from '@internationalized/date';
+	import { expect, userEvent, within } from 'storybook/test';
+	import * as Calendar from '#lib/components/ui/calendar/index.js';
+
+	const { Story } = defineMeta({
+		title: 'UI/Calendar',
+		component: Calendar.Calendar,
+		tags: ['autodocs']
+	});
+
+	// A fixed date, never today, so the stories look the same every day.
+	const date = new CalendarDate(2026, 3, 12);
+	const booked = Array.from({ length: 6 }, (_, i) => date.add({ days: i + 4 }));
+	const withEvents = [date.subtract({ days: 9 }), date.add({ days: 3 }), date.add({ days: 11 })];
+
+	function isBooked(day: DateValue) {
+		return booked.some((bookedDay) => bookedDay.compare(day) === 0);
+	}
+</script>
+
+<script lang="ts">
+	let value = $state<DateValue | undefined>(date);
+</script>
+
+<Story
+	name="Default"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText('March 2026')).toBeVisible();
+
+		const day = canvas.getByRole('button', { name: /March 20, 2026/ });
+		await expect(getComputedStyle(day).cursor).toBe('pointer');
+		await userEvent.click(day);
+		await expect(day).toHaveAttribute('data-selected');
+
+		const next = canvas.getByRole('button', { name: 'Next' });
+		await expect(getComputedStyle(next).cursor).toBe('pointer');
+		await userEvent.click(next);
+		await expect(canvas.getByText('April 2026')).toBeVisible();
+	}}
+>
+	{#snippet template()}
+		<Calendar.Calendar type="single" bind:value class="rounded-lg border" />
+	{/snippet}
+</Story>
+
+<Story name="Month and year dropdowns">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			captionLayout="dropdown"
+			minValue={new CalendarDate(2020, 1, 1)}
+			maxValue={new CalendarDate(2030, 12, 31)}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Month dropdown">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			captionLayout="dropdown-months"
+			minValue={new CalendarDate(2020, 1, 1)}
+			maxValue={new CalendarDate(2030, 12, 31)}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Year dropdown">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			captionLayout="dropdown-years"
+			minValue={new CalendarDate(2020, 1, 1)}
+			maxValue={new CalendarDate(2030, 12, 31)}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Two months">
+	{#snippet template()}
+		<Calendar.Calendar type="single" value={date} numberOfMonths={2} class="rounded-lg border" />
+	{/snippet}
+</Story>
+
+<Story name="Outline navigation">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			buttonVariant="outline"
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Several dates">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="multiple"
+			value={[date, date.add({ days: 2 }), date.add({ days: 9 })]}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story
+	name="Booked dates"
+	play={async ({ canvasElement }) => {
+		const day = within(canvasElement).getByRole('button', { name: /March 16, 2026/ });
+		await expect(day).toHaveAttribute('data-unavailable');
+	}}
+>
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			isDateUnavailable={isBooked}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Within limits">
+	{#snippet template()}
+		<Calendar.Calendar
+			type="single"
+			value={date}
+			minValue={date.subtract({ days: 5 })}
+			maxValue={date.add({ days: 10 })}
+			class="rounded-lg border"
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Disabled">
+	{#snippet template()}
+		<Calendar.Calendar type="single" value={date} disabled class="rounded-lg border" />
+	{/snippet}
+</Story>
+
+<Story name="Custom day">
+	{#snippet template()}
+		<!-- Days with something on get a dot. Text added to a day would not be in its accessible name. -->
+		<Calendar.Calendar type="single" value={date} class="rounded-lg border">
+			{#snippet day({ day, outsideMonth }: { day: DateValue; outsideMonth: boolean })}
+				<Calendar.Day>
+					{day.day}
+					{#if !outsideMonth && withEvents.some((event) => event.compare(day) === 0)}
+						<span class="size-1 rounded-full bg-primary"></span>
+					{/if}
+				</Calendar.Day>
+			{/snippet}
+		</Calendar.Calendar>
+	{/snippet}
+</Story>
