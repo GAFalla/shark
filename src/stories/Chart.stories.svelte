@@ -55,7 +55,8 @@
 		const figure = within(canvasElement).getByText('Visits, January to June').closest('figure');
 		if (!figure) throw new Error('The chart is not in a figure');
 		await expect(figure.querySelector('svg')).not.toBeNull();
-		await expect(within(figure).getByText('Desktop')).toBeVisible();
+		// The legend comes a moment after the bars.
+		await expect(await within(figure).findByText('Desktop')).toBeVisible();
 		await expect(within(figure).getByText('Mobile')).toBeVisible();
 	}}
 >

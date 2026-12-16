@@ -29,6 +29,7 @@
 		"test:e2e": "playwright install && playwright test",
 		"storybook": "storybook dev -p 6006 --open",
 		"build-storybook": "storybook build",
+		"test:storybook": "node scripts/check-storybook.ts",
 		"db:start": "docker compose up --detach --wait",
 		"db:stop": "docker compose stop",
 		"db:generate": "drizzle-kit generate",
