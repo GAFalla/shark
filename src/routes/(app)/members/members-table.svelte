@@ -3,9 +3,8 @@
 	import { refreshAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { roleName, type WorkspaceRole } from '#lib/roles.ts';
@@ -29,17 +28,33 @@
 	let removing = $state<Member>();
 	let confirming = $state(false);
 
+	/** The signed-in person's new role, while they are asked about it. */
+	let ownRole = $state<{ member: Member; next: WorkspaceRole }>();
+	let givingUpRole = $state(false);
+
+	async function saveRole(member: Member, role: WorkspaceRole) {
+		const { id, you } = member;
+		// The new role shows at once, and goes back if the server refuses.
+		await changeMemberRole({ memberId: id, role }).updates(
+			getMembers().withOverride((current) => ({
+				...current,
+				members: current.members.map((each) => (each.id === id ? { ...each, role } : each))
+			}))
+		);
+		// Changing your own role changes what you may do everywhere on the page.
+		if (you) await refreshAll();
+	}
+
 	async function changeRole(member: Member, role: WorkspaceRole) {
+		// They cannot give themselves the old role back, so they are asked first. Anyone else's
+		// can be changed back from the same menu.
+		if (member.you) {
+			ownRole = { member, next: role };
+			givingUpRole = true;
+			return;
+		}
 		try {
-			// The new role shows at once, and goes back if the server refuses.
-			await changeMemberRole({ memberId: member.id, role }).updates(
-				getMembers().withOverride((current) => ({
-					...current,
-					members: current.members.map((each) => (each.id === member.id ? { ...each, role } : each))
-				}))
-			);
-			// Changing your own role changes what you may do everywhere on the page.
-			if (member.you) await refreshAll();
+			await saveRole(member, role);
 			toast.success(m.members_role_changed({ name: member.name, role: roleName(role) }));
 		} catch (caught) {
 			toastFailure(m.members_role_change_failed(), caught);
@@ -90,47 +105,50 @@
 	</Table.Body>
 </Table.Root>
 
-<AlertDialog.Root bind:open={confirming}>
-	<AlertDialog.Content>
-		{#if removing}
-			{@render confirmation(removing)}
-		{/if}
-	</AlertDialog.Content>
-</AlertDialog.Root>
+<!-- The member is a parameter, so each dialog keeps showing them while it closes, even if it is
+	opened for someone else. -->
+{#if removing}
+	{@render removal(removing)}
+{/if}
 
-<!-- The member is a parameter, so the dialog follows `removing` if it changes while the
-	dialog is still closing. -->
-{#snippet confirmation(member: Member)}
+{#if ownRole}
+	{@render givingUp(ownRole.member, ownRole.next)}
+{/if}
+
+{#snippet removal(member: Member)}
 	{const remove = $derived(removeMember.for(member.id))}
-	<AlertDialog.Header>
-		<AlertDialog.Title>{m.members_remove_title({ name: member.name })}</AlertDialog.Title>
-		<AlertDialog.Description>
-			{m.members_remove_description({ workspace })}
-		</AlertDialog.Description>
-	</AlertDialog.Header>
-	<form
-		{...remove.enhance(async (form) => {
-			// Read once: the override runs again later, and the dialog may show someone else by then.
-			const { id, name } = member;
-			confirming = false;
-			try {
-				// They disappear at once, and come back if the server refuses.
-				await form.submit().updates(
-					getMembers().withOverride((current) => ({
-						...current,
-						members: current.members.filter((each) => each.id !== id)
-					}))
-				);
-				toast.success(m.members_removed({ name }));
-			} catch (caught) {
-				toastFailure(m.members_remove_failed(), caught);
-			}
-		})}
+	<ConfirmDialog
+		bind:open={confirming}
+		form={remove}
+		title={m.members_remove_title({ name: member.name })}
+		description={m.members_remove_description({ workspace })}
+		confirm={m.members_remove()}
+		succeeded={m.members_removed({ name: member.name })}
+		failed={m.members_remove_failed()}
+		updates={() => {
+			// They disappear at once, and come back if the server refuses. Read once: the override
+			// runs again later, and the dialog may show someone else by then.
+			const { id } = member;
+			return [
+				getMembers().withOverride((current) => ({
+					...current,
+					members: current.members.filter((each) => each.id !== id)
+				}))
+			];
+		}}
 	>
 		<Input {...remove.fields.memberId.as('hidden', member.id)} />
-		<AlertDialog.Footer>
-			<AlertDialog.Cancel>{m.members_cancel()}</AlertDialog.Cancel>
-			<Button type="submit" variant="destructive">{m.members_remove()}</Button>
-		</AlertDialog.Footer>
-	</form>
+	</ConfirmDialog>
+{/snippet}
+
+{#snippet givingUp(member: Member, next: WorkspaceRole)}
+	<ConfirmDialog
+		bind:open={givingUpRole}
+		title={m.members_own_role_title({ role: roleName(member.role) })}
+		description={m.members_own_role_description({ next: roleName(next) })}
+		confirm={m.members_own_role_confirm()}
+		succeeded={m.members_role_changed({ name: member.name, role: roleName(next) })}
+		failed={m.members_role_change_failed()}
+		action={() => saveRole(member, next)}
+	/>
 {/snippet}

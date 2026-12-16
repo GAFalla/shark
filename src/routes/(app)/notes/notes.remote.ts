@@ -1,4 +1,4 @@
-import { form, query } from '$app/server';
+import { command, form, query } from '$app/server';
 import { authed } from '#lib/server/access.ts';
 import { notes } from '#lib/server/notes/index.ts';
 import { noteIdSchema, noteSchema } from './notes.schema.ts';
@@ -21,6 +21,15 @@ export const removeNote = form(
 	noteIdSchema,
 	authed(async (actor, { id }) => {
 		await notes.deleteNote(actor, { id });
+		void getNotes().refresh();
+	})
+);
+
+// A command, not a form: it is the "Undo" button in the toast that says the note was deleted.
+export const restoreNote = command(
+	noteIdSchema,
+	authed(async (actor, { id }) => {
+		await notes.restoreNote(actor, { id });
 		void getNotes().refresh();
 	})
 );

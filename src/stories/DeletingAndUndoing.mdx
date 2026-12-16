@@ -1,0 +1,31 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './DeletingAndUndoing.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Deleting and undoing
+
+**Ask first only when it affects other people or cannot be reversed. Do anything else at once, with "Undo".** The rule is in `AGENTS.md` under "Deleting and undoing".
+
+A question before every deletion stops working as a safeguard: people learn to press "Delete" twice. "Undo" is quicker, and it helps after the slip, which is when they notice.
+
+<Markdown>{`
+| What they do                                  | What happens                                              |
+| --------------------------------------------- | --------------------------------------------------------- |
+| Delete something of their own                 | It goes at once, with "Undo" for ten seconds              |
+| Delete or change what belongs to someone else | It asks, saying who it affects                            |
+| Cancel something others are waiting for       | It asks                                                   |
+| Give up something they cannot take back       | It asks, saying who could give it back                    |
+| Delete their account, or everything in it     | It asks for their password                                |
+| Change something they can simply change back  | It happens at once, with a toast and no "Undo"            |
+`}</Markdown>
+
+## Done at once, with Undo
+
+<Canvas of={Stories.DoneAtOnceWithUndo} />
+
+## Asks first
+
+The question names the thing and the person. The text says what will happen, and whether it can be put right. The button repeats the word from the question, never "Yes" or "OK".
+
+<Canvas of={Stories.AsksFirst} />

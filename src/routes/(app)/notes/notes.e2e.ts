@@ -26,6 +26,26 @@ test('a user adds and deletes their own note', async ({ page }) => {
 	await expect(page.getByText('Note deleted')).toBeVisible();
 });
 
+test('a user undoes deleting their own note', async ({ page }) => {
+	const text = uniqueText('Deleted by mistake');
+	await addNote(page, text);
+	const remove = page.getByRole('button', { name: `Delete note: ${text}` });
+
+	await remove.click();
+	await expect(remove).toBeHidden();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByText('Note put back')).toBeVisible();
+	await expect(remove).toBeVisible();
+
+	// It is back on the server too, and can be deleted again.
+	await page.reload();
+	await remove.click();
+	await expect(page.getByText('Note deleted')).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+	await expect(page.getByText(text)).toBeHidden();
+});
+
 test('a note shows before the server answers, and goes back if the server fails', async ({
 	page
 }) => {

@@ -12,8 +12,7 @@ with creating and leaving one.
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
@@ -146,33 +145,13 @@ with creating and leaving one.
 	</FormField>
 </ActionDialog>
 
-<AlertDialog.Root bind:open={leaving}>
-	<AlertDialog.Content>
-		<AlertDialog.Header>
-			<AlertDialog.Title>
-				{m.workspace_leave_title({ workspace: current?.name ?? '' })}
-			</AlertDialog.Title>
-			<AlertDialog.Description>{m.workspace_leave_description()}</AlertDialog.Description>
-		</AlertDialog.Header>
-		<form
-			{...leaveWorkspace.enhance(async (form) => {
-				const workspace = current?.name ?? '';
-				leaving = false;
-				try {
-					if (!(await discardingUnsaved(m.workspace_leave_discard()))) return;
-					// The server sends them to the home page, in another of their workspaces.
-					if (await form.submit()) toast.success(m.workspace_left({ workspace }));
-				} catch (caught) {
-					toastFailure(m.workspace_leave_failed(), caught);
-				}
-			})}
-		>
-			<AlertDialog.Footer>
-				<AlertDialog.Cancel>{m.workspace_leave_cancel()}</AlertDialog.Cancel>
-				<Button type="submit" variant="destructive" disabled={!!leaveWorkspace.pending}>
-					{m.workspace_leave_confirm()}
-				</Button>
-			</AlertDialog.Footer>
-		</form>
-	</AlertDialog.Content>
-</AlertDialog.Root>
+<ConfirmDialog
+	bind:open={leaving}
+	form={leaveWorkspace}
+	title={m.workspace_leave_title({ workspace: current?.name ?? '' })}
+	description={m.workspace_leave_description()}
+	confirm={m.workspace_leave_confirm()}
+	succeeded={m.workspace_left({ workspace: current?.name ?? '' })}
+	failed={m.workspace_leave_failed()}
+	before={() => discardingUnsaved(m.workspace_leave_discard())}
+/>

@@ -1,8 +1,7 @@
 <script lang="ts">
+	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import PageSection from '#lib/components/page/page-section.svelte';
-	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
-	import { toastFailure } from '#lib/toast-failure.ts';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -14,6 +13,10 @@
 	type Invitation = Awaited<ReturnType<typeof getMembers>>['invitations'][number];
 
 	let { invitations }: { invitations: Invitation[] } = $props();
+
+	/** The invitation being cancelled, while the question is open or closing. */
+	let canceling = $state<Invitation>();
+	let confirming = $state(false);
 </script>
 
 <PageSection title={m.invitations_pending_heading()}>
@@ -27,7 +30,6 @@
 		</Table.Header>
 		<Table.Body>
 			{#each invitations as invitation (invitation.id)}
-				{const cancel = $derived(cancelInvitation.for(invitation.id))}
 				<Table.Row>
 					<!-- The role sits under the address, so the table fits a phone without scrolling. -->
 					<Table.Cell class="whitespace-normal">
@@ -50,32 +52,17 @@
 					</Table.Cell>
 					<Table.Cell class="text-right">
 						{#if invitation.canCancel}
-							<form
-								{...cancel.enhance(async (form) => {
-									try {
-										// It disappears at once, and comes back if the server refuses.
-										await form.submit().updates(
-											getMembers().withOverride((current) => ({
-												...current,
-												invitations: current.invitations.filter(({ id }) => id !== invitation.id)
-											}))
-										);
-										toast.success(m.invitations_canceled());
-									} catch (caught) {
-										toastFailure(m.invitations_cancel_failed(), caught);
-									}
-								})}
+							<Button
+								variant="outline"
+								size="sm"
+								aria-label={m.invitations_cancel_label({ email: invitation.email })}
+								onclick={() => {
+									canceling = invitation;
+									confirming = true;
+								}}
 							>
-								<Input {...cancel.fields.id.as('hidden', invitation.id)} />
-								<Button
-									type="submit"
-									variant="outline"
-									size="sm"
-									aria-label={m.invitations_cancel_label({ email: invitation.email })}
-								>
-									{m.invitations_cancel()}
-								</Button>
-							</form>
+								{m.invitations_cancel()}
+							</Button>
 						{/if}
 					</Table.Cell>
 				</Table.Row>
@@ -83,3 +70,32 @@
 		</Table.Body>
 	</Table.Root>
 </PageSection>
+
+{#if canceling}
+	{@render cancellation(canceling)}
+{/if}
+
+{#snippet cancellation(invitation: Invitation)}
+	{const cancel = $derived(cancelInvitation.for(invitation.id))}
+	<ConfirmDialog
+		bind:open={confirming}
+		form={cancel}
+		title={m.invitations_cancel_title({ email: invitation.email })}
+		description={m.invitations_cancel_description()}
+		confirm={m.invitations_cancel_confirm()}
+		succeeded={m.invitations_canceled()}
+		failed={m.invitations_cancel_failed()}
+		updates={() => {
+			// It disappears at once, and comes back if the server refuses.
+			const { id } = invitation;
+			return [
+				getMembers().withOverride((current) => ({
+					...current,
+					invitations: current.invitations.filter((each) => each.id !== id)
+				}))
+			];
+		}}
+	>
+		<Input {...cancel.fields.id.as('hidden', invitation.id)} />
+	</ConfirmDialog>
+{/snippet}

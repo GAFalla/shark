@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Database } from '#lib/server/db/index.ts';
 import { note, user } from '#lib/server/db/schema.ts';
 import { acrossWorkspaces, inWorkspace } from '#lib/server/db/scope.ts';
@@ -22,7 +22,7 @@ export function makeDrizzleNoteReadModel(db: Database): NoteReadModel {
 					})
 					.from(note)
 					.innerJoin(user, eq(note.authorId, user.id))
-					.where(eq(note.workspaceId, workspaceId))
+					.where(and(eq(note.workspaceId, workspaceId), isNull(note.deletedAt)))
 					.orderBy(desc(note.createdAt))
 			),
 
@@ -33,6 +33,7 @@ export function makeDrizzleNoteReadModel(db: Database): NoteReadModel {
 					.select({ id: note.id, text: note.text, owner: user.email })
 					.from(note)
 					.innerJoin(user, eq(note.authorId, user.id))
+					.where(isNull(note.deletedAt))
 					.orderBy(desc(note.createdAt))
 			)
 	};

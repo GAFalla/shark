@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import { toastUndo } from '#lib/toast-undo.ts';
 
 	const { Story } = defineMeta({
 		title: 'UI/Toast',
@@ -57,6 +58,34 @@
 				})}
 		>
 			Fail
+		</Button>
+		<Toaster />
+	{/snippet}
+</Story>
+
+<!-- What `toastUndo` (src/lib/toast-undo.ts) shows for something done at once that can be put
+	back. It stays for ten seconds, longer while the pointer is over it. -->
+<Story
+	name="With Undo"
+	play={async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Delete' }));
+		const undo = await screen.findByRole('button', { name: 'Undo' });
+		await waitFor(() => expect(undo).toBeVisible());
+		await userEvent.click(undo);
+		await waitFor(() => expect(screen.getByText('Note put back')).toBeVisible());
+	}}
+>
+	{#snippet template()}
+		<Button
+			variant="outline"
+			onclick={() =>
+				toastUndo('Note deleted', {
+					undo: () => Promise.resolve(),
+					undone: 'Note put back',
+					failed: 'Could not put the note back. Try again.'
+				})}
+		>
+			Delete
 		</Button>
 		<Toaster />
 	{/snippet}

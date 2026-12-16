@@ -285,6 +285,16 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 5. **Nothing scrolls sideways on a phone.** A table keeps two or three columns there and puts the rest under the name, as `members-table.svelte` does.
 6. **`width="wide"` is for a table of five columns or more.** Lines of text get hard to read.
 
+### Deleting and undoing
+
+**Ask first only when it affects other people or cannot be reversed. Do anything else at once, with "Undo".** The "Deleting and undoing" page in Storybook (`src/stories/DeletingAndUndoing.mdx`) shows both. `src/deleting-and-undoing.spec.ts` lists every remote function that changes something with what stands between a slip and a loss, and fails on one it does not list.
+
+1. **Done at once**: the change shows straight away (`withOverride`), and once the server has saved it, `toastUndo` (`src/lib/toast-undo.ts`) says so with an "Undo" button, for ten seconds.
+2. **Undo needs the server to have kept it.** Deleting sets a time on the row (`deleted_at`) instead of removing it, every query leaves such rows out, a `restore-…` command clears the time, and a job in `src/lib/server/clean-up.ts` deletes them for good after an hour. `src/lib/server/notes/` is the example. Keep only what its owner deleted: what someone else took down is deleted at once, so that they cannot bring it back.
+3. **Asking first** is a `ConfirmDialog` (`src/lib/components/forms/confirm-dialog.svelte`). Its title is a question naming the thing or the person, its text says what will happen and whether it can be put right, and its button repeats the question's verb, never "Yes" or "OK". Pass `updates` when the result is predictable and the dialog closes at once; without it, the dialog waits for the answer with a spinner. If it needs something typed, such as a reason, use an `ActionDialog`.
+4. **Deleting an account, or anything with everything in it, also asks for the password.**
+5. **A change they can simply change back**, such as a theme or someone else's role, happens at once with a plain toast. Giving up a role or access of their own asks, because only someone else can give it back.
+
 ### Waiting and failure
 
 What people see while they wait, and when something fails, depends on what they are waiting for, and is the same everywhere. The "Waiting and failure" page in Storybook (`src/stories/WaitingAndFailure.mdx`) shows each case.

@@ -80,6 +80,27 @@ test('someone without an account is invited, signs up, joins, and is managed', a
 			other.page.getByRole('row', { name: new RegExp(`${invitee.name} \\(you\\)`) })
 		).toContainText('Admin');
 
+		// Their note is not the owner's, so deleting it asks first and cannot be undone.
+		await other.page.goto('/notes');
+		await other.page.getByLabel('New note').fill('Written by the invitee');
+		await other.page.getByRole('button', { name: 'Add note' }).click();
+		await expect(other.page.getByText('Note added')).toBeVisible();
+		await page.goto('/notes');
+		await page.getByRole('button', { name: 'Delete note: Written by the invitee' }).click();
+		const deleting = page.getByRole('alertdialog', { name: `Delete the note by ${invitee.name}?` });
+		await deleting.getByRole('button', { name: 'Delete' }).click();
+		await expect(page.getByText('Note deleted')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+		await expect(page.getByText('No notes yet')).toBeVisible();
+
+		// Giving up their own role asks first, because they could not take it back. They do not.
+		await other.page.goto('/members');
+		await other.page.getByRole('button', { name: `Actions for ${invitee.name}` }).click();
+		await other.page.getByRole('menuitemradio', { name: 'Member' }).click();
+		const givingUp = other.page.getByRole('alertdialog', { name: 'Give up the role Admin?' });
+		await givingUp.getByRole('button', { name: 'Cancel' }).click();
+		await expect(givingUp).toBeHidden();
+
 		// The owner sees them as a member, makes them a plain member, then removes them.
 		await page.goto('/members');
 		const row = page.getByRole('row', { name: new RegExp(invitee.name) });
@@ -127,7 +148,12 @@ test('an existing user answers on the invitation page; a cancelled invitation st
 		await expect(other.page.getByRole('button', { name: /^Accept/ })).toBeVisible();
 
 		// The owner cancels it before it is answered.
+		// It asks first, because someone is waiting for it.
 		await page.getByRole('button', { name: `Cancel the invitation to ${existing.email}` }).click();
+		await page
+			.getByRole('alertdialog', { name: `Cancel the invitation to ${existing.email}?` })
+			.getByRole('button', { name: 'Cancel invitation' })
+			.click();
 		await expect(page.getByText('Invitation cancelled')).toBeVisible();
 		await other.page.reload();
 		await expect(other.page.getByText('This invitation was cancelled.')).toBeVisible();

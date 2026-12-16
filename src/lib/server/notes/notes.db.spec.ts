@@ -31,3 +31,21 @@ test('notes are shared in a workspace, and only their author or an owner may del
 		await notes.deleteNote(ada, { id: note.id });
 		expect(await notes.listWorkspaceNotes(bob)).toEqual([]);
 	}));
+
+test('someone who deletes their own note can undo it, and what an owner deletes is gone', () =>
+	inRolledBackTransaction(async (tx) => {
+		const notes = makeNotes({ db: tx, newId: newUuid });
+		const ada = await addTestActor(tx, 'Ada'); // owns her workspace
+		const bob = await addTestActor(tx, 'Bob', { workspace: ada.workspace });
+		const texts = async () => (await notes.listWorkspaceNotes(ada)).map(({ text }) => text);
+		const note = await notes.addNote(bob, { text: 'Buy milk' });
+
+		await notes.deleteNote(bob, { id: note.id });
+		expect(await texts()).toEqual([]);
+		await expect(notes.restoreNote(ada, { id: note.id })).rejects.toBeInstanceOf(NotFoundError);
+		await notes.restoreNote(bob, { id: note.id });
+		expect(await texts()).toEqual(['Buy milk']);
+
+		await notes.deleteNote(ada, { id: note.id });
+		await expect(notes.restoreNote(bob, { id: note.id })).rejects.toBeInstanceOf(NotFoundError);
+	}));

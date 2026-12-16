@@ -2,6 +2,8 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
+	import { toastUndo } from '#lib/toast-undo.ts';
+	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -11,12 +13,16 @@
 	import Page from '#lib/components/page/page.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { getUser } from '#lib/auth.remote.ts';
-	import { addNote, getNotes, removeNote } from './notes.remote.ts';
+	import { addNote, getNotes, removeNote, restoreNote } from './notes.remote.ts';
 	import { noteSchema } from './notes.schema.ts';
 
 	const notes = $derived(await getNotes());
 	const user = $derived(await getUser());
 	const { text } = addNote.fields;
+
+	/** Someone else's note being deleted, while the question is open or closing. */
+	let deleting = $state<(typeof notes)[number]>();
+	let confirming = $state(false);
 </script>
 
 <Page
@@ -82,34 +88,54 @@
 					</Item.Content>
 					{#if note.canDelete}
 						<Item.Actions>
-							<form
-								{...remove.enhance(async (form) => {
-									try {
-										// The note disappears straight away, and comes back if the server refuses.
-										await form
-											.submit()
-											.updates(
-												getNotes().withOverride((current) =>
-													current.filter(({ id }) => id !== note.id)
-												)
-											);
-										toast.success(m.notes_deleted());
-									} catch (caught) {
-										toastFailure(m.notes_delete_failed(), caught);
-									}
-								})}
-							>
-								<Input {...remove.fields.id.as('hidden', note.id)} />
+							{#if note.mine}
+								<form
+									{...remove.enhance(async (form) => {
+										// Read once: the row is gone by the time they undo it.
+										const { id } = note;
+										try {
+											// The note disappears straight away, and comes back if the server refuses.
+											await form
+												.submit()
+												.updates(
+													getNotes().withOverride((current) =>
+														current.filter((each) => each.id !== id)
+													)
+												);
+											toastUndo(m.notes_deleted(), {
+												undo: () => restoreNote({ id }),
+												undone: m.notes_restored(),
+												failed: m.notes_restore_failed()
+											});
+										} catch (caught) {
+											toastFailure(m.notes_delete_failed(), caught);
+										}
+									})}
+								>
+									<Input {...remove.fields.id.as('hidden', note.id)} />
+									<Button
+										type="submit"
+										variant="outline"
+										size="sm"
+										disabled={!!remove.pending}
+										aria-label={m.notes_delete_label({ text: note.text })}
+									>
+										{m.notes_delete()}
+									</Button>
+								</form>
+							{:else}
 								<Button
-									type="submit"
 									variant="outline"
 									size="sm"
-									disabled={!!remove.pending}
 									aria-label={m.notes_delete_label({ text: note.text })}
+									onclick={() => {
+										deleting = note;
+										confirming = true;
+									}}
 								>
 									{m.notes_delete()}
 								</Button>
-							</form>
+							{/if}
 						</Item.Actions>
 					{/if}
 				</Item.Root>
@@ -125,3 +151,26 @@
 		</Empty.Root>
 	{/if}
 </Page>
+
+{#if deleting}
+	{@render deletion(deleting)}
+{/if}
+
+{#snippet deletion(note: (typeof notes)[number])}
+	{const remove = $derived(removeNote.for(note.id))}
+	<ConfirmDialog
+		bind:open={confirming}
+		form={remove}
+		title={m.notes_delete_title({ author: note.author })}
+		description={m.notes_delete_description({ text: note.text })}
+		confirm={m.notes_delete()}
+		succeeded={m.notes_deleted()}
+		failed={m.notes_delete_failed()}
+		updates={() => {
+			const { id } = note;
+			return [getNotes().withOverride((current) => current.filter((each) => each.id !== id))];
+		}}
+	>
+		<Input {...remove.fields.id.as('hidden', note.id)} />
+	</ConfirmDialog>
+{/snippet}
