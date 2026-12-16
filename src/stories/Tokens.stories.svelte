@@ -38,7 +38,11 @@
 		{ name: 'section', bar: 'w-section', use: 'Between major page sections' }
 	];
 
-	const { Story } = defineMeta({ title: 'Design tokens' });
+	/**
+	 * The named sizes, shadows, layers, speeds and spaces that every page is styled with, shown as
+	 * they look. They are defined, with the reason for each, in `src/routes/layout.css`.
+	 */
+	const { Story } = defineMeta({ title: 'Design tokens', tags: ['autodocs'] });
 </script>
 
 <Story name="Typography">

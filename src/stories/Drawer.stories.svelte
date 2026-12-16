@@ -80,6 +80,8 @@
 	{/snippet}
 </Story>
 
+<!-- A drawer opened from a drawer. One level is the most people can keep track of; if you need
+	this, consider a page instead. -->
 <Story
 	name="Nested"
 	play={async ({ canvasElement }) => {

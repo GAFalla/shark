@@ -5,7 +5,11 @@
 
 	const { Story } = defineMeta({
 		title: 'Auth/Sign-up form',
-		component: SignUpForm
+		component: SignUpForm,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: its stories share one form. The ones
+		// that type into it stay off that page, which would jump as the focus moves.
+		parameters: { docs: { story: { inline: false, height: '640px' } } }
 	});
 </script>
 
@@ -13,6 +17,7 @@
 
 <Story
 	name="Field errors"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByLabelText('Password'), 'short');
@@ -27,8 +32,11 @@
 	}}
 />
 
+<!-- A refused form shows the first mistake by scrolling to it. Moving focus there, as on a
+	computer, would bring up the keyboard over the message. -->
 <Story
 	name="Field errors on a phone"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		canvasElement.querySelector('form')?.reset();
@@ -60,6 +68,7 @@
 
 <Story
 	name="Errors go when fixed"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole('button', { name: 'Create account' }));
@@ -71,8 +80,10 @@
 	}}
 />
 
+<!-- Checking sooner would call an address wrong while it is still being typed. -->
 <Story
 	name="Checked on leaving a field"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		// The stories share one form; a reset makes it new, as on a page just opened.
@@ -90,8 +101,10 @@
 	}}
 />
 
+<!-- An empty field is unfinished, not wrong, so passing through it says nothing. -->
 <Story
 	name="Nothing said about an empty field until it is sent"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		canvasElement.querySelector('form')?.reset();

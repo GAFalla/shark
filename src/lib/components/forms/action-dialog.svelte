@@ -1,3 +1,12 @@
+<!--
+@component
+A form in a dialog: how anything already saved is changed, and anything that takes a password. It
+stays open while the form is refused or fails, and closing it forgets what was typed. A form that
+adds something new goes on the page instead.
+
+The end-to-end tests in `src/routes/(app)/account/` show it saving, failing and forgetting.
+-->
+
 <script lang="ts" generics="Input extends RemoteFormInput, Output">
 	import type { Snippet } from 'svelte';
 	import type { RemoteForm, RemoteFormInput } from '$app/server';

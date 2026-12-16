@@ -3,14 +3,6 @@
 	import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 	import * as Questionnaire from '#lib/components/ui/questionnaire/index.js';
 
-	/*
-	 * Questionnaire.Root renders a <form> of its own, with native radio, checkbox and text inputs
-	 * named after each item, and keeps the question showing, the answers and their checks in its
-	 * own state (from @shadcn-svelte/primitives). It is not one of the app's remote forms: it takes
-	 * no `form` fields, `enhance` or `formValidation`, so the app's checks, toasts and handling of
-	 * unsent drafts do not reach it. As it is, it cannot send its answers with a remote `form`;
-	 * read them from the FormData in `onSubmit` instead.
-	 */
 	const { Story } = defineMeta({
 		title: 'UI/Questionnaire',
 		component: Questionnaire.Root,

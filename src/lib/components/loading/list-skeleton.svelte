@@ -1,3 +1,11 @@
+<!--
+@component
+Stands in for a list of Items while it loads, with or without an avatar, description and button.
+For a table, use a Table skeleton; for a grid of cards, a Card skeleton; for one person or thing
+at the top of a page, a Profile skeleton. Use it only in the `skeleton` snippet of a Slow
+section.
+-->
+
 <script lang="ts">
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';

@@ -1,3 +1,9 @@
+<!--
+@component
+The grey shapes a placeholder is built from. Do not use these on a page: use one of the
+ready-made ones under Loading/Skeletons, inside a Slow section.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef, type WithoutChildren } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

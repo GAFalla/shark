@@ -1,3 +1,9 @@
+<!--
+@component
+Draws figures as bars, lines, areas or slices, in the app's chart colours. Give it a title in
+words. For a few exact numbers, or ones to be looked up, use a Table.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import ChartStyle from './chart-style.svelte';

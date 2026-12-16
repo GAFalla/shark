@@ -1,3 +1,11 @@
+<!--
+@component
+Asks whether to go on when something typed and not sent would be lost. The safe answer has focus.
+Pages do not open it themselves: they call `discardingUnsaved`.
+
+The end-to-end test in `src/routes/(app)/workspaces.e2e.ts` shows it doing that.
+-->
+
 <script lang="ts">
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';

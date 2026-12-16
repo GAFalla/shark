@@ -1,3 +1,9 @@
+<!--
+@component
+Links across the top of a website, with panels for the pages below each. For a public site:
+signed-in pages use the sidebar.
+-->
+
 <script lang="ts">
 	import { NavigationMenu as NavigationMenuPrimitive } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';

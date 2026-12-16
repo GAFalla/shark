@@ -1,3 +1,9 @@
+<!--
+@component
+The form on the sign-in page. It says the same thing whether the address or the password is
+wrong, and goes back to the page the person was heading for.
+-->
+
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';

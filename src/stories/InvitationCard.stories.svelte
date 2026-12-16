@@ -5,7 +5,10 @@
 
 	const { Story } = defineMeta({
 		title: 'App/Invitation card',
-		component: InvitationCard
+		component: InvitationCard,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: its stories share one form.
+		parameters: { docs: { story: { inline: false, height: '280px' } } }
 	});
 
 	const invitation = {

@@ -36,6 +36,7 @@
 	{/snippet}
 </Story>
 
+<!-- Say what is progressing, and how far, in words too: the bar alone gives only a rough idea. -->
 <Story name="With label">
 	{#snippet template()}
 		<div class="grid w-full max-w-sm gap-2">

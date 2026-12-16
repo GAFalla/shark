@@ -4,6 +4,9 @@
 // a step Storybook's build does not have (.storybook/remote-functions.ts): the build succeeds, and
 // the story is blank.
 //
+// First it checks that every component says what it is for, where both people and agents see it: on
+// its docs page, and in the catalogue Storybook makes for agents.
+//
 //     pnpm build-storybook && pnpm test:storybook
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,6 +23,10 @@ interface Entry {
 	id: string;
 	type: 'story' | 'docs';
 }
+/** A component in the catalogue, whose details are in a file of their own. */
+interface Catalogued {
+	docgen?: { $ref: string };
+}
 /** What Storybook says as it shows an entry, with the message of an error. */
 type Report = [event: string, message: string];
 /** What it says when all went well. */
@@ -33,6 +40,36 @@ const index = JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) 
 	entries: Record<string, Entry>;
 };
 const waiting = Object.values(index.entries);
+
+/** The components with no description or no docs page, and what to do about each. */
+function undescribed(): string[] {
+	const catalogue = path.join(folder, 'manifests/components.json');
+	const { components } = JSON.parse(readFileSync(catalogue, 'utf8')) as {
+		components: Record<string, Catalogued>;
+	};
+	return Object.entries(components).flatMap(([id, { docgen }]) => {
+		// A story file about no component in particular, such as the design tokens, has none.
+		if (!docgen) return [];
+		const [file = ''] = docgen.$ref.split('#');
+		const details = JSON.parse(readFileSync(path.join(path.dirname(catalogue), file), 'utf8')) as {
+			components: Record<string, { description?: string }>;
+		};
+		return [
+			details.components[id]?.description
+				? []
+				: `${id}: say what it is for in an \`@component\` comment at the top of its .svelte file`,
+			index.entries[`${id}--docs`]
+				? []
+				: `${id}: give it a docs page, with \`tags: ['autodocs']\` in its story file`
+		].flat();
+	});
+}
+
+const missing = undescribed();
+if (missing.length) {
+	console.error(`Design rule 4 in AGENTS.md:\n\n  ${missing.join('\n  ')}`);
+	process.exit(1);
+}
 const total = waiting.length;
 
 /** Opens one entry. Returns what is wrong with it, or nothing. */

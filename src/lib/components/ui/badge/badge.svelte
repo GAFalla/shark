@@ -1,3 +1,9 @@
+<!--
+@component
+A short label for a state or category, such as "Pending" or "Owner". It is not a control: for
+something to press, use a Button; for something to switch on and off, use a Toggle.
+-->
+
 <script lang="ts">
 	import { badgeVariants, type BadgeVariant } from './badge-variants.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

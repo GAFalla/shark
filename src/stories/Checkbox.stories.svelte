@@ -43,6 +43,8 @@
 	{/snippet}
 </Story>
 
+<!-- For a box that stands for a list, such as "Select all", when only some of the list is
+	ticked. -->
 <Story
 	name="Indeterminate"
 	play={async ({ canvasElement }) => {

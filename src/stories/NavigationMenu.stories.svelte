@@ -71,6 +71,8 @@
 	{/snippet}
 </Story>
 
+<!-- Each panel opens under its own link. With the viewport, they share one panel that changes
+	size, which suits larger ones. -->
 <Story
 	name="Without viewport"
 	play={async ({ canvasElement }) => {

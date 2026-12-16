@@ -1,3 +1,9 @@
+<!--
+@component
+Boxes for a one-time code, one for each character, which can be pasted in one go. Only for codes
+of a known length; for anything else, use an Input.
+-->
+
 <script lang="ts">
 	import { PinInput as InputOTPPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

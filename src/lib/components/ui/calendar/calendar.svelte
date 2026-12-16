@@ -1,3 +1,10 @@
+<!--
+@component
+Picks one or more days from a month that is always on show. For a start and an end, use a Range
+calendar; where space is short, put it in a Popover. For a date people know by heart, such as a
+birthday, typing it is quicker.
+-->
+
 <script lang="ts">
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import { Calendar as CalendarPrimitive } from 'bits-ui';

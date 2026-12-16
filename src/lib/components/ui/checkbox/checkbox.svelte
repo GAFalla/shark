@@ -1,3 +1,9 @@
+<!--
+@component
+Ticks one thing, or any number from a short list, and takes effect when the form is sent. For a
+setting that applies at once, use a Switch; for exactly one of several, use a Radio group.
+-->
+
 <script lang="ts">
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
 	import CheckIcon from '@lucide/svelte/icons/check';

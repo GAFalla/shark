@@ -1,3 +1,9 @@
+<!--
+@component
+Switches between a few views of the same thing, one at a time. For pages of their own, use links;
+for sections people may want open together, use an Accordion.
+-->
+
 <script lang="ts">
 	import { Tabs as TabsPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

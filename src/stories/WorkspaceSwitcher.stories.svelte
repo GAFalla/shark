@@ -7,7 +7,11 @@
 
 	const { Story } = defineMeta({
 		title: 'App/Workspace switcher',
-		component: WorkspaceSwitcher
+		component: WorkspaceSwitcher,
+		tags: ['autodocs'],
+		// In a frame on the docs page, where its test opens the menu. Only one story is there: each
+		// menu that opens takes the focus, and the page would jump to it.
+		parameters: { docs: { story: { inline: false, height: '400px' } } }
 	});
 
 	const own = {
@@ -34,6 +38,7 @@
 
 <Story
 	name="One workspace"
+	tags={['!autodocs']}
 	args={{ workspaces: [own], canCreate: true, leave: onlyWorkspace }}
 	template={inSidebar}
 	play={async ({ canvasElement }) => {
@@ -62,8 +67,10 @@
 	}}
 />
 
+<!-- When `usersMayCreateWorkspaces` is false, "New workspace" is not offered at all. -->
 <Story
 	name="Creating not allowed"
+	tags={['!autodocs']}
 	args={{ workspaces: [own, team], canCreate: false, leave: lastOwner }}
 	template={inSidebar}
 	play={async ({ canvasElement }) => {
@@ -78,6 +85,7 @@
 
 <Story
 	name="Leaving"
+	tags={['!autodocs']}
 	args={{ workspaces: [own, team], canCreate: true, leave: canLeave }}
 	template={inSidebar}
 	play={async ({ canvasElement }) => {
@@ -92,8 +100,10 @@
 	}}
 />
 
+<!-- The item stays, switched off, and says why, so people know what to do first. -->
 <Story
 	name="Cannot leave"
+	tags={['!autodocs']}
 	args={{ workspaces: [own, team], canCreate: true, leave: lastOwner }}
 	template={inSidebar}
 	play={async ({ canvasElement }) => {

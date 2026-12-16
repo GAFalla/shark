@@ -1,3 +1,9 @@
+<!--
+@component
+The frame around every signed-in page: the sidebar with the workspace switcher, page links and
+account menu, and the page itself. The layouts add it, so a page renders only its content.
+-->
+
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';

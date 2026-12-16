@@ -11,7 +11,8 @@
 
 	const { Story } = defineMeta({
 		title: 'Forms/Form select',
-		component: FormSelect
+		component: FormSelect,
+		tags: ['autodocs']
 	});
 </script>
 

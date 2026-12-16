@@ -94,6 +94,8 @@
 	{/snippet}
 </Story>
 
+<!-- Leaves out the middle of a long path. The dots cannot be pressed here, so use the version
+	with a menu when people may want the pages in between. -->
 <Story name="Collapsed">
 	{#snippet template()}
 		<Breadcrumb.Root>

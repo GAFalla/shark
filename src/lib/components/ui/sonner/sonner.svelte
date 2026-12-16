@@ -1,3 +1,10 @@
+<!--
+@component
+A short message about the result of something just done, which goes by itself. Show a failure
+with `toastFailure`, which stays until it is closed. For a notice about the page, use an Alert;
+for a mistake in a field, show it beside the field.
+-->
+
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { mode } from 'mode-watcher';

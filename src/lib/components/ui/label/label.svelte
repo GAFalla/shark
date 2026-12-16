@@ -1,3 +1,9 @@
+<!--
+@component
+The name of a control, which also focuses it when clicked. A Form field adds one for you, so use
+this only for a control outside one.
+-->
+
 <script lang="ts">
 	import { Label as LabelPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

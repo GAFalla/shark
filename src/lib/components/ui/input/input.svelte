@@ -1,3 +1,9 @@
+<!--
+@component
+One line of typed text. In a form, put it in a Form field, which gives it its label. For longer
+text, use a Textarea; to add an icon, unit or button to it, use an Input group.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLInputAttributes, HTMLInputTypeAttribute } from 'svelte/elements';

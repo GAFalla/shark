@@ -4,12 +4,10 @@
 	import EmailLayout from '#lib/server/emails/EmailLayout.svelte';
 	import { emails } from '#lib/server/emails/templates.ts';
 
-	// How the emails look in a mail app that shows HTML. Each is made from the same content as
-	// its plain-text version (src/lib/server/emails/compose.ts). Mail apps show them in light
-	// colours whatever the app's theme.
 	const { Story } = defineMeta({
 		title: 'Emails/Layout',
 		component: EmailLayout,
+		tags: ['autodocs'],
 		parameters: { layout: 'fullscreen' }
 	});
 

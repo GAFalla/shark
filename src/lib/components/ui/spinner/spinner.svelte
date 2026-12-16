@@ -1,3 +1,10 @@
+<!--
+@component
+Says something is happening when nobody knows how long it will take, such as in a button while
+its form is sent. For a section that is loading, use a Slow section; when how far it has got is
+known, use Progress.
+-->
+
 <script lang="ts">
 	import Loader2Icon from '@lucide/svelte/icons/loader-2';
 	import { m } from '#lib/paraglide/messages.js';

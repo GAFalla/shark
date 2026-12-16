@@ -7,7 +7,8 @@
 
 	const { Story } = defineMeta({
 		title: 'Forms/Form field',
-		component: FormField
+		component: FormField,
+		tags: ['autodocs']
 	});
 </script>
 
@@ -37,6 +38,8 @@
 	{/snippet}
 </Story>
 
+<!-- A screen reader reads the hint and the error with the field. The error does not interrupt,
+	because it changes as people type. -->
 <Story
 	name="Invalid"
 	play={async ({ canvasElement }) => {

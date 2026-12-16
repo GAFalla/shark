@@ -1,3 +1,10 @@
+<!--
+@component
+Shows one or a few of a row of items and slides to the others. What is not on show is easily
+missed, so keep it for browsing, such as pictures, and never put something people need only
+there.
+-->
+
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

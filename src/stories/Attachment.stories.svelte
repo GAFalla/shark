@@ -199,6 +199,8 @@
 	{/snippet}
 </Story>
 
+<!-- Makes the whole card open the file. The actions stay separate, so removing a file does not
+	open it. -->
 <Story
 	name="Trigger"
 	play={async ({ canvasElement }) => {

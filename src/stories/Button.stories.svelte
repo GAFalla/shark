@@ -65,6 +65,8 @@
 	{/snippet}
 </Story>
 
+<!-- For going to another page. With `href` it is a real link, so it can be opened in a new tab
+	and a screen reader calls it a link. -->
 <Story name="As link">
 	{#snippet template()}
 		<Button href="https://svelte.dev" variant="outline">Opens svelte.dev</Button>

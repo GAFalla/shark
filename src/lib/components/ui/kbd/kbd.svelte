@@ -1,3 +1,8 @@
+<!--
+@component
+Shows a key or shortcut to press. For code or a command to type, use a Code block.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

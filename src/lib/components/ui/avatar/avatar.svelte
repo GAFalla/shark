@@ -1,3 +1,9 @@
+<!--
+@component
+A person's picture, or their initials when there is none. Show their name beside it wherever
+there is room.
+-->
+
 <script lang="ts">
 	import { Avatar as AvatarPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

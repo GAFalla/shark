@@ -1,3 +1,9 @@
+<!--
+@component
+How far a task has got, when that is known, such as an upload. When it is not known, use a
+Spinner.
+-->
+
 <script lang="ts">
 	import { Progress as ProgressPrimitive } from 'bits-ui';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';

@@ -1,3 +1,8 @@
+<!--
+@component
+A thin line between groups of content. Try space alone first: it often does the job.
+-->
+
 <script lang="ts">
 	import { Separator as SeparatorPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

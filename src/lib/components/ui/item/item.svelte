@@ -1,3 +1,10 @@
+<!--
+@component
+One thing in a list, with a picture or icon, a title, a description and its actions. Put several
+in an Item group and give each `role="listitem"`. To compare the same few details across many
+things, use a Table.
+-->
+
 <script lang="ts">
 	import { itemVariants, type ItemSize, type ItemVariant } from './item-variants.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

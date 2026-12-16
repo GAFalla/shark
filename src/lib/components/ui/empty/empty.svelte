@@ -1,3 +1,10 @@
+<!--
+@component
+Stands in for a list with nothing in it yet: an icon, a title, what will appear there and, if it
+helps, a button to add the first. While data is still loading, use a skeleton in a Slow section
+instead.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

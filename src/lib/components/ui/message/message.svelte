@@ -1,3 +1,9 @@
+<!--
+@component
+One message in a conversation: who said it, when, and its actions, around a Bubble. For a long
+conversation, put them in a Message scroller.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

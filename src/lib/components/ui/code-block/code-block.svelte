@@ -1,3 +1,9 @@
+<!--
+@component
+Shows code, terminal output or a diff, with a copy button and optional line numbers. For a few
+words of code within a sentence, use a `<code>` element; for keys to press, use Kbd.
+-->
+
 <script lang="ts">
 	import {
 		codeBlockVariants,

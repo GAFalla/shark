@@ -1,3 +1,9 @@
+<!--
+@component
+Sets a self-contained piece of content apart, with a header, content and footer. Do not wrap a
+whole page in one. For rows of similar things, use Item.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

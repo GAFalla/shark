@@ -1,3 +1,10 @@
+<!--
+@component
+A part of a page whose data usually takes longer than about a second. The rest of the page
+arrives first; this part shows a skeleton, then its content, or what went wrong with a way to try
+again. Anything quicker is awaited with the page.
+-->
+
 <script lang="ts" generics="T">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { Snippet } from 'svelte';

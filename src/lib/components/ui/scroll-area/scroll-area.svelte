@@ -1,3 +1,9 @@
+<!--
+@component
+A fixed space whose content scrolls, with the same slim scrollbar in every browser. Let the page
+itself scroll where you can. For a conversation, use a Message scroller.
+-->
+
 <script lang="ts">
 	import { ScrollArea as ScrollAreaPrimitive } from 'bits-ui';
 	import { cn, type WithoutChild } from '#lib/utils.js';

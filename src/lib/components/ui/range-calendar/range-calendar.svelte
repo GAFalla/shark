@@ -1,3 +1,9 @@
+<!--
+@component
+Picks a start and an end day from a month that is always on show. For single days, use a
+Calendar.
+-->
+
 <script lang="ts">
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import { RangeCalendar as RangeCalendarPrimitive } from 'bits-ui';

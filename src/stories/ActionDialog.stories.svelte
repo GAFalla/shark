@@ -7,12 +7,12 @@
 	import { createWorkspace } from '#lib/workspaces.remote.ts';
 	import { createWorkspaceSchema } from '#lib/workspaces.schema.ts';
 
-	// A form in a dialog: how something saved is changed, and where a password is typed. The
-	// end-to-end tests in src/routes/(app)/account/ show it saving, failing and forgetting.
-
 	const { Story } = defineMeta({
 		title: 'Forms/Action dialog',
-		component: ActionDialog
+		component: ActionDialog,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: an open dialog covers its page.
+		parameters: { docs: { story: { inline: false, height: '520px' } } }
 	});
 
 	const onsuccess = fn();
@@ -74,6 +74,7 @@
 	dialog forgets it there too, so nothing typed, a password least of all, stays in memory. -->
 <Story
 	name="Closed"
+	tags={['!autodocs']}
 	template={dialog}
 	play={async () => {
 		const open = await screen.findByRole('dialog', { name: 'Create a workspace' });

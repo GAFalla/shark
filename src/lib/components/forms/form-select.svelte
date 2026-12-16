@@ -1,3 +1,9 @@
+<!--
+@component
+A choice from a list, as one field of a form. Use it instead of a bare Select, which keeps the
+last choice after its form has been sent and emptied.
+-->
+
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';

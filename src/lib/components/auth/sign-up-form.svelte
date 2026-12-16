@@ -1,3 +1,9 @@
+<!--
+@component
+The form that creates an account. It is also the example of how every form checks what is typed:
+quiet until a field is left, and gone as soon as the mistake is fixed.
+-->
+
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';

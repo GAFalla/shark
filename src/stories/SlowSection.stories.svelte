@@ -10,7 +10,10 @@
 
 	const { Story } = defineMeta({
 		title: 'Loading/Slow section',
-		component: SlowSection
+		component: SlowSection,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: its test is what brings it to the state it shows.
+		parameters: { docs: { story: { inline: false, height: '320px' } } }
 	});
 
 	const january = ['Find the moth in relay 70', 'Book the room for Thursday', 'Order more tape'];
@@ -80,23 +83,33 @@
 			expect(canvas.getByRole('status')).toHaveTextContent('Could not load "Open tasks"')
 		);
 		await expect(canvas.getByText(/quote the reference K7Q2-M9XD/)).toBeVisible();
-
-		// Trying again keeps the message where it is until there is an answer.
-		await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
-		await expect(failed.loading).toBe(true);
-		await expect(canvas.getByRole('button', { name: 'Try again' })).toBeVisible();
-		failed.succeed(january);
-		await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(3));
-		// The button has gone, so the keyboard carries on from the section.
-		await waitFor(() => expect(canvas.getByRole('region', { name: 'Open tasks' })).toHaveFocus());
-
-		failed.reset();
-		failed.fail(unexpected);
 	}}
 >
 	{#snippet template()}{@render tasks(failed)}{/snippet}
 </Story>
 
+<!-- The message stays where it is until there is an answer. The button goes when the content comes,
+	so the focus moves to the section, and the keyboard carries on from there. -->
+<Story
+	name="Trying again"
+	tags={['!autodocs']}
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		failed.reset();
+		failed.fail(unexpected);
+		await userEvent.click(await canvas.findByRole('button', { name: 'Try again' }));
+		await expect(failed.loading).toBe(true);
+		await expect(canvas.getByRole('button', { name: 'Try again' })).toBeVisible();
+		failed.succeed(january);
+		await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(3));
+		await waitFor(() => expect(canvas.getByRole('region', { name: 'Open tasks' })).toHaveFocus());
+	}}
+>
+	{#snippet template()}{@render tasks(failed)}{/snippet}
+</Story>
+
+<!-- What is there stays while it is fetched again, so people can go on reading and nothing
+	moves. -->
 <Story
 	name="Updating"
 	play={async ({ canvasElement }) => {
@@ -116,6 +129,7 @@
 	{#snippet template()}{@render tasks(updating)}{/snippet}
 </Story>
 
+<!-- Old information is more use than none, so it stays, with a note that it may be out of date. -->
 <Story
 	name="Update failed"
 	play={async ({ canvasElement }) => {

@@ -1,3 +1,9 @@
+<!--
+@component
+An input or textarea with something attached: an icon, a unit, a button or a shortcut. Without
+any of those, use a plain Input.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
