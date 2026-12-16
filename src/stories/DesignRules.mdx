@@ -1,4 +1,4 @@
-import { Meta } from '@storybook/addon-docs/blocks';
+import { Markdown, Meta } from '@storybook/addon-docs/blocks';
 
 <Meta title="Design rules" />
 
@@ -15,15 +15,17 @@ The first two rules are enforced by `pnpm lint`. The guidance below them is a st
 
 ## Colour roles
 
+<Markdown>{`
 | Token                | Use it for                                          |
 | -------------------- | --------------------------------------------------- |
-| `primary`            | The main action on a view, links, active states     |
-| `secondary`          | Lower-emphasis actions next to a primary one        |
-| `muted`              | Quiet backgrounds; `muted-foreground` for help text |
-| `accent`             | Hover and selected states in menus and lists        |
-| `destructive`        | Deleting or other actions that cannot be undone     |
-| `border`, `input`    | Dividers and form field outlines                    |
-| `background`, `card` | Page and raised surfaces                            |
+| \`primary\`            | The main action on a view, links, active states     |
+| \`secondary\`          | Lower-emphasis actions next to a primary one        |
+| \`muted\`              | Quiet backgrounds; \`muted-foreground\` for help text |
+| \`accent\`             | Hover and selected states in menus and lists        |
+| \`destructive\`        | Deleting or other actions that cannot be undone     |
+| \`border\`, \`input\`    | Dividers and form field outlines                    |
+| \`background\`, \`card\` | Page and raised surfaces                            |
+`}</Markdown>
 
 ## Guidance
 
@@ -32,3 +34,4 @@ The first two rules are enforced by `pnpm lint`. The guidance below them is a st
 - **Dialogs are for short, focused tasks.** If it needs more than a few fields or its own URL, make it a page.
 - **Every field has a visible Label.** Placeholders are examples, not labels.
 - **Error messages say what to do.** "Enter a valid email address", not "Invalid input".
+- **Waiting and failure look the same everywhere.** The "Waiting and failure" page under Patterns says what people see in each case.

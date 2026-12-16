@@ -266,7 +266,29 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
   7. **A form that stays on the page is emptied once it has been sent**: `form.element.reset()` in its `enhance` callback, after `form.submit()` has worked, as `src/routes/(app)/notes/+page.svelte` does. If they have typed something else while it was on its way, `formValidation` keeps that instead: it is the start of the next one. So never disable a field while its form is being sent, and never empty a field by setting its value (`fields.set(…)`): the check fails on that outside the files it lists, each with its reason.
 - **Nothing outlives the person who used the tab.** Any move from a signed-in page to a public one, after signing out, deleting the account or a session that ended, loads that page afresh (`leaveApp` in `src/lib/unsaved-changes.svelte.ts`), so whoever uses the tab next finds nothing from before: nothing typed, passwords included, and none of the data the app had loaded. The sign-in and sign-up forms forget what was typed once they have worked, so a password is not kept for the rest of the visit.
 - **Report the result of an action with a toast**, inside the form's `enhance` callback: `toast.success(…)` from `svelte-sonner` when it worked, and `toastFailure(m.notes_add_failed(), caught)` from `src/lib/toast-failure.ts` in the `catch` when it did not. `src/routes/(app)/notes/+page.svelte` is the example. `toastFailure` adds what the server said: the reason it refused, or, for an error nobody expected, its reference, in a toast that stays until it is closed so the reference can be quoted. `pnpm lint` rejects `toast.error` in pages and components. Validation messages stay next to their field.
-- **Do not wrap page content in a `<svelte:boundary>` with a `pending` snippet.** The server would render only the placeholder. The shell already shows a loading indicator while the next page loads its data.
+- **Waiting, and anything that fails, follows "Waiting and failure" below.** In short: await a page's data, and never give a page a skeleton or a `pending` snippet.
+
+### Waiting and failure
+
+What people see while they wait, and when something fails, depends on what they are waiting for, and is the same everywhere. The "Waiting and failure" page in Storybook (`src/stories/WaitingAndFailure.mdx`) shows each case.
+
+| Situation                                                 | What they see                                                          | How                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------- |
+| Moving to another page                                    | The old page stays, with a spinner in the header                       | The app shell does it                 |
+| Sending a form                                            | A spinner in its button                                                | `Spinner` while the form is `pending` |
+| A change whose result is predictable                      | The result at once, undone if it fails                                 | `withOverride`, and `toastFailure`    |
+| Nothing to show yet                                       | What will appear there                                                 | `Empty`                               |
+| One section that usually takes longer than about a second | A skeleton as tall as its content, while the rest of the page is ready | `SlowSection`                         |
+| One section that failed                                   | What failed and "Try again", in that section only                      | `SlowSection`                         |
+| Updating a slow section                                   | What is there stays, with a small "Updating…"                          | `SlowSection`                         |
+
+`pnpm lint` rejects a `pending` snippet, a skeleton outside a `SlowSection` and one made by hand, and `src/lint-rules.spec.ts` checks that it does. It cannot tell whether a section is slow, or whether a story is missing.
+
+1. **Await a page's data; a skeleton is only for a section that is slow.** The server sends what is awaited as part of the page. A `pending` snippet or a skeleton would make it send a placeholder instead.
+2. **A slow section is a `SlowSection`** (`src/lib/components/loading/slow-section.svelte`), given its query without `await`: `<SlowSection title={m.report_heading()} query={getReport({ month })}>`, with the placeholder in its `skeleton` snippet and the content in its children, which get the data. The query runs in the browser only, so a visitor without JavaScript never sees that data. When the query's argument changes, what is there stays until the new data arrives.
+3. **A skeleton comes from `src/lib/components/loading/`**: `ListSkeleton` for a list of Items, `TableSkeleton` for a Table. If neither has the right shape, add one there, built from the same components as the content with `SkeletonText` for each line of text, and a story in `src/stories/Skeletons.stories.svelte`. Never make one for a single page.
+4. **A skeleton is as tall as what replaces it**, so that nothing moves. Give it the number of rows there usually are. If that varies a lot, put the section last on the page. The story of a slow section calls `expectSteadyHeight` (`src/stories/steady-height.ts`), which fails if the two differ.
+5. **A screen designed in Storybook has a story for each state it can be in**: with its usual data, with nothing yet, and, if it has a slow section, loading and failed. `FakeQuery` (`src/stories/fake-query.svelte.ts`) stands in for the query.
 
 ### Component catalogue
 
