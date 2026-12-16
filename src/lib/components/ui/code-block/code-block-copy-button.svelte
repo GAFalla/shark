@@ -3,6 +3,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { Button, type ButtonProps } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -41,7 +42,7 @@
 	data-copied={copied || undefined}
 	{variant}
 	{size}
-	aria-label={copied ? 'Copied' : 'Copy'}
+	aria-label={copied ? m.ui_code_copied() : m.ui_code_copy()}
 	class={cn(className)}
 	onclick={(e) => {
 		onclick?.(e);
@@ -55,4 +56,4 @@
 		<CopyIcon />
 	{/if}
 </Button>
-<span aria-live="polite" class="sr-only">{copied ? 'Copied' : ''}</span>
+<span aria-live="polite" class="sr-only">{copied ? m.ui_code_copied() : ''}</span>

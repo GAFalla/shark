@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { NavigationMenu as NavigationMenuPrimitive } from 'bits-ui';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import NavigationMenuViewport from './navigation-menu-viewport.svelte';
 
@@ -17,6 +18,7 @@
 <NavigationMenuPrimitive.Root
 	bind:ref
 	data-slot="navigation-menu"
+	aria-label={m.ui_navigation_menu_label()}
 	data-viewport={viewport}
 	class={cn(
 		'group/navigation-menu relative flex max-w-max max-w-max flex-1 items-center justify-center',

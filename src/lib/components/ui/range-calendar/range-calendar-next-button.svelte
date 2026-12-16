@@ -2,12 +2,15 @@
 	import { RangeCalendar as RangeCalendarPrimitive } from 'bits-ui';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { buttonVariants, type ButtonVariant } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
+		child: childProp,
+		'aria-label': ariaLabel = m.ui_calendar_next(),
 		variant = 'ghost',
 		...restProps
 	}: RangeCalendarPrimitive.NextButtonProps & {
@@ -29,9 +32,18 @@
 	)}
 	{...restProps}
 >
-	{#if children}
-		{@render children?.()}
-	{:else}
-		{@render Fallback()}
-	{/if}
+	<!-- bits-ui's own English label replaces one passed to it, so ours goes on after it. -->
+	{#snippet child({ props })}
+		{#if childProp}
+			{@render childProp({ props: { ...props, 'aria-label': ariaLabel } })}
+		{:else}
+			<button {...props} aria-label={ariaLabel}>
+				{#if children}
+					{@render children()}
+				{:else}
+					{@render Fallback()}
+				{/if}
+			</button>
+		{/if}
+	{/snippet}
 </RangeCalendarPrimitive.NextButton>

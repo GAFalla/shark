@@ -5,11 +5,13 @@
 		type ButtonSize,
 		type ButtonVariant
 	} from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		children,
 		size = 'default',
 		variant = 'outline',
 		...restProps
@@ -30,4 +32,10 @@
 		className
 	)}
 	{...restProps}
-/>
+>
+	{#if children}
+		{@render children()}
+	{:else}
+		{m.ui_questionnaire_previous()}
+	{/if}
+</QuestionnairePrimitive.Previous>

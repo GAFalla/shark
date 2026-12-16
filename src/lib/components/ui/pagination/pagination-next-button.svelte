@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { buttonVariants } from '../button/index.js';
 
@@ -13,13 +14,13 @@
 </script>
 
 {#snippet Fallback()}
-	<span>Next</span>
+	<span>{m.ui_pagination_next()}</span>
 	<ChevronRightIcon class={cn('cn-rtl-flip size-4', className)} />
 {/snippet}
 
 <PaginationPrimitive.NextButton
 	bind:ref
-	aria-label="Go to next page"
+	aria-label={m.ui_pagination_next_label()}
 	class={cn(buttonVariants({ variant: 'ghost' }), 'pr-2!', className)}
 	{...restProps}
 >

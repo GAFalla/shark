@@ -3,6 +3,7 @@
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ButtonSize, ButtonVariant } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -43,7 +44,9 @@
 				{:else}
 					<ArrowDownIcon />
 					<span class="sr-only">
-						{direction === 'end' ? 'Scroll to end' : 'Scroll to start'}
+						{direction === 'end'
+							? m.ui_message_scroller_to_end()
+							: m.ui_message_scroller_to_start()}
 					</span>
 				{/if}
 			</Button>

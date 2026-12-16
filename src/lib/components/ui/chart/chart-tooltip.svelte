@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getChartContext, Tooltip as TooltipPrimitive } from 'layerchart';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { cn, type WithElementRef, type WithoutChildren } from '#lib/utils.js';
 	import { getPayloadConfigFromPayload, useChart, type TooltipPayload } from './chart-utils.js';
 	import type { Snippet } from 'svelte';
@@ -169,7 +170,7 @@
 							</div>
 							{#if item.value !== undefined}
 								<span class="font-mono font-medium text-foreground tabular-nums">
-									{item.value.toLocaleString()}
+									{item.value.toLocaleString(getLocale())}
 								</span>
 							{/if}
 						</div>

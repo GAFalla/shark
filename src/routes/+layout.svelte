@@ -3,7 +3,6 @@
 	import UnsavedChangesDialog from '#lib/components/forms/unsaved-changes-dialog.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import favicon from '#lib/assets/favicon.svg';
-	import { m } from '#lib/paraglide/messages.js';
 	import { getTheme } from '#lib/theme.remote.ts';
 	import { guardUnsavedChanges } from '#lib/unsaved-changes.svelte.ts';
 	import type { LayoutProps } from './$types';
@@ -32,4 +31,4 @@
 
 <UnsavedChangesDialog bind:open={unsaved.asking} goOn={unsaved.goOn} onleave={unsaved.leave} />
 
-<Toaster {theme} containerAriaLabel={m.toast_region()} closeButtonAriaLabel={m.toast_close()} />
+<Toaster {theme} />

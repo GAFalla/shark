@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { Button, type Props } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { getEmblaContext } from './context.js';
 	import type { WithoutChildren } from 'bits-ui';
@@ -35,5 +36,5 @@
 	{...restProps}
 >
 	<ChevronRightIcon class="cn-rtl-flip" />
-	<span class="sr-only">Next slide</span>
+	<span class="sr-only">{m.ui_carousel_next()}</span>
 </Button>

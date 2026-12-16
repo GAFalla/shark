@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { WithElementRef } from '#lib/utils.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
@@ -14,7 +15,7 @@
 <nav
 	bind:this={ref}
 	data-slot="breadcrumb"
-	aria-label="breadcrumb"
+	aria-label={m.ui_breadcrumb_label()}
 	class={cn(className)}
 	{...restProps}
 >

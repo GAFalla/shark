@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Command as CommandPrimitive } from 'bits-ui';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -13,6 +14,7 @@
 <CommandPrimitive.List
 	bind:ref
 	data-slot="command-list"
+	aria-label={m.ui_command_list_label()}
 	class={cn(
 		'no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none',
 		className

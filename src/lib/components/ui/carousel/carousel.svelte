@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import {
 		type CarouselAPI,
@@ -87,7 +88,7 @@
 	data-slot="carousel"
 	class={cn('relative', className)}
 	role="region"
-	aria-roledescription="carousel"
+	aria-roledescription={m.ui_carousel_role()}
 	{...restProps}
 >
 	{@render children?.()}

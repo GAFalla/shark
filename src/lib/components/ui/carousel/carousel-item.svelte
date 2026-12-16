@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import { getEmblaContext } from './context.js';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -17,7 +18,7 @@
 	bind:this={ref}
 	data-slot="carousel-item"
 	role="group"
-	aria-roledescription="slide"
+	aria-roledescription={m.ui_carousel_slide_role()}
 	class={cn(
 		'min-w-0 shrink-0 grow-0 basis-full',
 		emblaCtx.orientation === 'horizontal' ? 'ps-4' : 'pt-4',

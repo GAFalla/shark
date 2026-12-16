@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import { Button, type Props } from '#lib/components/ui/button/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { getEmblaContext } from './context.js';
 	import type { WithoutChildren } from 'bits-ui';
@@ -35,5 +36,5 @@
 	bind:ref
 >
 	<ChevronLeftIcon class="cn-rtl-flip" />
-	<span class="sr-only">Previous slide</span>
+	<span class="sr-only">{m.ui_carousel_previous()}</span>
 </Button>

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import { Calendar as CalendarPrimitive } from 'bits-ui';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import CalendarCaption from './calendar-caption.svelte';
 	import CalendarCell from './calendar-cell.svelte';
@@ -16,6 +18,7 @@
 	import CalendarNav from './calendar-nav.svelte';
 	import CalendarNextButton from './calendar-next-button.svelte';
 	import CalendarPrevButton from './calendar-prev-button.svelte';
+	import { weekdayLabels } from './weekday-labels.js';
 	import type { ButtonVariant } from '../button/index.js';
 	import type { Snippet } from 'svelte';
 
@@ -27,7 +30,7 @@
 		weekdayFormat = 'short',
 		buttonVariant = 'ghost',
 		captionLayout = 'label',
-		locale = 'en-US',
+		locale = getLocale(),
 		months: monthsProp,
 		years,
 		monthFormat: monthFormatProp,
@@ -67,6 +70,7 @@ get along, so we shut typescript up by casting `value` to `never`.
 		className
 	)}
 	{locale}
+	calendarLabel={m.ui_calendar_label()}
 	{monthFormat}
 	{yearFormat}
 	{...restProps}
@@ -95,9 +99,9 @@ get along, so we shut typescript up by casting `value` to `never`.
 					<CalendarGrid>
 						<CalendarGridHead>
 							<CalendarGridRow class="select-none">
-								{#each weekdays as weekday, i (i)}
+								{#each weekdayLabels(weekdays) as weekday, i (i)}
 									<CalendarHeadCell>
-										{weekday.slice(0, 2)}
+										{weekday}
 									</CalendarHeadCell>
 								{/each}
 							</CalendarGridRow>

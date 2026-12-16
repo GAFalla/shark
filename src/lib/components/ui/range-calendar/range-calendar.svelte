@@ -2,6 +2,9 @@
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import { RangeCalendar as RangeCalendarPrimitive } from 'bits-ui';
 	import type { ButtonVariant } from '#lib/components/ui/button/index.js';
+	import { weekdayLabels } from '#lib/components/ui/calendar/weekday-labels.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import RangeCalendarCaption from './range-calendar-caption.svelte';
 	import RangeCalendarCell from './range-calendar-cell.svelte';
@@ -27,7 +30,7 @@
 		class: className,
 		buttonVariant = 'ghost',
 		captionLayout = 'label',
-		locale = 'en-US',
+		locale = getLocale(),
 		months: monthsProp,
 		years,
 		monthFormat: monthFormatProp,
@@ -63,6 +66,7 @@
 		className
 	)}
 	{locale}
+	calendarLabel={m.ui_calendar_label()}
 	{monthFormat}
 	{yearFormat}
 	{...restProps}
@@ -92,9 +96,9 @@
 					<RangeCalendarGrid>
 						<RangeCalendarGridHead>
 							<RangeCalendarGridRow class="select-none">
-								{#each weekdays as weekday, i (i)}
+								{#each weekdayLabels(weekdays) as weekday, i (i)}
 									<RangeCalendarHeadCell>
-										{weekday.slice(0, 2)}
+										{weekday}
 									</RangeCalendarHeadCell>
 								{/each}
 							</RangeCalendarGridRow>
