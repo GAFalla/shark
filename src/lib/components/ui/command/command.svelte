@@ -8,6 +8,9 @@
 		api = $bindable(null),
 		ref = $bindable(null),
 		value = $bindable(''),
+		// The first option is highlighted as it appears, and bits-ui would scroll the page to it. A
+		// list that opens with something chosen does scroll to that.
+		disableInitialScroll = value === '',
 		class: className,
 		...restProps
 	}: CommandPrimitive.RootProps & {
@@ -19,6 +22,7 @@
 	bind:this={api}
 	bind:value
 	bind:ref
+	{disableInitialScroll}
 	data-slot="command"
 	class={cn(
 		'flex size-full flex-col overflow-hidden rounded-xl! bg-popover p-1 text-popover-foreground',
