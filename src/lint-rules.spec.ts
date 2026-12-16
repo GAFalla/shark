@@ -39,3 +39,34 @@ test(
 		).toEqual([]);
 	}
 );
+
+// The rules that keep waiting and failure the same everywhere ("Waiting and failure" in
+// AGENTS.md). Each is written as a selector or a pattern, which matches nothing at all if it is
+// slightly wrong, so this checks that each one does report what it is for.
+test.for([
+	['a pending snippet', '<svelte:boundary>{#snippet pending()}{/snippet}</svelte:boundary>'],
+	['a pending attribute', '<svelte:boundary pending={x}></svelte:boundary>'],
+	['a pending shorthand', '<svelte:boundary {pending}></svelte:boundary>'],
+	['a skeleton outside a slow section', '{#if x}<ListSkeleton />{/if}'],
+	['a skeleton made by hand', '<div class="animate-pulse"></div>'],
+	[
+		'a skeleton made for one page',
+		'<script lang="ts">import { Skeleton } from \'#lib/components/ui/skeleton/index.js\';</script>'
+	]
+] as const)('lint rejects %s', { timeout: 60_000 }, async ([, code]) => {
+	expect(await waitingProblems(code)).toHaveLength(1);
+});
+
+test('lint accepts a skeleton in a slow section', { timeout: 60_000 }, async () => {
+	const code = '<SlowSection>{#snippet skeleton()}<ListSkeleton />{/snippet}</SlowSection>';
+	expect(await waitingProblems(code)).toEqual([]);
+});
+
+/** What lint says about waiting in a page with this code. */
+async function waitingProblems(code: string) {
+	const eslint = new ESLint();
+	const [result] = await eslint.lintText(code, { filePath: 'src/routes/(app)/+page.svelte' });
+	return (result?.messages ?? [])
+		.map(({ message }) => message)
+		.filter((message) => message.includes('SlowSection'));
+}

@@ -43,6 +43,9 @@ function remoteFunctionRules(wrappers) {
 	];
 }
 
+const pendingBoundary =
+	'Show a slow part of a page with SlowSection from #lib/components/loading/slow-section.svelte instead of a `pending` snippet. It also covers failure and updates. Anything else on a page is awaited, so that the server sends it.';
+
 /** `no-restricted-syntax` entries for the app's own Svelte files. */
 const appSyntaxRules = [
 	{
@@ -59,8 +62,29 @@ const appSyntaxRules = [
 	{
 		selector: 'SvelteDirective[kind="Action"]',
 		message: 'Write an attachment ({@attach …}) instead of an action (use:).'
+	},
+	// Waiting and failure (see AGENTS.md): SlowSection is the one way to show a placeholder.
+	{
+		selector:
+			'SvelteElement[name.name="svelte:boundary"] :matches(SvelteStartTag > SvelteAttribute[key.name="pending"], SvelteStartTag > SvelteShorthandAttribute[key.name="pending"])',
+		message: pendingBoundary
+	},
+	{
+		selector: 'SvelteElement[name.name="svelte:boundary"] > SvelteSnippetBlock[id.name="pending"]',
+		message: pendingBoundary
 	}
 ];
+
+/**
+ * A skeleton shown by hand, such as in an {#if}, instead of by SlowSection. See "Waiting and
+ * failure" in AGENTS.md.
+ */
+const skeletonPlaceRule = {
+	selector:
+		'SvelteElement[kind="component"][name.name=/Skeleton$/]:not(SvelteSnippetBlock[id.name="skeleton"] SvelteElement)',
+	message:
+		"Put a skeleton in the `skeleton` snippet of a SlowSection (#lib/components/loading/slow-section.svelte), which also shows the section's failure and updates."
+};
 
 /**
  * An id written as a fixed string, and the attributes that point at one. A component can appear
@@ -106,6 +130,28 @@ const failureToastRule = {
 	selector: 'CallExpression[callee.object.name="toast"][callee.property.name="error"]',
 	message:
 		'Report a failed action with toastFailure(message, caught) from #lib/toast-failure.ts, which adds the reference of an unexpected error and the reason for a refusal.'
+};
+
+/** Modules Svelte or SvelteKit has replaced. */
+const replacedImports = [
+	{
+		name: 'svelte/store',
+		message:
+			'Share state with a class that has $state fields, in a .svelte.ts file, or with createContext.'
+	},
+	{
+		name: 'svelte',
+		importNames: ['setContext', 'getContext', 'hasContext'],
+		message: 'Use createContext from svelte, which is type-safe.'
+	},
+	{ name: '$app/stores', message: 'Use $app/state.' }
+];
+
+/** Making a skeleton for one page instead of using a shape every page shares. */
+const skeletonImport = {
+	regex: '/components/ui/skeleton/',
+	message:
+		'Use a skeleton from #lib/components/loading/ in a SlowSection. If none has the right shape, add one there, with a story that checks its height. See "Waiting and failure" in AGENTS.md.'
 };
 
 /*
@@ -348,25 +394,13 @@ export default defineConfig(
 			'svelte/require-event-prefix': 'error',
 			// id="{uid}-email" rather than id={`${uid}-email`}.
 			'svelte/prefer-attribute-interpolation': 'error',
-			'no-restricted-imports': [
-				'error',
-				{
-					paths: [
-						{
-							name: 'svelte/store',
-							message:
-								'Share state with a class that has $state fields, in a .svelte.ts file, or with createContext.'
-						},
-						{
-							name: 'svelte',
-							importNames: ['setContext', 'getContext', 'hasContext'],
-							message: 'Use createContext from svelte, which is type-safe.'
-						},
-						{ name: '$app/stores', message: 'Use $app/state.' }
-					]
-				}
-			]
+			'no-restricted-imports': ['error', { paths: replacedImports, patterns: [skeletonImport] }]
 		}
+	},
+	{
+		// The skeletons are made here, and the stories show the parts they are made of.
+		files: ['src/lib/components/loading/**/*.svelte', 'src/stories/**/*.svelte'],
+		rules: { 'no-restricted-imports': ['error', { paths: replacedImports }] }
 	},
 	{
 		// Design rules, part 1: Tailwind classes must exist in the theme (src/routes/layout.css).
@@ -416,6 +450,11 @@ export default defineConfig(
 								'Use a stacking layer instead of "$0": z-raised, z-sticky, z-overlay or z-toast.'
 						},
 						{
+							pattern: '^(?:\\S*:)?animate-pulse$',
+							message:
+								'"$0" makes a skeleton by hand. Use one from src/lib/components/loading/ in a SlowSection.'
+						},
+						{
 							pattern: '^(?:\\S*:)?duration-\\d+$',
 							message:
 								'Use a motion role instead of "$0": duration-fast, duration-base or duration-slow.'
@@ -454,6 +493,20 @@ export default defineConfig(
 					message: 'Use Dialog from #lib/components/ui/dialog instead of a raw <dialog>.'
 				}
 			],
+			'no-restricted-syntax': [
+				'error',
+				...appSyntaxRules,
+				fixedIdRule,
+				failureToastRule,
+				skeletonPlaceRule,
+				...untranslatedTextRules
+			]
+		}
+	},
+	{
+		// The same without skeletonPlaceRule: the skeletons are made of smaller ones.
+		files: ['src/lib/components/loading/**/*.svelte'],
+		rules: {
 			'no-restricted-syntax': [
 				'error',
 				...appSyntaxRules,

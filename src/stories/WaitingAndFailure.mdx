@@ -1,0 +1,64 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './WaitingAndFailure.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Waiting and failure
+
+What people see while they wait, and when something goes wrong, depends on what they are waiting for. It is the same everywhere in the app, so that they learn it once. The rule is in `AGENTS.md` under "Waiting and failure".
+
+<Markdown>{`
+| Situation                                                 | What they see                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Moving to another page                                    | The old page stays, with a spinner in the header                       |
+| Sending a form                                            | A spinner in its button                                                |
+| A change whose result is predictable                      | The result at once, undone if it fails                                 |
+| Nothing to show yet                                       | An empty state that says what will appear                              |
+| One section that usually takes longer than about a second | A skeleton as tall as its content, while the rest of the page is ready |
+| One section that failed                                   | What failed and "Try again", in that section only                      |
+| Updating what is already there                            | What is there stays, with a small "Updating…"                          |
+`}</Markdown>
+
+## Moving to another page
+
+Nothing to build: the app shell does it. Do not use a skeleton for a whole page. The server sends each page with its data already in it, and a skeleton would replace that.
+
+<Canvas of={Stories.MovingToAnotherPage} story={{ inline: false, height: '320px' }} />
+
+## Sending a form
+
+<Canvas of={Stories.SendingAForm} />
+
+## A predictable change
+
+Use `withOverride`, as the notes page does. Try both buttons.
+
+<Canvas of={Stories.APredictableChange} />
+
+## Nothing to show yet
+
+<Canvas of={Stories.NothingToShowYet} />
+
+## One slow section
+
+Use `SlowSection` with one of the skeletons under "Loading/Skeletons". Ask for as many rows as there usually are.
+
+<Canvas of={Stories.OneSlowSection} />
+
+## One section failed
+
+`SlowSection` does this by itself.
+
+<Canvas of={Stories.OneSectionFailed} />
+
+## Updating what is there
+
+`SlowSection` does this by itself. A quick update shows nothing, so it does not flicker.
+
+<Canvas of={Stories.UpdatingWhatIsThere} />
+
+## Try it
+
+A slow section with a pretend server that takes two seconds.
+
+<Canvas of={Stories.TryIt} />
