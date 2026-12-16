@@ -221,6 +221,8 @@
 	{/snippet}
 </Story>
 
+<!-- For messages that arrive while people watch. They go in a `log`, so a screen reader reads
+	each one as it arrives, and "typing" goes in a `status`. -->
 <Story
 	name="Live conversation"
 	play={async ({ canvasElement }) => {

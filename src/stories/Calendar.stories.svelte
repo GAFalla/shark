@@ -51,6 +51,8 @@
 	{/snippet}
 </Story>
 
+<!-- For dates far from today, which would take many presses of the arrows to reach. Set the
+	first and last date, which decide the years offered. -->
 <Story name="Month and year dropdowns">
 	{#snippet template()}
 		<Calendar.Calendar
@@ -117,6 +119,9 @@
 	{/snippet}
 </Story>
 
+<!-- For single days that cannot be picked, such as ones already taken. They stay on show, so
+	people can see why their choice is limited. To rule out everything before or after a date,
+	set limits instead. -->
 <Story
 	name="Booked dates"
 	play={async ({ canvasElement }) => {
@@ -134,6 +139,8 @@
 	{/snippet}
 </Story>
 
+<!-- For when only a stretch of time makes sense, such as the next two weeks. Check the date on
+	the server too: this only guides the person. -->
 <Story name="Within limits">
 	{#snippet template()}
 		<Calendar.Calendar

@@ -14,8 +14,10 @@
 	import PredictableChange from './waiting/PredictableChange.svelte';
 	import TryASlowSection from './waiting/TryASlowSection.svelte';
 
-	// One story for each row of the table in "Waiting and failure" in AGENTS.md. The page beside
-	// them, WaitingAndFailure.mdx, says when to use which.
+	/**
+	 * What people see while they wait and when something fails, with one story for each case in
+	 * "Waiting and failure" in `AGENTS.md`. The guide on this page says when to use which.
+	 */
 	const { Story } = defineMeta({ title: 'Patterns/Waiting and failure' });
 
 	const user = {

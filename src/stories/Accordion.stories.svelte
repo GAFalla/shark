@@ -48,6 +48,8 @@
 	{/snippet}
 </Story>
 
+<!-- Lets people keep several sections open, to compare them. With one at a time, opening a
+	section closes the last, which keeps a long page short. -->
 <Story
 	name="Multiple"
 	play={async ({ canvasElement }) => {

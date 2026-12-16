@@ -1,3 +1,10 @@
+<!--
+@component
+One field of a form: its label, its control, a hint and what is wrong with it, linked so that a
+screen reader reads them together. Every field of a form uses it, except a choice from a list,
+which is a Form select.
+-->
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as Field from '#lib/components/ui/field/index.js';

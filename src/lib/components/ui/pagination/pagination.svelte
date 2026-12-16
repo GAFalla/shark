@@ -1,3 +1,9 @@
+<!--
+@component
+Moves through a long list a page at a time. Its parts are buttons; the `child` snippet turns them
+into links, which let people share a page of the list and go back to it.
+-->
+
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';

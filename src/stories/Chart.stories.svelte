@@ -49,6 +49,8 @@
 	const shortMonth = (date: Date) => date.toLocaleDateString('en-GB', { month: 'short' });
 </script>
 
+<!-- Compares amounts side by side, such as months or teams. Start here: lengths are the easiest
+	shape to compare. -->
 <Story
 	name="Bar"
 	play={async ({ canvasElement }) => {
@@ -83,6 +85,8 @@
 	{/snippet}
 </Story>
 
+<!-- For when the total matters most and its parts second. Only the part at the bottom is easy to
+	compare from bar to bar. -->
 <Story name="Stacked bar">
 	{#snippet template()}
 		<figure class="grid w-full max-w-xl gap-2">
@@ -107,6 +111,7 @@
 	{/snippet}
 </Story>
 
+<!-- For long names, which have no room under upright bars, or for many of them. -->
 <Story name="Horizontal bar">
 	{#snippet template()}
 		<figure class="grid w-full max-w-xl gap-2">
@@ -129,6 +134,7 @@
 	{/snippet}
 </Story>
 
+<!-- Shows how something changes over time, when the direction matters more than each amount. -->
 <Story name="Line">
 	{#snippet template()}
 		<figure class="grid w-full max-w-xl gap-2">
@@ -152,6 +158,8 @@
 	{/snippet}
 </Story>
 
+<!-- A line chart that also gives a sense of volume. With several series, a line chart is easier
+	to read. -->
 <Story name="Area">
 	{#snippet template()}
 		<figure class="grid w-full max-w-xl gap-2">
@@ -178,6 +186,8 @@
 	{/snippet}
 </Story>
 
+<!-- Shows parts of one whole. Keep it to a few slices: more, or slices of nearly the same size,
+	read better as bars. -->
 <Story name="Pie">
 	{#snippet template()}
 		<figure class="grid w-full max-w-sm gap-2">
@@ -200,6 +210,7 @@
 	{/snippet}
 </Story>
 
+<!-- A pie with room in the middle, for the same few parts of a whole. -->
 <Story name="Donut">
 	{#snippet template()}
 		<figure class="grid w-full max-w-sm gap-2">

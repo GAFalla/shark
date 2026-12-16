@@ -1,3 +1,9 @@
+<!--
+@component
+Rows and columns, for comparing the same details across many things or looking one up. For a list
+of things with actions and little to compare, use Item.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLTableAttributes } from 'svelte/elements';

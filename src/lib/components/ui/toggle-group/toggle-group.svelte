@@ -1,3 +1,9 @@
+<!--
+@component
+A row of buttons where one, or several, stay pressed, such as left, centre and right. For a
+choice in a form, use a Radio group; for buttons that only do something, use a Button group.
+-->
+
 <script lang="ts">
 	import { ToggleGroup as ToggleGroupPrimitive } from 'bits-ui';
 	import type { ToggleVariants } from '#lib/components/ui/toggle/index.js';

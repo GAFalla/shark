@@ -1,3 +1,9 @@
+<!--
+@component
+The balloon around what someone said in a conversation, with reactions and "Show more". It goes
+inside a Message, which adds who said it and when.
+-->
+
 <script lang="ts">
 	import { bubbleVariants, type BubbleVariant } from './bubble-variants.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

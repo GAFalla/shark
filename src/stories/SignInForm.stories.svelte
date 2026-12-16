@@ -5,7 +5,11 @@
 
 	const { Story } = defineMeta({
 		title: 'Auth/Sign-in form',
-		component: SignInForm
+		component: SignInForm,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: its stories share one form. The ones
+		// that type into it stay off that page, which would jump as the focus moves.
+		parameters: { docs: { story: { inline: false, height: '520px' } } }
 	});
 </script>
 
@@ -13,6 +17,7 @@
 
 <Story
 	name="Field errors"
+	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByLabelText('Email'), 'not-an-email');

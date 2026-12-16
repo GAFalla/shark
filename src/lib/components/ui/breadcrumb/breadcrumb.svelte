@@ -1,3 +1,9 @@
+<!--
+@component
+Shows where a page sits and links to the pages above it. Use it when pages are nested more than
+one level deep; the sidebar already shows the section.
+-->
+
 <script lang="ts">
 	import type { WithElementRef } from '#lib/utils.js';
 	import { m } from '#lib/paraglide/messages.js';

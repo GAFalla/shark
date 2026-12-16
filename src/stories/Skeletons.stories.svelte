@@ -14,11 +14,15 @@
 	import { FakeQuery } from './fake-query.svelte.ts';
 	import { expectSteadyHeight } from './steady-height.ts';
 
-	// The shapes a slow section can have while it loads. Each story shows the skeleton beside the
-	// content it stands in for, and checks that they are equally tall.
+	/**
+	 * The shapes a slow section can have while it loads. Each story shows the skeleton beside the
+	 * content it stands in for, and checks that they are equally tall. If none fits, add one here,
+	 * never on a single page.
+	 */
 	const { Story } = defineMeta({
 		title: 'Loading/Skeletons',
-		component: ListSkeleton
+		component: ListSkeleton,
+		tags: ['autodocs']
 	});
 
 	interface Note {

@@ -3,12 +3,12 @@
 	import { expect, fn, userEvent, within } from 'storybook/test';
 	import UnsavedChangesDialog from '#lib/components/forms/unsaved-changes-dialog.svelte';
 
-	// What src/lib/unsaved-changes.svelte.ts shows before something typed and not saved would be
-	// lost. The end-to-end test in src/routes/(app)/workspaces.e2e.ts shows it doing that.
-
 	const { Story } = defineMeta({
 		title: 'Forms/Unsaved changes dialog',
 		component: UnsavedChangesDialog,
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: an open dialog covers its page.
+		parameters: { docs: { story: { inline: false, height: '320px' } } },
 		args: { open: true, goOn: 'Discard and switch', onleave: fn() }
 	});
 </script>

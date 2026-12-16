@@ -1,3 +1,9 @@
+<!--
+@component
+The scrolling area of a conversation. It opens at the right place, follows new messages, and
+loads earlier ones without jumping. For anything else that scrolls, use a Scroll area.
+-->
+
 <script lang="ts">
 	import { MessageScroller as MessageScrollerPrimitive } from '@shadcn-svelte/primitives/message-scroller';
 	import { cn } from '#lib/utils.js';

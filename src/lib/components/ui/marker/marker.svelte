@@ -1,3 +1,9 @@
+<!--
+@component
+A quiet line within a conversation that nobody said, such as the date, "Sam joined" or what is
+happening now. For what someone said, use a Message.
+-->
+
 <script lang="ts">
 	import { markerVariants, type MarkerVariant } from './marker-variants.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

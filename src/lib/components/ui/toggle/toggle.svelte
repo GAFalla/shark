@@ -1,3 +1,9 @@
+<!--
+@component
+A button that stays pressed, such as bold in an editor. For a setting with a name beside it, use
+a Switch; for one of several, use a Toggle group.
+-->
+
 <script lang="ts">
 	import { toggleVariants, type ToggleVariant, type ToggleSize } from './toggle-variants.js';
 	import { Toggle as TogglePrimitive } from 'bits-ui';

@@ -1,3 +1,9 @@
+<!--
+@component
+The steps something took, such as an assistant's reasoning, tool calls and sources, each of which
+can open for detail. For what was said in the end, use a Message.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';

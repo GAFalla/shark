@@ -3,9 +3,6 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 
-	// The primitive. Forms use it through FormField (src/lib/components/forms/form-field.svelte),
-	// which links the label, hint and errors to the control.
-
 	const { Story } = defineMeta({
 		title: 'UI/Field',
 		component: Field.Field,
@@ -68,6 +65,8 @@
 	{/snippet}
 </Story>
 
+<!-- The label sits beside the control when there is room and above it when there is not, such as
+	on a settings page. -->
 <Story name="Responsive">
 	{#snippet template()}
 		<Field.Group class="w-full max-w-xl">

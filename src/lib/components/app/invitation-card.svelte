@@ -1,3 +1,9 @@
+<!--
+@component
+Asks someone to accept or decline an invitation to a workspace, and says who sent it and what
+role it gives. The home page and the page an invitation email links to both show it.
+-->
+
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';

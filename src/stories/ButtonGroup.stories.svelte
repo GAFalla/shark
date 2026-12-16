@@ -92,6 +92,8 @@
 	{/snippet}
 </Story>
 
+<!-- The usual action, with less common versions of it in a menu. The second button has only an
+	icon, so it needs an `aria-label`. -->
 <Story
 	name="Split"
 	play={async ({ canvasElement }) => {

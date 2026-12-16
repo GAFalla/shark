@@ -1,3 +1,9 @@
+<!--
+@component
+Typed text of more than one line. In a form, put it in a Form field, which gives it its label.
+For one line, use an Input.
+-->
+
 <script lang="ts">
 	import { cn, type WithElementRef, type WithoutChildren } from '#lib/utils.js';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';

@@ -1,3 +1,9 @@
+<!--
+@component
+Joins related buttons, or a button and an input, into one control. If one of the buttons stays
+chosen, use a Toggle group.
+-->
+
 <script lang="ts">
 	import { buttonGroupVariants, type ButtonGroupOrientation } from './button-group-variants.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';

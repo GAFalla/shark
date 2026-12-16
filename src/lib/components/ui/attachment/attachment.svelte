@@ -1,3 +1,9 @@
+<!--
+@component
+A file or picture attached to something, with its name, details, upload state and actions. For a
+list of things that are not files, use Item.
+-->
+
 <script lang="ts">
 	import {
 		attachmentVariants,

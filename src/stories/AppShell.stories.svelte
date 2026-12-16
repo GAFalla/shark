@@ -6,7 +6,9 @@
 	const { Story } = defineMeta({
 		title: 'App/App shell',
 		component: AppShell,
-		parameters: { layout: 'fullscreen' }
+		tags: ['autodocs'],
+		// Each story has a frame of its own on the docs page: the shell fills its page.
+		parameters: { layout: 'fullscreen', docs: { story: { inline: false, height: '480px' } } }
 	});
 
 	// A member: the sections an owner or admin also sees are left out.

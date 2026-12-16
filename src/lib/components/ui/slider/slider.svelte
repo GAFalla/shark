@@ -1,3 +1,9 @@
+<!--
+@component
+Picks a number, or a range, by dragging, where being roughly right is enough, such as volume. For
+an exact number, use an Input.
+-->
+
 <script lang="ts">
 	import { Slider as SliderPrimitive } from 'bits-ui';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';

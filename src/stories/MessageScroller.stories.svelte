@@ -178,6 +178,8 @@
 	{/snippet}
 </Story>
 
+<!-- What was just sent moves near the top, so the reply has room below it. A screen reader hears
+	the reply once it is complete, not piece by piece. -->
 <Story
 	name="Sending messages"
 	play={async ({ canvasElement }) => {
@@ -236,6 +238,8 @@
 	{/snippet}
 </Story>
 
+<!-- The start suits a conversation to read through, the end one to carry on with, and the last
+	turn one whose latest answer is long. -->
 <Story
 	name="Opening position"
 	play={async ({ canvasElement }) => {
@@ -282,6 +286,7 @@
 	{/snippet}
 </Story>
 
+<!-- Earlier messages arrive above, and what the person was reading stays where it was. -->
 <Story
 	name="Loading earlier messages"
 	play={async ({ canvasElement }) => {

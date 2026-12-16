@@ -15,6 +15,8 @@
 	const sizes = ['default', 'sm', 'xs'] as const;
 </script>
 
+<!-- Put items in a group and give each `role="listitem"`, so a screen reader says how many there
+	are. -->
 <Story
 	name="List"
 	play={async ({ canvasElement }) => {

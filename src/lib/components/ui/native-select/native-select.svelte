@@ -1,3 +1,9 @@
+<!--
+@component
+The browser's own list of options, which phones show in their own way. It suits long lists on
+touch screens. In the app's forms, use a Form select.
+-->
+
 <script lang="ts">
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { cn, type WithElementRef } from '#lib/utils.js';

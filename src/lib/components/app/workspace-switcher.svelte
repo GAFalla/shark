@@ -1,3 +1,9 @@
+<!--
+@component
+The sidebar's header: shows the workspace in use, and lists the person's others to switch to,
+with creating and leaving one.
+-->
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';

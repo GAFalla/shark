@@ -1,3 +1,9 @@
+<!--
+@component
+Turns a setting on or off at once, with nothing to send. In a form that is sent with a button,
+use a Checkbox.
+-->
+
 <script lang="ts">
 	import { Switch as SwitchPrimitive } from 'bits-ui';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';

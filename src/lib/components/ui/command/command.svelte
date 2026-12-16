@@ -1,3 +1,9 @@
+<!--
+@component
+A search box over a list of actions or things to jump to, worked from the keyboard. Open it in a
+dialog for the whole app. For choosing a value in a form, use a Select.
+-->
+
 <script lang="ts">
 	import { Command as CommandPrimitive } from 'bits-ui';
 	import { cn } from '#lib/utils.js';

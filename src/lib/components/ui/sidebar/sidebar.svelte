@@ -1,3 +1,9 @@
+<!--
+@component
+The parts the app's sidebar is built from, including how it becomes a sheet on a phone. A page
+does not use these: to add a link, edit the list in the App shell.
+-->
+
 <script lang="ts">
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { m } from '#lib/paraglide/messages.js';
