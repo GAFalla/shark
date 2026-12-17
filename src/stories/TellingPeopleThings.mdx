@@ -1,0 +1,47 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './TellingPeopleThings.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Telling people things
+
+Say it where they are looking, for as long as it matters. The rule is in `AGENTS.md` under "Telling people things".
+
+<Markdown>{`
+| What to say                                          | Where                                         | How                          |
+| ---------------------------------------------------- | --------------------------------------------- | ---------------------------- |
+| What they just did worked                            | A toast, which goes by itself                 | \`toast.success\`              |
+| What they just did can be undone                     | A toast with "Undo", until it is closed       | \`toastUndo\`                  |
+| What they just did failed                            | A toast, until it is closed                   | \`toastFailure\`               |
+| One field is wrong                                   | Beside the field                              | \`FormField\`'s \`issues\`       |
+| The form as a whole was refused                      | At the top of the form, read out at once      | A line with \`role="alert"\`   |
+| Something is true of the page                        | An Alert at the top, while it is true         | \`Alert\` with \`role="status"\` |
+| One section could not load                           | In that section, with "Try again"             | \`SlowSection\`                |
+| The page cannot be shown                             | The error page                                | \`error()\`                    |
+`}</Markdown>
+
+- **A toast is for the result of what they just did.** It is never the only place for something they need later: it goes, or they close it.
+- **A message about one thing goes beside it**, not in a toast: a field's mistake beside the field, a section's failure in the section.
+- **An Alert is for a state, not an event.** It stays for as long as it is true, such as a link that has expired, and goes when it is not.
+- **Say each thing once.** Not a toast and an Alert for the same thing.
+- **Urgent means it stops them.** Only then does an Alert take `role="alert"`, which interrupts a screen reader. Anything else is `role="status"`, read when the reader is free.
+
+## It worked
+
+<Canvas of={Stories.ItWorked} />
+
+## It failed
+
+<Canvas of={Stories.ItFailed} />
+
+## One field is wrong
+
+<Canvas of={Stories.OneFieldIsWrong} />
+
+## The form was refused
+
+<Canvas of={Stories.TheFormWasRefused} />
+
+## About the page
+
+<Canvas of={Stories.AboutThePage} />

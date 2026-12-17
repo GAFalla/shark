@@ -312,6 +312,26 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 5. **"Nothing found" is not "nothing yet"**, and each offers a way on. The first repeats the search, says what to try, and offers to clear it. The second says what will appear, with the way to add the first in reach: a form on the page, or a button to where it starts.
 6. **A change on a page with a list names the list it wants back**, because only the browser knows which page of it is on screen: `form.submit().updates(getNotes(place))`, and in the handler `await requested(getNotes, 5).refreshAll()`. After adding something from an older page, go to the newest, where it is.
 
+### Telling people things
+
+**Say it where they are looking, for as long as it matters.** The "Telling people things" page in Storybook (`src/stories/TellingPeopleThings.mdx`) shows each case. `src/telling-people-things.spec.ts` fails on an Alert that does not say whether it is urgent, and `pnpm lint` rejects `toast.error` in pages and components, which use `toastFailure`.
+
+| What to say                      | Where                                    | How                                   |
+| -------------------------------- | ---------------------------------------- | ------------------------------------- |
+| What they just did worked        | A toast, which goes by itself            | `toast.success`                       |
+| What they just did can be undone | A toast with "Undo", until it is closed  | `toastUndo` ("Deleting and undoing")  |
+| What they just did failed        | A toast, until it is closed              | `toastFailure`                        |
+| One field is wrong               | Beside the field                         | `FormField`'s `issues`                |
+| The form as a whole was refused  | At the top of the form, read out at once | A line with `role="alert"`            |
+| Something is true of the page    | An Alert at the top, while it is true    | `Alert` with `role="status"`          |
+| One section could not load       | In that section, with "Try again"        | `SlowSection` ("Waiting and failure") |
+| The page cannot be shown         | The error page                           | `error()` in the server code          |
+
+1. **A toast is for the result of what they just did**, and is never the only place for something they need later.
+2. **A message about one thing goes beside it**: a field's mistake beside the field, a section's failure in the section.
+3. **An Alert is for a state, not an event.** It stays while it is true, such as a link that has expired. Give it `role="status"`, or `role="alert"` only when it stops them from going on, since that interrupts a screen reader.
+4. **Say each thing once**: not a toast and an Alert for the same thing.
+
 ### Things people cannot do
 
 **Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
