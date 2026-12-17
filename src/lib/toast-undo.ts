@@ -1,4 +1,3 @@
-import { settled } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { m } from '#lib/paraglide/messages.js';
 import { toastFailure } from './toast-failure.ts';
@@ -34,8 +33,8 @@ export function toastUndo(
 		/** The toast when it could not be put back. */
 		failed: string;
 		/**
-		 * Runs once it is back on the page, to put focus on it: the "Undo" button that had focus has
-		 * gone with its toast.
+		 * Runs once the server has put it back, to put focus on it, since the "Undo" button that had
+		 * focus has gone with its toast: `() => focusWhenBack(id)` from `#lib/keep-focus.ts`.
 		 */
 		restored?: () => void;
 	}
@@ -53,15 +52,13 @@ export function toastUndo(
 				if (undoing) return;
 				undoing = true;
 				undo().then(
-					async () => {
+					() => {
 						toast.success(undone, {
 							id: UNDO_TOAST,
 							action: undefined,
 							closeButton: undefined,
 							duration: undefined
 						});
-						// Once the page has drawn it, including data it awaits.
-						await settled();
 						restored?.();
 					},
 					(caught: unknown) => toastFailure(failed, caught, UNDO_TOAST)

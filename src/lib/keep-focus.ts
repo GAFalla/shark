@@ -12,6 +12,9 @@ import { on } from 'svelte/events';
 //
 // It acts only when focus was lost, never taking it from somewhere they have moved on to. A
 // dialog that removed the row hands focus to it on closing, through `placeLostFocus`.
+//
+// When a row is put back, as by "Undo", `focusWhenBack` puts focus on it: at once if it is on the
+// page, or as soon as the list draws it, which may be later than the server's answer.
 
 /** What a list is made of: Items in an Item.Group, or the rows of a table's body. */
 const ROWS = ':scope > [role="listitem"], :scope > tr';
@@ -42,6 +45,33 @@ export function placeLostFocus() {
 	handedOver = true;
 	// Only for this moment: a hand-over nobody took must not move focus later.
 	setTimeout(() => (handedOver = false));
+}
+
+/** The `data-row` of a row on its way back, to take focus when it is drawn. */
+let returning: string | undefined;
+
+/** How long a row has to come back before it no longer takes focus. */
+const RETURN_MS = 10_000;
+
+/**
+ * Puts focus on a row that is being put back, such as a note after "Undo": its first control, or
+ * the row itself. Give each row `data-row` with its id.
+ */
+export function focusWhenBack(row: string) {
+	returning = row;
+	findReturning();
+	// A row that never comes back must not take focus long after.
+	setTimeout(() => {
+		if (returning === row) returning = undefined;
+	}, RETURN_MS);
+}
+
+function findReturning() {
+	if (returning === undefined) return;
+	const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(returning)}"]`);
+	if (!row) return;
+	returning = undefined;
+	focus(row.querySelector<HTMLElement>(FOCUSABLE) ?? row);
 }
 
 function lost() {
@@ -99,8 +129,13 @@ export function keepFocus(): Attachment<HTMLElement> {
 				control: [...row.querySelectorAll(FOCUSABLE)].indexOf(event.target)
 			};
 		});
-		const watching = new MutationObserver(check);
+		const watching = new MutationObserver(() => {
+			check();
+			findReturning();
+		});
 		watching.observe(list, { childList: true });
+		// The row coming back may be the first, bringing the list with it.
+		findReturning();
 
 		return () => {
 			stop();
