@@ -380,6 +380,12 @@ What people see while they wait, and when something fails, depends on what they 
 4. **A skeleton is as tall as what replaces it**, so that nothing moves. Give it the number of rows there usually are. If that varies a lot, put the section last on the page. Clamp text that can be any length, such as a summary, to the lines the skeleton has (`line-clamp-2`). The story of a slow section calls `expectSteadyHeight` (`src/stories/steady-height.ts`), which fails if the two differ.
 5. **A screen designed in Storybook has a story for each state it can be in**: with its usual data, with nothing yet, and, if it has a slow section, loading and failed. `FakeQuery` (`src/stories/fake-query.svelte.ts`) stands in for the query.
 
+### Accessibility
+
+The app aims at WCAG 2.2 AA. Stories check every component with axe in both themes; `src/routes/accessibility.e2e.ts` checks what needs the whole page.
+
+1. **Less motion when it is asked for.** Someone whose system asks for reduced motion gets fades instead of zooms and slides, from one rule in `src/routes/layout.css`: nothing grows, shrinks, slides or turns, except the spinner. A new animation built from tw-animate-css classes is covered by it; one built another way needs adding there.
+
 ### Component catalogue
 
 Every component the shadcn-svelte CLI can add. The ones already in the project are the folders in `src/lib/components/ui/`. Each has a docs page at `https://shadcn-svelte.com/docs/components/<name>.md`; read it before proposing a component you have not used.
