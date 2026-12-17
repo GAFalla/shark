@@ -432,7 +432,7 @@ describe('where forms live', () => {
 
 describe('a refused value', () => {
 	// Each message says what to fix. Two for one mistake, such as "Enter your email address."
-	// and "Enter a valid email address." for an empty field, read as two things to fix.
+	// and "Enter an email address in the form name@example.com." for an empty field, read as two things to fix.
 	test('gets one message, not one for every check it fails', () => {
 		const lengths = [0, PASSWORD_MIN_LENGTH - 1, PASSWORD_MAX_LENGTH + 1];
 		const cases = [

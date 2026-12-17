@@ -32,12 +32,15 @@
 	<title>{m.page_title({ page: details.title })}</title>
 </svelte:head>
 
+<!-- The plain message comes first. The code and any reference are for quoting, so they come
+	after, in small print. -->
 {#snippet reference()}
-	{#if page.error?.reference}
-		<p class="text-caption text-muted-foreground">
-			{m.error_reference({ reference: page.error.reference })}
-		</p>
-	{/if}
+	<p class="text-caption text-muted-foreground">
+		{m.error_code({ status: page.status })}
+		{#if page.error?.reference}
+			<br />{m.error_reference({ reference: page.error.reference })}
+		{/if}
+	</p>
 {/snippet}
 
 {#snippet action()}
@@ -59,11 +62,7 @@
 
 {#if shell}
 	<AppShell user={shell.user} {theme} workspaces={shell.workspaces}>
-		<Page
-			title={details.title}
-			description={details.message}
-			eyebrow={m.error_heading({ status: page.status })}
-		>
+		<Page title={details.title} description={details.message}>
 			{@render reference()}
 			<div>{@render action()}</div>
 		</Page>
@@ -72,7 +71,6 @@
 	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
 		<Card.Root class="w-full">
 			<Card.Header>
-				<p class="text-caption text-muted-foreground">{m.error_heading({ status: page.status })}</p>
 				<h1 class="text-heading">{details.title}</h1>
 				<Card.Description>{details.message}</Card.Description>
 				{@render reference()}

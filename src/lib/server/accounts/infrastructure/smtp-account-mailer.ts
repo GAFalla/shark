@@ -1,6 +1,7 @@
 import { ORIGIN } from '$app/env/private';
 import { deliverEmail, emails } from '#lib/server/email.ts';
 import { baseLocale, isLocale } from '#lib/paraglide/runtime.js';
+import { regionalLocale } from '#lib/format.ts';
 import type { AccountMailer } from '../application/ports/account-mailer.ts';
 
 /**
@@ -13,7 +14,8 @@ export function makeSmtpAccountMailer(): AccountMailer {
 			// The time with its zone, since the server's clock may not be the reader's. (Spelt out:
 			// the dateStyle and timeStyle shorthands cannot be combined with a zone name.)
 			const locale = isLocale(event.locale) ? event.locale : baseLocale;
-			const time = new Intl.DateTimeFormat(locale, {
+			// The reader's region is unknown here, so it is the one the app's text is written for.
+			const time = new Intl.DateTimeFormat(regionalLocale(locale, []), {
 				year: 'numeric',
 				month: 'long',
 				day: 'numeric',

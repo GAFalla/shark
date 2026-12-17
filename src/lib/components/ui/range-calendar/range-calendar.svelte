@@ -10,7 +10,7 @@ Calendar.
 	import type { ButtonVariant } from '#lib/components/ui/button/index.js';
 	import { weekdayLabels } from '#lib/components/ui/calendar/weekday-labels.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { formatLocale } from '#lib/format.ts';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import RangeCalendarCaption from './range-calendar-caption.svelte';
 	import RangeCalendarCell from './range-calendar-cell.svelte';
@@ -36,7 +36,7 @@ Calendar.
 		class: className,
 		buttonVariant = 'ghost',
 		captionLayout = 'label',
-		locale = getLocale(),
+		locale = formatLocale(),
 		months: monthsProp,
 		years,
 		monthFormat: monthFormatProp,

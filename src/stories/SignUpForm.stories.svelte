@@ -92,12 +92,12 @@
 
 		// Nothing while they are still typing it…
 		await userEvent.type(email, 'ada@');
-		await expect(canvas.queryByText('Enter a valid email address.')).toBeNull();
+		await expect(canvas.queryByText('Enter an email address in the form name@example.com.')).toBeNull();
 
 		// …but once they move on, the mistake shows, linked to its field.
 		await userEvent.tab();
-		await expect(await canvas.findByText('Enter a valid email address.')).toBeVisible();
-		await expect(email).toHaveAccessibleDescription('Enter a valid email address.');
+		await expect(await canvas.findByText('Enter an email address in the form name@example.com.')).toBeVisible();
+		await expect(email).toHaveAccessibleDescription('Enter an email address in the form name@example.com.');
 	}}
 />
 
@@ -113,12 +113,12 @@
 		// A mistake shows once they move on…
 		await userEvent.type(email, 'ada@');
 		await userEvent.tab();
-		await expect(await canvas.findByText('Enter a valid email address.')).toBeVisible();
+		await expect(await canvas.findByText('Enter an email address in the form name@example.com.')).toBeVisible();
 
 		// …and goes when they clear the field to start again, with nothing in its place.
 		await userEvent.clear(email);
 		await userEvent.tab();
-		await waitFor(() => expect(canvas.queryByText('Enter a valid email address.')).toBeNull());
+		await waitFor(() => expect(canvas.queryByText('Enter an email address in the form name@example.com.')).toBeNull());
 		await expect(canvas.queryByText('Enter your email address.')).toBeNull();
 		await expect(email).not.toHaveAttribute('aria-invalid');
 

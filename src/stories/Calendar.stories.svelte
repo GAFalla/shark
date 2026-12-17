@@ -31,11 +31,12 @@
 		await expect(canvas.getByText('March 2026')).toBeVisible();
 
 		// The calendar is as wide as its days, however wide its container, so the arrows sit over them.
-		const saturday = canvas.getByRole('button', { name: /March 14, 2026/ }).getBoundingClientRect();
+		// The last day of a week: a Sunday, since British weeks start on Monday.
+		const sunday = canvas.getByRole('button', { name: /15 March 2026/ }).getBoundingClientRect();
 		const arrow = canvas.getByRole('button', { name: 'Next' }).getBoundingClientRect();
-		await expect(Math.abs(arrow.right - saturday.right)).toBeLessThanOrEqual(1);
+		await expect(Math.abs(arrow.right - sunday.right)).toBeLessThanOrEqual(1);
 
-		const day = canvas.getByRole('button', { name: /March 20, 2026/ });
+		const day = canvas.getByRole('button', { name: /20 March 2026/ });
 		await expect(getComputedStyle(day).cursor).toBe('pointer');
 		await userEvent.click(day);
 		await expect(day).toHaveAttribute('data-selected');
@@ -125,7 +126,7 @@
 <Story
 	name="Booked dates"
 	play={async ({ canvasElement }) => {
-		const day = within(canvasElement).getByRole('button', { name: /March 16, 2026/ });
+		const day = within(canvasElement).getByRole('button', { name: /16 March 2026/ });
 		await expect(day).toHaveAttribute('data-unavailable');
 	}}
 >

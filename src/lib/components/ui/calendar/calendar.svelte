@@ -9,7 +9,7 @@ birthday, typing it is quicker.
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import { Calendar as CalendarPrimitive } from 'bits-ui';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { formatLocale } from '#lib/format.ts';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
 	import CalendarCaption from './calendar-caption.svelte';
 	import CalendarCell from './calendar-cell.svelte';
@@ -37,7 +37,7 @@ birthday, typing it is quicker.
 		weekdayFormat = 'short',
 		buttonVariant = 'ghost',
 		captionLayout = 'label',
-		locale = getLocale(),
+		locale = formatLocale(),
 		months: monthsProp,
 		years,
 		monthFormat: monthFormatProp,

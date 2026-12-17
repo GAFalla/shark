@@ -49,7 +49,7 @@
 <Story
 	name="Password changed"
 	args={{
-		content: emails.passwordChanged({ name: 'Ada' }, 'December 7, 2026 at 9:30 AM UTC', url, 'en'),
+		content: emails.passwordChanged({ name: 'Ada' }, '7 December 2026 at 09:30 UTC', url, 'en'),
 		locale: 'en'
 	}}
 />

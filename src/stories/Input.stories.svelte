@@ -41,7 +41,7 @@
 		<div class="grid w-72 gap-field">
 			<Label for="invalid">Email</Label>
 			<Input id="invalid" type="email" value="not-an-email" aria-invalid="true" />
-			<p class="text-body text-destructive">Enter a valid email address.</p>
+			<p class="text-body text-destructive">Enter an email address in the form name@example.com.</p>
 		</div>
 	{/snippet}
 </Story>

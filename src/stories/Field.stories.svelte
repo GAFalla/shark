@@ -32,7 +32,7 @@
 				aria-invalid="true"
 				aria-describedby="invalid-email-error"
 			/>
-			<Field.Error id="invalid-email-error">Enter a valid email address.</Field.Error>
+			<Field.Error id="invalid-email-error">Enter an email address in the form name@example.com.</Field.Error>
 		</Field.Field>
 	{/snippet}
 </Story>
