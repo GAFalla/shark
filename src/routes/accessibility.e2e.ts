@@ -24,3 +24,17 @@ test('with less motion asked for, dialogs fade in without growing', async ({ pag
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	expect(await openingScale(page)).toBe('1');
 });
+
+test('the first Tab offers to skip past the sidebar to the page', async ({ page }) => {
+	await page.goto('/notes');
+	await page.keyboard.press('Tab');
+	const skip = page.getByRole('link', { name: 'Skip to content' });
+	await expect(skip).toBeFocused();
+	await expect(skip).toBeVisible();
+
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('main')).toBeFocused();
+	// The next Tab is in the page, not back in the sidebar.
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('main').locator(':focus')).toHaveCount(1);
+});

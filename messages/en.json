@@ -382,6 +382,7 @@
 	"ui_questionnaire_next": "Next",
 	"ui_questionnaire_previous": "Previous",
 	"ui_questionnaire_skip": "Skip",
+	"skip_to_content": "Skip to content",
 	"ui_questionnaire_submit": "Submit",
 	"ui_questionnaire_progress_label": "Questionnaire progress",
 	"ui_questionnaire_progress": "Question {current} of {total}",

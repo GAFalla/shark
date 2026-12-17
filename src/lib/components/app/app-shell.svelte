@@ -24,6 +24,7 @@ account menu, and the page itself. The layouts add it, so a page renders only it
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
@@ -133,9 +134,19 @@ account menu, and the page itself. The layouts add it, so a page renders only it
 			toastFailure(m.theme_change_failed(), caught);
 		}
 	}
+
+	const uid = $props.id();
 </script>
 
 <Sidebar.Provider>
+	<!-- The first thing Tab reaches: past the sidebar, which is the same on every page, to the page
+		itself (WCAG 2.4.1). Hidden until it has focus. -->
+	<Button
+		href="#{uid}-main"
+		class="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-overlay"
+	>
+		{m.skip_to_content()}
+	</Button>
 	<Sidebar.Root>
 		<Sidebar.Header>
 			<Sidebar.Menu>
@@ -250,7 +261,8 @@ account menu, and the page itself. The layouts add it, so a page renders only it
 		</Sidebar.Footer>
 	</Sidebar.Root>
 
-	<Sidebar.Inset>
+	<!-- tabindex="-1", so the skip link can move focus here. -->
+	<Sidebar.Inset id="{uid}-main" tabindex={-1} class="outline-none">
 		<header class="flex items-center gap-2 border-b border-border p-2">
 			<Sidebar.Trigger />
 			{#if navigating.to}
