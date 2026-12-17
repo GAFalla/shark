@@ -8,6 +8,9 @@ import type { Attachment } from 'svelte/attachments';
 // Several things at once are not read: they are the result of one action that says them its own
 // way, such as a refused form moving focus to its first mistake.
 
+/** How long a message stays in the live region after it is read out. */
+const CLEAR_MS = 5000;
+
 let region: HTMLElement | undefined;
 let waiting: string[] = [];
 
@@ -32,5 +35,10 @@ export function announce(message: string) {
 		// Emptied first, then filled a moment later, so the same message said twice is read twice.
 		target.textContent = '';
 		setTimeout(() => (target.textContent = only), 100);
+		// Then emptied again once it has been read: left there, it would be met again at the end of
+		// the page, out of place.
+		setTimeout(() => {
+			if (target.textContent === only) target.textContent = '';
+		}, CLEAR_MS);
 	});
 }
