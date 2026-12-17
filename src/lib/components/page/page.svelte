@@ -20,8 +20,6 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		title: string;
 		/** One sentence under the title, saying what the page is for. */
 		description?: string;
-		/** A small line above the title, such as "Error 404". */
-		eyebrow?: string;
 		/** The tab's text, when it is not the title followed by the app's name. */
 		tab?: string;
 		/**
@@ -41,7 +39,6 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 	let {
 		title,
 		description,
-		eyebrow,
 		tab,
 		back,
 		width = 'narrow',
@@ -83,7 +80,6 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		<!-- The actions go under the title when they do not fit beside it. -->
 		<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
 			<div class="grid min-w-0 gap-1">
-				{#if eyebrow}<p class="text-caption text-muted-foreground">{eyebrow}</p>{/if}
 				<div class="flex flex-wrap items-center gap-2">
 					<h1 class="text-heading wrap-anywhere">{title}</h1>
 					{@render status?.()}

@@ -34,8 +34,7 @@ async function secondPerson(browser: Browser) {
 async function invite(page: Page, email: string, role: 'Admin' | 'Member') {
 	await page.goto('/members');
 	await page.getByLabel('Email').fill(email);
-	await page.getByRole('combobox', { name: 'Role' }).click();
-	await page.getByRole('option', { name: role }).click();
+	await page.getByRole('radio', { name: role }).click();
 	await page.getByRole('button', { name: 'Send invitation' }).click();
 	await expect(page.getByText(`Invitation sent to ${email}`)).toBeVisible();
 	await expect(page.getByRole('row', { name: new RegExp(email) })).toBeVisible();
@@ -55,7 +54,7 @@ test('someone without an account is invited, signs up, joins, and is managed', a
 		await invite(page, invitee.email, 'Admin');
 		// The form is ready for the next invitation: empty, and back to the usual role.
 		await expect(page.getByLabel('Email')).toHaveValue('');
-		await expect(page.getByRole('combobox', { name: 'Role' })).toHaveText('Member');
+		await expect(page.getByRole('radio', { name: 'Member' })).toBeChecked();
 		await expect(page.getByRole('row', { name: new RegExp(invitee.email) })).toContainText(
 			'Waiting'
 		);

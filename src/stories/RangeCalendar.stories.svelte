@@ -25,20 +25,21 @@
 	name="Default"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const first = canvas.getByRole('button', { name: /March 9, 2026/ });
-		const last = canvas.getByRole('button', { name: /March 13, 2026/ });
+		const first = canvas.getByRole('button', { name: /\b9 March 2026/ });
+		const last = canvas.getByRole('button', { name: /13 March 2026/ });
 		await expect(getComputedStyle(first).cursor).toBe('pointer');
 
 		// The calendar is as wide as its days, however wide its container, so the arrows sit over them.
-		const saturday = canvas.getByRole('button', { name: /March 14, 2026/ }).getBoundingClientRect();
+		// The last day of a week: a Sunday, since British weeks start on Monday.
+		const sunday = canvas.getByRole('button', { name: /15 March 2026/ }).getBoundingClientRect();
 		const arrow = canvas.getByRole('button', { name: 'Next' }).getBoundingClientRect();
-		await expect(Math.abs(arrow.right - saturday.right)).toBeLessThanOrEqual(1);
+		await expect(Math.abs(arrow.right - sunday.right)).toBeLessThanOrEqual(1);
 
 		await userEvent.click(first);
 		await userEvent.click(last);
 		await expect(first).toHaveAttribute('data-selection-start');
 		await expect(last).toHaveAttribute('data-selection-end');
-		await expect(canvas.getByRole('button', { name: /March 11, 2026/ })).toHaveAttribute(
+		await expect(canvas.getByRole('button', { name: /11 March 2026/ })).toHaveAttribute(
 			'data-range-middle'
 		);
 	}}

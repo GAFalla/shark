@@ -1,0 +1,31 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './ThingsPeopleCannotDo.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Things people cannot do
+
+Everyone sees the same pages, but not everyone may do everything on them. What they see depends on why they cannot do it. The rule is in `AGENTS.md` under "Things people cannot do".
+
+<Markdown>{`
+| Why they cannot                                    | What they see                                                |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| Their role never allows it, such as a member removing someone | Nothing: no button, no menu item, no link in the sidebar |
+| Something else has to change first                 | The control, switched off, with the reason beside it         |
+| It is being sent                                   | The control, switched off, with a spinner in it              |
+`}</Markdown>
+
+- **Hide what their role never allows.** A button they can never use is clutter, and a reason such as "Only admins can do this" tells them nothing they can act on.
+- **Switch off, and explain, what they could do once something changes.** The reason says what would make it possible: "Make someone else an owner first", not "You cannot do this". Link it to the control with `aria-describedby`, so a screen reader reads it with the control.
+- **Never switch off a form's button because of what is in its fields.** Keep it enabled and say what is wrong when it is pressed: a switched-off button cannot be reached with Tab and does not say why.
+- **The server checks again.** What a page shows decides nothing: every use case checks the permission itself.
+
+## Not for their role
+
+<Canvas of={Stories.NotForTheirRole} />
+
+## Not yet
+
+<Canvas of={Stories.NotYet} />
+
+In a menu, the item stays in its place, switched off, with the reason under it: the "Cannot leave" story of the Workspace Switcher shows it.

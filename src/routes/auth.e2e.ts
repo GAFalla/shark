@@ -276,7 +276,9 @@ test.describe('signed out', () => {
 		await page.getByLabel('Password').fill('short');
 		await page.getByRole('button', { name: 'Create account' }).click();
 		await expect(page.getByText('Enter your name.')).toBeVisible();
-		await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+		await expect(
+			page.getByText('Enter an email address in the form name@example.com.')
+		).toBeVisible();
 		await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
 	});
 

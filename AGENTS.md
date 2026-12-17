@@ -61,9 +61,14 @@ Text goes through Paraglide (`messages/`). The app ships in English only; a proj
 1. **Every piece of text a visitor reads comes from `messages/en.json`.** Import `m` from `#lib/paraglide/messages.js` and write `{m.notes_heading()}`. That covers page titles (`m.page_title({ page: m.notes_heading() })`), `aria-label`s, toasts, validation messages, errors raised in server code and emails. Lint rejects text written into markup, label attributes, toasts and `error()` or `invalid()` calls. It cannot see text in other places, such as a label in a list of options, so check those yourself. Log messages stay in English.
 2. **Name a key by its area, then its purpose**: `notes_add_failed`, `sign_in_heading`. Put changing parts in as placeholders (`"Signed in as {name}."`), and never build a sentence by joining messages, because word order differs between languages.
 3. **Validation messages are functions**: `v.nonEmpty(() => m.name_required())`. A plain `m.name_required()` would be read once, in whatever language the module happened to load in.
-4. **The language is the visitor's choice (a cookie), else their browser's, else English.** URLs carry no language. Format numbers and dates with `Intl` and `getLocale()` from `#lib/paraglide/runtime.js`.
-5. **Components in `src/lib/components/ui/` translate their built-in text too**, such as a dialog's "Close", under `ui_*` keys. Each is a default that a prop or child replaces. Where the library under a component has English of its own, pass it a message, or put the label on after the library's props if it overrides what it is given (`calendar-next-button.svelte`). Dates and numbers default to `getLocale()`. One thing is out of reach: bits-ui announces a date picked in a calendar to screen readers in English ("Selected Date: …"), with no option to change it.
+4. **The language is the visitor's choice (a cookie), else their browser's, else English.** URLs carry no language. Dates, times and numbers also follow the visitor's region, which their browser names (`en-US` writes "Dec 4, 2026, 5:30 PM", `en-GB` "4 Dec 2026, 17:30"), else the region the app's text is written for (`en-GB` for its English). Format them with `formatDate`, `formatDateTime` or `Intl` and `formatLocale()` from `#lib/format.ts`, never with `getLocale()` or by hand. Where the reader's region is unknown, as in an email, write the month as a word, since 04/12 is a different day in different places.
+5. **Components in `src/lib/components/ui/` translate their built-in text too**, such as a dialog's "Close", under `ui_*` keys. Each is a default that a prop or child replaces. Where the library under a component has English of its own, pass it a message, or put the label on after the library's props if it overrides what it is given (`calendar-next-button.svelte`). Dates and numbers default to `formatLocale()`. One thing is out of reach: bits-ui announces a date picked in a calendar to screen readers in English ("Selected Date: …"), with no option to change it.
 6. **To add a language**, add it to `locales` in `project.inlang/settings.json` and add `messages/<locale>.json` with every key in `en.json`; `src/messages.spec.ts` fails if any is missing. A language menu appears in the account menu once there are two.
+7. **The English is plain, and says what to do.** It is British English, in sentence case, with no full stop on a title, button or menu item. `src/messages.spec.ts` rejects the words below; each other language follows its own conventions.
+   - An error says how to put it right: "Enter your email address", "Enter an email address in the form name@example.com", "Keep it to {max} characters or fewer". Never "valid", "invalid", "required" or "please".
+   - A failure says what did not happen, then what to do: "Could not add the note. Try again."
+   - A button names what it does, with the same verb as the question it answers ("Remove", not "Yes"). Write "select" or "choose", never "click" or "tap", which belong to one kind of device.
+   - A code is for quoting, not for reading: an error page leads with what happened and what to do, and puts the code and any reference after, in small print.
 
 ## Architecture
 
@@ -254,7 +259,7 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 - **Errors show inside the shell** for signed-in visitors: `src/routes/+error.svelte` is the only error page, and wraps itself in the app shell when `getShell()` (`src/lib/shell.remote.ts`) finds a session, so a 404 or 403 keeps the sidebar. Signed-out visitors get a plain card.
 - **Use the components made for each state**: an **Empty** for a list with nothing in it (with an icon, a title and what will appear there), an **Alert** for a notice on the page (`role="status"` unless it is urgent), an **Item** in an **Item.Group** for a list of things with actions (give each `role="listitem"`), and a **Spinner** in a button while its form is pending (`role="presentation" aria-hidden="true"`, since the button's text says what is happening).
 - **Build each form field with `FormField`** (`src/lib/components/forms/form-field.svelte`): the label, the control (from its `control` snippet, spreading the attributes it is given), an optional hint (`description`) and the field's `issues()`. It links the hint and errors to the control with `aria-describedby`, so a screen reader reads them with the field. Its errors are not a live region, on purpose: they change as people type, and announcing each change would keep interrupting. Messages for the form as a whole, such as a wrong password, keep `role="alert"`.
-- **A choice from a list in a form is a `FormSelect`** (`src/lib/components/forms/form-select.svelte`), never a bare Select: `<FormSelect label={…} name={role.as('select').name} issues={role.issues()} options={…} initial="member" />`, as `src/routes/(app)/members/invite-form.svelte` has. A Select keeps its choice in state of its own, which a form's reset does not reach, so bare it keeps the last choice after the form has been sent and emptied. `src/validation-rules.db.spec.ts` fails on a Select with a `name` anywhere else.
+- **A choice in a form is a `FormRadioGroup` or a `FormSelect`** (`src/lib/components/forms/`), never a bare RadioGroup or Select. Use radio buttons for up to about five options that need explaining, each with what it means, as the invite form's role has (`src/routes/(app)/members/invite-form.svelte`): `<FormRadioGroup label={…} name={role.as('select').name} issues={role.issues()} options={…} initial="member" />`. Use a `FormSelect`, with the same props, for a longer list, or one whose options explain themselves. Both keep their choice in state of their own, which a form's reset does not reach, so bare they keep the last choice after the form has been sent and emptied. `src/validation-rules.db.spec.ts` fails on a Select or RadioGroup with a `name` anywhere else.
 - **Every form with a schema checks as people type**: `{@attach formValidation(form, schema)}` from `src/lib/form-validation.svelte.ts`, which sets the form's check in the browser (do not call `form.preflight()` yourself). A field's errors show once it has been typed in and left, follow the typing after that, and go when the mistake is fixed. An empty field is unfinished, not wrong: nothing is said about it until a submission is refused, and from then on until one goes through. A refused submission moves focus to the first field with an error, or on a touch screen scrolls it into view, since focusing it would bring up the keyboard over its error. It checks in the browser only: never call `form.validate()` yourself, since without `preflightOnly` each check goes to the server unguarded. `src/validation-rules.db.spec.ts` fails on a form without it and on any other `validate()` or `preflight()` call.
 - **Where a form is decides what happens to something typed and not sent**, and nothing else does: no form has a setting, and nothing is guessed from what its fields hold. `formValidation` applies it (`src/lib/form-validation.svelte.ts`, `src/lib/unsaved-changes.svelte.ts`), and `src/validation-rules.db.spec.ts` ("where forms live") fails on a form in the wrong place.
   1. **A form on a page adds something new**, such as a note, and its fields open empty. What is typed is a draft: found again it can only be read as not sent, so it waits while they move around the app and nothing asks.
@@ -306,6 +311,52 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 4. **A list people look one thing up in has a search**, as `src/routes/(staff)/staff/users/` does. If it shows only the first matches, it says so.
 5. **"Nothing found" is not "nothing yet"**, and each offers a way on. The first repeats the search, says what to try, and offers to clear it. The second says what will appear, with the way to add the first in reach: a form on the page, or a button to where it starts.
 6. **A change on a page with a list names the list it wants back**, because only the browser knows which page of it is on screen: `form.submit().updates(getNotes(place))`, and in the handler `await requested(getNotes, 5).refreshAll()`. After adding something from an older page, go to the newest, where it is.
+
+### Telling people things
+
+**Say it where they are looking, for as long as it matters.** The "Telling people things" page in Storybook (`src/stories/TellingPeopleThings.mdx`) shows each case. `src/telling-people-things.spec.ts` fails on an Alert that does not say whether it is urgent, and `pnpm lint` rejects `toast.error` in pages and components, which use `toastFailure`.
+
+| What to say                      | Where                                    | How                                   |
+| -------------------------------- | ---------------------------------------- | ------------------------------------- |
+| What they just did worked        | A toast, which goes by itself            | `toast.success`                       |
+| What they just did can be undone | A toast with "Undo", until it is closed  | `toastUndo` ("Deleting and undoing")  |
+| What they just did failed        | A toast, until it is closed              | `toastFailure`                        |
+| One field is wrong               | Beside the field                         | `FormField`'s `issues`                |
+| The form as a whole was refused  | At the top of the form, read out at once | A line with `role="alert"`            |
+| Something is true of the page    | An Alert at the top, while it is true    | `Alert` with `role="status"`          |
+| One section could not load       | In that section, with "Try again"        | `SlowSection` ("Waiting and failure") |
+| The page cannot be shown         | The error page                           | `error()` in the server code          |
+
+1. **A toast is for the result of what they just did**, and is never the only place for something they need later.
+2. **A message about one thing goes beside it**: a field's mistake beside the field, a section's failure in the section.
+3. **An Alert is for a state, not an event.** It stays while it is true, such as a link that has expired. Give it `role="status"`, or `role="alert"` only when it stops them from going on, since that interrupts a screen reader.
+4. **Say each thing once**: not a toast and an Alert for the same thing.
+
+### Status and colour
+
+**A Badge names a role or a state, and each colour means one thing on every page.** The "Status and colour" page in Storybook (`src/stories/StatusAndColour.mdx`) shows them. `src/status-and-colour.spec.ts` fails on a badge in another colour, or one that is a link or a button.
+
+| Badge                | Means                                           | Such as               |
+| -------------------- | ----------------------------------------------- | --------------------- |
+| Filled (`default`)   | The strongest standing in a set                 | Owner                 |
+| Grey (`secondary`)   | A standing or state worth noticing              | Admin, Staff, Waiting |
+| Outlined (`outline`) | The usual one, or not done yet                  | Member, Unverified    |
+| Red (`destructive`)  | Gone wrong, or taken away, and someone must act | Not delivered, Banned |
+
+1. **The word says it; the colour helps.** A badge always has text, so it reads the same without colour, in either theme and to a screen reader.
+2. **Roles are nouns and states short adjectives**: "Owner", "Waiting", "Not delivered". Never a verb, which reads as a button.
+3. **Red is for something wrong.** There is no green or amber: a state that is fine needs no colour, and a new colour needs a token in both themes, which is asked for first (Design rule 1).
+4. **Keep the states few**, and show only those that tell people something. A row usually has none.
+5. **A badge is never a link or a button.** To act on something, put a Button beside it.
+
+### Things people cannot do
+
+**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
+
+1. **Not for their role: nothing.** No button, menu item or sidebar link for what their role never allows, such as a member removing someone. The query says what to offer (`canRemove`, from the domain's policy), and the page shows only that. A reason such as "Only admins can do this" tells them nothing they can act on.
+2. **Not yet: switched off, with the reason.** When something else has to change first, such as making someone else an owner before leaving, the control stays in its place, switched off, and the reason beside it says what would make it possible: "Make someone else an owner first", not "You cannot do this". Link the reason to the control with `aria-describedby`, so a screen reader reads it with the control. `delete-account.svelte` and the workspace switcher's "Leave workspace" are the examples.
+3. **Never because of what is in a form's fields.** A form's button stays enabled, except while it is being sent ("App shell").
+4. **The server checks again.** What a page shows decides nothing: the use case checks the permission itself (Architecture rules 13 and 14).
 
 ### Waiting and failure
 
@@ -429,7 +480,7 @@ Generated by `pnpm ui:catalog` on 2026-12-14. Do not edit by hand.
 | Shared compositions  | `src/lib/components/<area>/`          | App-specific components built from primitives and used on more than one page, e.g. `auth/`. |
 | Page-specific pieces | next to the route in `src/routes/...` | Components used by a single page.                                                           |
 
-- Dependencies point one way: pages use compositions and primitives, compositions use primitives, primitives use nothing from the app except its text (`#lib/paraglide`; see "Text and languages").
+- Dependencies point one way: pages use compositions and primitives, compositions use primitives, primitives use nothing from the app except its text (`#lib/paraglide`) and the locale for dates and numbers (`#lib/format.ts`; see "Text and languages").
 - A new component starts next to its route and moves to `src/lib/components/<area>/` when a second page needs it.
 - Shared compositions get a story in `src/stories/`. Page-specific pieces usually do not need one.
 - A primitive that does not come from shadcn-svelte may be added to `ui/` only when the user explicitly approves it. It must be generic, use token classes only, have a story with every variant, and use a name the shadcn-svelte CLI does not.

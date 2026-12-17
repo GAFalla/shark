@@ -25,6 +25,7 @@
 	const { _password } = deleteAccount.fields;
 
 	let confirming = $state(false);
+	const uid = $props.id();
 </script>
 
 <Item.Root variant="outline" role="listitem">
@@ -32,7 +33,8 @@
 		<Item.Title>{m.account_delete_heading()}</Item.Title>
 		<Item.Description>{m.account_delete_description()}</Item.Description>
 		{#if blockedBy.length}
-			<Item.Description>
+			<!-- Why the button is switched off, read with it. -->
+			<Item.Description id="{uid}-blocked">
 				{m.account_delete_blocked({ workspaces: formatList(blockedBy) })}
 			</Item.Description>
 		{:else if deletes.length}
@@ -46,6 +48,7 @@
 			variant="destructive"
 			size="sm"
 			disabled={blockedBy.length > 0}
+			aria-describedby={blockedBy.length ? `${uid}-blocked` : undefined}
 			onclick={() => (confirming = true)}
 		>
 			{m.account_delete_open()}

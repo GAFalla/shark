@@ -1,0 +1,31 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './StatusAndColour.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Status and colour
+
+A Badge names what something is or what state it is in. Each colour means one thing, on every page. The rule is in `AGENTS.md` under "Status and colour".
+
+<Markdown>{`
+| Badge                       | Means                                                       | Such as                  |
+| --------------------------- | ----------------------------------------------------------- | ------------------------ |
+| Filled (\`default\`)          | The strongest standing in a set                             | Owner                    |
+| Grey (\`secondary\`)          | A standing or state worth noticing                          | Admin, Staff, Waiting    |
+| Outlined (\`outline\`)        | The usual one, or not done yet                              | Member, Unverified       |
+| Red (\`destructive\`)         | Gone wrong, or taken away, and someone must act             | Not delivered, Banned    |
+`}</Markdown>
+
+- **The word says it; the colour helps.** A badge always has text, so it reads the same without colour, in either theme and to a screen reader.
+- **Roles are nouns, states are short adjectives**: "Owner", "Waiting", "Not delivered". Never a verb, which reads as a button.
+- **Red is for something wrong.** There is no green or amber: a state that is fine needs no colour, and a new colour needs a new token in both themes, which is asked for first.
+- **Keep the states few**, and show only the ones that tell people something. A row usually has none.
+- **A badge is never a link or a button.** To act on something, use a Button beside it.
+
+## Roles
+
+<Canvas of={Stories.Roles} />
+
+## States
+
+<Canvas of={Stories.States} />

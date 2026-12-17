@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { actorFor, mayOpenRoute } from '#lib/server/access.ts';
@@ -14,6 +15,7 @@ import { securityHeaders } from '#lib/server/security-headers.ts';
 import { reportUnexpectedError } from '#lib/server/unexpected-error.ts';
 import { newUuid } from '#lib/server/uuid.ts';
 import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.ts';
+import { preferredLanguages, readServerLocaleFrom, regionalLocale } from '#lib/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	type Handle,
@@ -113,16 +115,26 @@ const handleTheme: Handle = ({ event, resolve }) => {
 	});
 };
 
+// The tag the current request formats dates and numbers with, such as en-GB (src/lib/format.ts).
+const requestLocale = new AsyncLocalStorage<string>();
+readServerLocaleFrom(() => requestLocale.getStore());
+
+// The language the words are in, and the region dates and numbers are written for: the
+// visitor's own, when their browser asks for one in that language. The page's `lang` says both,
+// and the browser formats with it too, so the two write dates the same way.
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) => {
-		return resolve(
-			{ ...event, request },
-			{
-				transformPageChunk: ({ html }) =>
-					html
-						.replace('%paraglide.lang%', locale)
-						.replace('%paraglide.dir%', getTextDirection(locale))
-			}
+		const tag = regionalLocale(locale, preferredLanguages(request.headers.get('accept-language')));
+		return requestLocale.run(tag, () =>
+			resolve(
+				{ ...event, request },
+				{
+					transformPageChunk: ({ html }) =>
+						html
+							.replace('%paraglide.lang%', tag)
+							.replace('%paraglide.dir%', getTextDirection(locale))
+				}
+			)
 		);
 	});
 

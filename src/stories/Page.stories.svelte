@@ -67,13 +67,3 @@
 		<Page title="Users" description="Everyone with an account, in every workspace." width="wide" />
 	{/snippet}
 </Story>
-
-<Story name="With a line above the title">
-	{#snippet template()}
-		<Page
-			title="Page not found"
-			description="Check the address, or go back to the home page."
-			eyebrow="Error 404"
-		/>
-	{/snippet}
-</Story>

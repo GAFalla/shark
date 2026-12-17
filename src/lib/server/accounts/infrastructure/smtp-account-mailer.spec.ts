@@ -27,7 +27,7 @@ describe('the password-changed email', () => {
 		expect(content.subject).toBe('Your password was changed');
 		expect(content.locale).toBe('en');
 		expect(content.greeting).toBe('Hello Ada,');
-		expect(content.before[0]).toContain('December 7, 2026');
+		expect(content.before[0]).toContain('7 December 2026');
 		expect(content.before[0]).toContain('9:30');
 		expect(content.before[0]).toContain('UTC');
 		expect(content.action?.url).toMatch(/^https?:\/\/\S+\/forgot-password$/);
