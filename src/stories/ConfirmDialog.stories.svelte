@@ -47,6 +47,11 @@
 	<Toaster />
 {/snippet}
 
+<!-- What opens it: a button that names the action. The other stories open the dialog. -->
+<Story name="Closed">
+	{#snippet template()}{@render leaving()}{/snippet}
+</Story>
+
 <Story
 	name="Asking"
 	tags={['!autodocs']}

@@ -53,9 +53,6 @@ export type AuditEntry = {
 	readonly previousRole: WorkspaceRole | null;
 };
 
-/** How many entries the activity page shows at a time. */
-export const AUDIT_LOG_PAGE_SIZE = 50;
-
 /**
  * A place in the log, between pages: an entry's time and id. Entries are ordered by both, so
  * paging stays right while new entries arrive, and two entries made at the same moment are

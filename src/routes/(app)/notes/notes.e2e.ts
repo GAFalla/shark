@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, hydrating, staffFile, test } from '../../../../playwright/fixtures.ts';
+import {
+	deleteUser,
+	expect,
+	fillNotes,
+	hydrating,
+	signedOut,
+	signUpAndConfirm,
+	staffFile,
+	test
+} from '../../../../playwright/fixtures.ts';
 
 // Each test writes notes with a text of its own, so tests can share the account and run in
 // parallel. Each removes what it wrote.
@@ -27,7 +36,7 @@ test('a user adds and deletes their own note', async ({ page }) => {
 });
 
 test('a user undoes deleting their own note', async ({ page }) => {
-	const text = uniqueText('Deleted by mistake');
+	const text = uniqueText('Removed by mistake');
 	await addNote(page, text);
 	const remove = page.getByRole('button', { name: `Delete note: ${text}` });
 
@@ -214,5 +223,56 @@ test.describe('a note typed but not added', () => {
 		await expect(page.getByText(text)).toBeHidden();
 
 		expect(await closeTab(page)).toBe(false);
+	});
+});
+
+test.describe('more notes than fit on a page', () => {
+	// An account of its own, so its workspace has only these notes.
+	test.use({ storageState: signedOut });
+
+	test('are shown fifty at a time, and changing one keeps the page', async ({ page }) => {
+		const account = {
+			name: 'Nora Notes',
+			email: `e2e-notes-${crypto.randomUUID()}@example.com`,
+			password: 'correct-horse-battery'
+		};
+		const notes = page.getByRole('main').getByRole('listitem');
+		const note = (text: string) => notes.filter({ has: page.getByText(text, { exact: true }) });
+		const newer = page.getByRole('link', { name: 'Newer' });
+		const older = page.getByRole('link', { name: 'Older' });
+
+		try {
+			await signUpAndConfirm(page, account);
+			await fillNotes(account.email, 51);
+			await page.goto('/notes');
+			await expect(notes).toHaveCount(50);
+			await expect(note('Note 51')).toBeVisible();
+			await expect(newer).toBeHidden();
+
+			// The oldest is alone on the second page. Deleted and undone, they stay on it.
+			await older.click();
+			await expect(page).toHaveURL(/\/notes\?before=/);
+			await expect(notes).toHaveCount(1);
+			await expect(older).toBeHidden();
+
+			// With nothing left on this page, they see the newest one, not "No notes yet".
+			await page.getByRole('button', { name: 'Delete note: Note 1', exact: true }).click();
+			await expect(page.getByText('Note deleted')).toBeVisible();
+			await expect(notes).toHaveCount(50);
+			await expect(page.getByText('No notes yet')).toBeHidden();
+			await page.getByRole('button', { name: 'Undo' }).click();
+			await expect(page.getByText('Note put back')).toBeVisible();
+			await expect(notes).toHaveCount(1);
+			await expect(note('Note 1')).toBeVisible();
+
+			// A new note is at the top of the newest page, so adding one leads there.
+			await page.getByLabel('New note').fill('Added from an older page');
+			await page.getByRole('button', { name: 'Add note' }).click();
+			await expect(page).toHaveURL(/\/notes$/);
+			await expect(notes.first()).toContainText('Added from an older page');
+			await expect(notes).toHaveCount(50);
+		} finally {
+			await deleteUser(account.email);
+		}
 	});
 });

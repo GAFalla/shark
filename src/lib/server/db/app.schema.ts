@@ -34,7 +34,8 @@ export const note = pgTable(
 	(table) => [
 		workspaceRows(),
 		index('note_authorId_idx').on(table.authorId),
-		index('note_organizationId_idx').on(table.workspaceId)
+		// Finds a page of a workspace's notes, in the order of their ids (src/lib/server/db/paging.ts).
+		index('note_organizationId_id_idx').on(table.workspaceId, table.id)
 	]
 );
 

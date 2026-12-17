@@ -1,0 +1,40 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as Stories from './ListsThatGrow.stories.svelte';
+
+<Meta of={Stories} name="Guide" />
+
+# Lists that grow
+
+A list that is short today may have thousands of rows in a year. Decide how it is shown then, before building it. The rule is in `AGENTS.md` under "Lists that grow".
+
+<Markdown>{`
+| The list                                             | Show it as                                             |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| Grows as people use the app, such as notes           | Pages, newest first, fifty at a time                   |
+| Is long, and people come to find one thing in it     | A search, saying when there are more than it shows     |
+| Both                                                 | A search, with pages of what it found                  |
+| Stays short, such as the workspaces someone is in    | All of it                                              |
+`}</Markdown>
+
+Some things are the same for all of them:
+
+- **The newest comes first**, unless people look things up by name, as in a list of people.
+- **The page and the search are in the address**, so a list can be shared, reloaded and gone back to.
+- **Nothing loads by itself as they scroll.** It hides what is under the list, loses their place when they come back, and never lets them reach the end.
+- **There are no page numbers and no total.** Rows come and go, so page 3 would not stay the same page, and counting a long list is slow.
+
+## Pages
+
+<Canvas of={Stories.Pages} />
+
+## A search
+
+<Canvas of={Stories.ASearchCutOff} />
+
+## Nothing to show
+
+"Nothing found" and "nothing yet" are different: one is about the search, the other about the list. Never show "No notes yet" to someone whose search found nothing.
+
+<Canvas of={Stories.NothingFound} />
+
+<Canvas of={Stories.NothingYet} />

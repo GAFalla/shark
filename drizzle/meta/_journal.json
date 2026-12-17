@@ -64,6 +64,13 @@
       "when": 1797439015670,
       "tag": "0008_deleted_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797439806731,
+      "tag": "0009_note_pages",
+      "breakpoints": true
     }
   ]
 }

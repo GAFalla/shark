@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
 	import { toastUndo } from '#lib/toast-undo.ts';
@@ -10,18 +13,22 @@
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
+	import PageLinks from '#lib/components/page/page-links.svelte';
 	import Page from '#lib/components/page/page.svelte';
+	import { pageIn } from '#lib/paging.ts';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { getUser } from '#lib/auth.remote.ts';
 	import { addNote, getNotes, removeNote, restoreNote } from './notes.remote.ts';
 	import { noteSchema } from './notes.schema.ts';
 
-	const notes = $derived(await getNotes());
+	/** Which page of the notes this is. */
+	const place = $derived(pageIn(page.url));
+	const list = $derived(await getNotes(place));
 	const user = $derived(await getUser());
 	const { text } = addNote.fields;
 
 	/** Someone else's note being deleted, while the question is open or closing. */
-	let deleting = $state<(typeof notes)[number]>();
+	let deleting = $state<(typeof list.notes)[number]>();
 	let confirming = $state(false);
 </script>
 
@@ -42,22 +49,27 @@
 				// The note shows straight away. The override ends when the server answers: with the
 				// saved list if it worked, or the list as it was if it did not.
 				const added = await form.submit().updates(
-					getNotes().withOverride((current) => [
-						// A placeholder for the screen only, until the server sends the saved note. The
-						// cast stands in for the checks the domain makes on the server.
-						{
-							...placeholder,
-							author: user.name,
-							mine: true,
-							// Not deletable until it is saved: its id exists only in this browser.
-							canDelete: false
-						} as (typeof current)[number],
-						...current
-					])
+					getNotes(place).withOverride((current) => ({
+						...current,
+						notes: [
+							// A placeholder for the screen only, until the server sends the saved note. The
+							// cast stands in for the checks the domain makes on the server.
+							{
+								...placeholder,
+								author: user.name,
+								mine: true,
+								// Not deletable until it is saved: its id exists only in this browser.
+								canDelete: false
+							} as (typeof current.notes)[number],
+							...current.notes
+						]
+					}))
 				);
 				if (added) {
 					form.element.reset();
 					toast.success(m.notes_added());
+					// It is at the top of the newest page, which may not be this one.
+					if (list.newer) await goto(resolve('/(app)/notes'));
 				}
 			} catch (caught) {
 				toastFailure(m.notes_add_failed(), caught);
@@ -77,9 +89,9 @@
 		</Button>
 	</form>
 
-	{#if notes.length}
+	{#if list.notes.length}
 		<Item.Group class="gap-2">
-			{#each notes as note (note.id)}
+			{#each list.notes as note (note.id)}
 				{const remove = $derived(removeNote.for(note.id))}
 				<Item.Root variant="outline" size="sm" role="listitem">
 					<Item.Content>
@@ -95,15 +107,14 @@
 										const { id } = note;
 										try {
 											// The note disappears straight away, and comes back if the server refuses.
-											await form
-												.submit()
-												.updates(
-													getNotes().withOverride((current) =>
-														current.filter((each) => each.id !== id)
-													)
-												);
+											await form.submit().updates(
+												getNotes(place).withOverride((current) => ({
+													...current,
+													notes: current.notes.filter((each) => each.id !== id)
+												}))
+											);
 											toastUndo(m.notes_deleted(), {
-												undo: () => restoreNote({ id }),
+												undo: () => restoreNote({ id }).updates(getNotes),
 												undone: m.notes_restored(),
 												failed: m.notes_restore_failed()
 											});
@@ -141,7 +152,8 @@
 				</Item.Root>
 			{/each}
 		</Item.Group>
-	{:else}
+		<PageLinks label={m.notes_pages()} newer={list.newer} older={list.older} />
+	{:else if !list.newer && !list.older}
 		<Empty.Root>
 			<Empty.Header>
 				<Empty.Media variant="icon"><StickyNoteIcon /></Empty.Media>
@@ -156,7 +168,7 @@
 	{@render deletion(deleting)}
 {/if}
 
-{#snippet deletion(note: (typeof notes)[number])}
+{#snippet deletion(note: (typeof list.notes)[number])}
 	{const remove = $derived(removeNote.for(note.id))}
 	<ConfirmDialog
 		bind:open={confirming}
@@ -168,7 +180,12 @@
 		failed={m.notes_delete_failed()}
 		updates={() => {
 			const { id } = note;
-			return [getNotes().withOverride((current) => current.filter((each) => each.id !== id))];
+			return [
+				getNotes(place).withOverride((current) => ({
+					...current,
+					notes: current.notes.filter((each) => each.id !== id)
+				}))
+			];
 		}}
 	>
 		<Input {...remove.fields.id.as('hidden', note.id)} />

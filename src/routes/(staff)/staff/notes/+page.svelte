@@ -1,18 +1,21 @@
 <script lang="ts">
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+	import { page } from '$app/state';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
+	import PageLinks from '#lib/components/page/page-links.svelte';
 	import Page from '#lib/components/page/page.svelte';
+	import { pageIn } from '#lib/paging.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getAllNotes } from './staff-notes.remote.ts';
 
-	const notes = $derived(await getAllNotes());
+	const list = $derived(await getAllNotes(pageIn(page.url)));
 </script>
 
 <Page title={m.staff_heading()} description={m.staff_description()}>
-	{#if notes.length}
+	{#if list.notes.length}
 		<Item.Group class="gap-2">
-			{#each notes as note (note.id)}
+			{#each list.notes as note (note.id)}
 				<Item.Root variant="outline" size="sm" role="listitem">
 					<Item.Content>
 						<Item.Title>{note.text}</Item.Title>
@@ -21,6 +24,7 @@
 				</Item.Root>
 			{/each}
 		</Item.Group>
+		<PageLinks label={m.notes_pages()} newer={list.newer} older={list.older} />
 	{:else}
 		<Empty.Root>
 			<Empty.Header>

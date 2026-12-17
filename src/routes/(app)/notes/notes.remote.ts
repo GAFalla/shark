@@ -1,4 +1,5 @@
-import { command, form, query } from '$app/server';
+import { command, form, query, requested } from '$app/server';
+import { pageSchema } from '#lib/paging.schema.ts';
 import { authed } from '#lib/server/access.ts';
 import { notes } from '#lib/server/notes/index.ts';
 import { noteIdSchema, noteSchema } from './notes.schema.ts';
@@ -7,13 +8,22 @@ import { noteIdSchema, noteSchema } from './notes.schema.ts';
 // (the wrapper), calls a use case and refreshes what changed. The rules about whose notes are
 // whose live in src/lib/server/notes/, not here.
 
-export const getNotes = query(authed((actor) => notes.listWorkspaceNotes(actor)));
+export const getNotes = query(
+	pageSchema,
+	authed((actor, page) => notes.listWorkspaceNotes(actor, page))
+);
+
+/**
+ * Brings the lists on screen up to date. Which page of notes that is, only the browser knows, so
+ * it names them when it sends the change: `form.submit().updates(getNotes(place))`.
+ */
+const refreshNotes = () => requested(getNotes, 5).refreshAll();
 
 export const addNote = form(
 	noteSchema,
 	authed(async (actor, { text }) => {
 		await notes.addNote(actor, { text });
-		void getNotes().refresh();
+		await refreshNotes();
 	})
 );
 
@@ -21,7 +31,7 @@ export const removeNote = form(
 	noteIdSchema,
 	authed(async (actor, { id }) => {
 		await notes.deleteNote(actor, { id });
-		void getNotes().refresh();
+		await refreshNotes();
 	})
 );
 
@@ -30,6 +40,6 @@ export const restoreNote = command(
 	noteIdSchema,
 	authed(async (actor, { id }) => {
 		await notes.restoreNote(actor, { id });
-		void getNotes().refresh();
+		await refreshNotes();
 	})
 );

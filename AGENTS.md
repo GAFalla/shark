@@ -46,7 +46,7 @@ The project runs Svelte 5 with `experimental.async` and SvelteKit with remote fu
    - `$inspect(…)`, not `{@debug …}`
    - `<svelte:window>` or `on` from `svelte/events`, not `addEventListener`
 2. **Read data with a remote `query` awaited in the component**: `const notes = $derived(await getNotes())`. Do not add `load` functions for new pages. (The only ones are the page guards in `src/routes/(app)/+layout.server.ts` and `src/routes/(staff)/+layout.server.ts`, which load nothing.)
-3. **Change data with a remote `form`**, or with a `command` when there is no form. In the handler, refresh the queries the change affects (`void getNotes().refresh()`), so the new data comes back in the same response.
+3. **Change data with a remote `form`**, or with a `command` when there is no form. In the handler, refresh the queries the change affects (`void getMembers().refresh()`), so the new data comes back in the same response. For a list with pages, see "Lists that grow".
 4. **When the result of a change is predictable, show it at once** with `withOverride`. `src/routes/(app)/notes/+page.svelte` adds and deletes notes this way. In an `enhance` callback, read what was typed once, before `form.submit()`, from the form itself: `new FormData(form.element).get(field.as('text').name)`. By the time an override runs again or a toast is shown, `form.fields.x.value()` may already have been cleared.
 5. **Give elements ids from `$props.id()`**, never fixed strings, so a component can appear twice on a page: `const uid = $props.id()`, then `id="{uid}-email"` and `for="{uid}-email"`. Stories are exempt.
 6. **Compute values with `$derived`.** Use `$effect` only to sync with something outside Svelte, and never to set state.
@@ -294,6 +294,17 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 3. **Asking first** is a `ConfirmDialog` (`src/lib/components/forms/confirm-dialog.svelte`). Its title is a question naming the thing or the person, its text says what will happen and whether it can be put right, and its button repeats the question's verb, never "Yes" or "OK". Pass `updates` when the result is predictable and the dialog closes at once; without it, the dialog waits for the answer with a spinner. If it needs something typed, such as a reason, use an `ActionDialog`.
 4. **Deleting an account, or anything with everything in it, also asks for the password.**
 5. **A change they can simply change back**, such as a theme or someone else's role, happens at once with a plain toast. Giving up a role or access of their own asks, because only someone else can give it back.
+
+### Lists that grow
+
+**Every list has an end**: it has pages, or a limit and a search, or it stays short for a reason that can be written down. The "Lists that grow" page in Storybook (`src/stories/ListsThatGrow.mdx`) shows each. `src/lists-that-grow.spec.ts` fails on a read model's method that answers with a list and takes neither a page nor a limit, unless it is listed there with its reason.
+
+1. **A list that grows as people use the app has pages**, newest first, of `PAGE_SIZE` (50). The read model's method takes a `PageRequest` and reads it with `slicePage` (`src/lib/server/db/paging.ts`), the query calls `readPage` (`src/lib/server/shared/paging.ts`), the remote function takes `pageSchema` (`src/lib/paging.schema.ts`), and the page calls it with `pageIn(page.url)` and puts a `PageLinks` under the list. `src/lib/server/notes/` is the example, and `pnpm make:feature` starts a list this way.
+2. **A page is found by a cursor, not a number**: the id of a row, since ids are in the order rows were made. Do not order by a `created_at` the database fills in: it counts microseconds, which a JavaScript date loses, so rows would be skipped. A workspace table's index is on `(organization_id, id)`.
+3. **The page and the search are in the address.** Nothing loads by itself as people scroll.
+4. **A list people look one thing up in has a search**, as `src/routes/(staff)/staff/users/` does. If it shows only the first matches, it says so.
+5. **"Nothing found" is not "nothing yet"**: the first repeats the search, the second says what will appear.
+6. **A change on a page with a list names the list it wants back**, because only the browser knows which page of it is on screen: `form.submit().updates(getNotes(place))`, and in the handler `await requested(getNotes, 5).refreshAll()`. After adding something from an older page, go to the newest, where it is.
 
 ### Waiting and failure
 

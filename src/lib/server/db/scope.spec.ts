@@ -8,7 +8,7 @@ import { expect, test } from 'vitest';
  */
 const mayReachEveryWorkspace: Record<string, string> = {
 	'src/lib/server/notes/infrastructure/drizzle-note-read-model.ts':
-		'listAllWithOwners, for the staff notes page',
+		'pageAllWithOwners, for the staff notes page',
 	'src/lib/server/notes/infrastructure/drizzle-note-repository.ts':
 		'deleteSetAside, which the server runs by itself to clear out deleted notes'
 };
