@@ -138,6 +138,8 @@
 	"invite_email_required": "Enter their email address.",
 	"invite_role_label": "Role",
 	"invite_role_invalid": "Choose a role.",
+	"invite_role_member": "Writes notes, and deletes their own.",
+	"invite_role_admin": "Also invites and removes people, renames the workspace, sees its activity and deletes any note.",
 	"invite_submit": "Send invitation",
 	"invite_sending": "Sending…",
 	"invite_sent": "Invitation sent to {email}",

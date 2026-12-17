@@ -8,12 +8,23 @@
 	import PageSection from '#lib/components/page/page-section.svelte';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
-	import FormSelect from '#lib/components/forms/form-select.svelte';
+	import FormRadioGroup from '#lib/components/forms/form-radio-group.svelte';
 	import { invitedRoles, roleName } from '#lib/roles.ts';
 	import { inviteMember } from './members.remote.ts';
 	import { inviteSchema } from './members.schema.ts';
 
 	const { email, role } = inviteMember.fields;
+
+	/** What each role someone can be invited to may do, least first. Every one needs saying. */
+	const allows = {
+		member: m.invite_role_member,
+		admin: m.invite_role_admin
+	} satisfies Record<(typeof invitedRoles)[number], () => string>;
+	const roles = Object.entries(allows).map(([value, description]) => ({
+		value,
+		label: roleName(value as keyof typeof allows),
+		description: description()
+	}));
 </script>
 
 <PageSection title={m.invite_heading()} description={m.invite_description()}>
@@ -36,21 +47,19 @@
 		novalidate
 		class="grid gap-stack"
 	>
-		<div class="flex flex-wrap items-start gap-field">
-			<FormField label={m.field_email()} issues={email.issues()} class="flex-1">
-				{#snippet control(attributes)}
-					<Input {...attributes} autocomplete="off" {...email.as('email')} />
-				{/snippet}
-			</FormField>
-			<FormSelect
-				label={m.invite_role_label()}
-				name={role.as('select').name}
-				issues={role.issues()}
-				options={invitedRoles.map((option) => ({ value: option, label: roleName(option) }))}
-				initial="member"
-				class="w-36"
-			/>
-		</div>
+		<FormField label={m.field_email()} issues={email.issues()}>
+			{#snippet control(attributes)}
+				<Input {...attributes} autocomplete="off" {...email.as('email')} />
+			{/snippet}
+		</FormField>
+		<!-- Radios, not a list that opens: there are two, and each needs saying what it allows. -->
+		<FormRadioGroup
+			label={m.invite_role_label()}
+			name={role.as('select').name}
+			issues={role.issues()}
+			options={roles}
+			initial="member"
+		/>
 		<Button type="submit" class="justify-self-start" disabled={!!inviteMember.pending}>
 			{#if inviteMember.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 			{inviteMember.pending ? m.invite_sending() : m.invite_submit()}
