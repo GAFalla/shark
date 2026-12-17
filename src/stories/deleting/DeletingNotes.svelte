@@ -3,6 +3,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import { keepFocus } from '#lib/keep-focus.ts';
 	import { toastUndo } from '#lib/toast-undo.ts';
 
 	// For the "Deleting and undoing" stories: what the notes page does, without a server.
@@ -28,14 +29,18 @@
 				return Promise.resolve();
 			},
 			undone: 'Note put back',
-			failed: 'Could not put the note back. Try again.'
+			failed: 'Could not put the note back. Try again.',
+			restored: () =>
+				document
+					.querySelector<HTMLElement>(`[data-note="${CSS.escape(note.text)}"] button`)
+					?.focus()
 		});
 	}
 </script>
 
-<Item.Group class="max-w-md gap-2">
+<Item.Group class="max-w-md gap-2" {@attach keepFocus()}>
 	{#each notes as note (note.text)}
-		<Item.Root variant="outline" size="sm" role="listitem">
+		<Item.Root variant="outline" size="sm" role="listitem" data-note={note.text}>
 			<Item.Content>
 				<Item.Title>{note.text}</Item.Title>
 				<Item.Description>{note.author}</Item.Description>

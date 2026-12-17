@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepFocus } from '#lib/keep-focus.ts';
 	import { toast } from 'svelte-sonner';
 	import { refreshAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
@@ -75,7 +76,7 @@
 			<Table.Head><span class="sr-only">{m.members_column_actions()}</span></Table.Head>
 		</Table.Row>
 	</Table.Header>
-	<Table.Body>
+	<Table.Body {@attach keepFocus()}>
 		{#each members as member (member.id)}
 			<Table.Row>
 				<!-- The address sits under the name, so the table fits a phone without scrolling. -->

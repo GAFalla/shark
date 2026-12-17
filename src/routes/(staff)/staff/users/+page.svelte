@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import UserSearchIcon from '@lucide/svelte/icons/user-search';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import Page from '#lib/components/page/page.svelte';
@@ -52,6 +53,12 @@
 				<Empty.Title>{m.users_none_title()}</Empty.Title>
 				<Empty.Description>{m.users_none_description({ search })}</Empty.Description>
 			</Empty.Header>
+			<!-- A way on from nothing: the search stays above to change, or this starts again. -->
+			<Empty.Content>
+				<Button variant="outline" href={resolve('/(staff)/staff/users')}>
+					{m.users_search_clear()}
+				</Button>
+			</Empty.Content>
 		</Empty.Root>
 	{/if}
 </Page>

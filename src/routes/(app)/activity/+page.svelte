@@ -1,9 +1,11 @@
 <script lang="ts">
 	import HistoryIcon from '@lucide/svelte/icons/history';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getUser } from '#lib/auth.remote.ts';
 	import PageLinks from '#lib/components/page/page-links.svelte';
 	import Page from '#lib/components/page/page.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatDateTime } from '#lib/format.ts';
@@ -51,6 +53,12 @@
 				<Empty.Title>{m.activity_empty_title()}</Empty.Title>
 				<Empty.Description>{m.activity_empty_description()}</Empty.Description>
 			</Empty.Header>
+			<!-- A way to start: an invitation is the first thing it would show. -->
+			<Empty.Content>
+				<Button variant="outline" href={resolve('/(app)/members')}>
+					{m.activity_empty_action()}
+				</Button>
+			</Empty.Content>
 		</Empty.Root>
 	{/if}
 </Page>

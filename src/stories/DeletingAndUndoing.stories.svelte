@@ -14,15 +14,20 @@
 	});
 </script>
 
-<!-- Their own note: it goes at once, and "Undo" in the toast puts it back where it was. -->
+<!-- Their own note: it goes at once, and "Undo" in the toast puts it back where it was. Focus
+	moves to the next note's "Delete", and back to the note once it is put back. -->
 <Story
 	name="Done at once, with Undo"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(
-			canvas.getByRole('button', { name: 'Delete note: Find the moth in relay 70' })
-		);
+		canvas.getByRole('button', { name: 'Delete note: Find the moth in relay 70' }).focus();
+		await userEvent.keyboard('{Enter}');
 		await expect(canvas.getAllByRole('listitem')[0]).toHaveTextContent('Book the room');
+		await waitFor(() =>
+			expect(
+				canvas.getByRole('button', { name: 'Delete note: Book the room for Thursday' })
+			).toHaveFocus()
+		);
 		// Nothing asked.
 		await expect(screen.queryByRole('alertdialog')).toBeNull();
 		const undo = await screen.findByRole('button', { name: 'Undo' });
@@ -30,13 +35,19 @@
 		await userEvent.click(undo);
 		await waitFor(() => expect(canvas.getAllByText('Find the moth in relay 70')[0]).toBeVisible());
 		await waitFor(() => expect(screen.getByText('Note put back')).toBeVisible());
+		await waitFor(() =>
+			expect(
+				canvas.getByRole('button', { name: 'Delete note: Find the moth in relay 70' })
+			).toHaveFocus()
+		);
 	}}
 >
 	{#snippet template()}<DeletingNotes />{/snippet}
 </Story>
 
 <!-- Someone else's note: it affects another person, so it asks, saying what will happen. "Cancel"
-	has focus, so pressing Enter by habit changes nothing. -->
+	has focus, so pressing Enter by habit changes nothing. Once it is deleted, focus goes to where the
+	note was. -->
 <Story
 	name="Asks first"
 	play={async ({ canvasElement }) => {
@@ -62,6 +73,10 @@
 		await waitFor(() => expect(screen.getByText('Note deleted')).toBeVisible());
 		// It cannot be undone, as the question said.
 		await expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+		// Focus is where the note was, not lost to the start of the page.
+		await waitFor(() =>
+			expect(canvas.getByRole('button', { name: 'Delete note: Order more tape' })).toHaveFocus()
+		);
 	}}
 >
 	{#snippet template()}<DeletingNotes />{/snippet}

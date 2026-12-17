@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepFocus } from '#lib/keep-focus.ts';
 	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import PageSection from '#lib/components/page/page-section.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -28,7 +29,7 @@
 				<Table.Head><span class="sr-only">{m.members_column_actions()}</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
-		<Table.Body>
+		<Table.Body {@attach keepFocus()}>
 			{#each invitations as invitation (invitation.id)}
 				<Table.Row>
 					<!-- The role sits under the address, so the table fits a phone without scrolling. -->

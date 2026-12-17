@@ -40,11 +40,15 @@ test('a user undoes deleting their own note', async ({ page }) => {
 	await addNote(page, text);
 	const remove = page.getByRole('button', { name: `Delete note: ${text}` });
 
-	await remove.click();
+	await remove.focus();
+	await page.keyboard.press('Enter');
 	await expect(remove).toBeHidden();
+	// Focus stays in the page, where the note was, rather than dropping to its start.
+	await expect(page.locator(':focus')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByText('Note put back')).toBeVisible();
 	await expect(remove).toBeVisible();
+	await expect(remove).toBeFocused();
 
 	// It is back on the server too, and can be deleted again.
 	await page.reload();

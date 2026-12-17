@@ -36,7 +36,7 @@
 </Story>
 
 <!-- What `toastFailure` (src/lib/toast-failure.ts) shows for an error nobody expected: the
-	reference the server logged it under, in a toast that stays until it is closed. -->
+	reference the server logged it under. Like every failure, it stays until it is closed. -->
 <Story
 	name="Error with a reference"
 	play={async ({ canvasElement }) => {
@@ -64,7 +64,7 @@
 </Story>
 
 <!-- What `toastUndo` (src/lib/toast-undo.ts) shows for something done at once that can be put
-	back. It stays for ten seconds, longer while the pointer is over it. -->
+	back. It stays until it is closed, and the answer to "Undo" takes its place. -->
 <Story
 	name="With Undo"
 	play={async ({ canvasElement }) => {
@@ -73,6 +73,8 @@
 		await waitFor(() => expect(undo).toBeVisible());
 		await userEvent.click(undo);
 		await waitFor(() => expect(screen.getByText('Note put back')).toBeVisible());
+		// In the same place: the answer replaced the toast rather than adding one.
+		await expect(screen.queryByText('Note deleted')).toBeNull();
 	}}
 >
 	{#snippet template()}

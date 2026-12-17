@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepFocus } from '#lib/keep-focus.ts';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -30,6 +31,11 @@
 	/** Someone else's note being deleted, while the question is open or closing. */
 	let deleting = $state<(typeof list.notes)[number]>();
 	let confirming = $state(false);
+
+	/** Puts focus on a note's Delete button, where it was before the note went. */
+	function focusNote(id: string) {
+		document.querySelector<HTMLElement>(`[data-note="${CSS.escape(id)}"] button`)?.focus();
+	}
 </script>
 
 <Page
@@ -90,10 +96,10 @@
 	</form>
 
 	{#if list.notes.length}
-		<Item.Group class="gap-2">
+		<Item.Group class="gap-2" {@attach keepFocus()}>
 			{#each list.notes as note (note.id)}
 				{const remove = $derived(removeNote.for(note.id))}
-				<Item.Root variant="outline" size="sm" role="listitem">
+				<Item.Root variant="outline" size="sm" role="listitem" data-note={note.id}>
 					<Item.Content>
 						<Item.Title>{note.text}</Item.Title>
 						<Item.Description>{note.mine ? m.notes_author_you() : note.author}</Item.Description>
@@ -116,7 +122,8 @@
 											toastUndo(m.notes_deleted(), {
 												undo: () => restoreNote({ id }).updates(getNotes),
 												undone: m.notes_restored(),
-												failed: m.notes_restore_failed()
+												failed: m.notes_restore_failed(),
+												restored: () => focusNote(id)
 											});
 										} catch (caught) {
 											toastFailure(m.notes_delete_failed(), caught);

@@ -77,7 +77,8 @@
 	{/snippet}
 </Story>
 
-<!-- Nothing matches: it repeats what they searched for, and the search stays there to change. -->
+<!-- Nothing matches: it repeats what they searched for, says what to try, and offers to start
+	again. The search stays there to change. -->
 <Story name="Nothing found">
 	{#snippet template()}
 		<div class="grid max-w-md gap-stack">
@@ -86,14 +87,21 @@
 				<Empty.Header>
 					<Empty.Media variant="icon"><SearchIcon /></Empty.Media>
 					<Empty.Title>No one found</Empty.Title>
-					<Empty.Description>Nobody's name or email address contains “moth”.</Empty.Description>
+					<Empty.Description>
+						Nobody's name or email address contains “moth”. Check the spelling, or search for part
+						of a name or address.
+					</Empty.Description>
 				</Empty.Header>
+				<Empty.Content>
+					<Button variant="outline" href="#users">Clear search</Button>
+				</Empty.Content>
 			</Empty.Root>
 		</div>
 	{/snippet}
 </Story>
 
-<!-- Nothing has been added: it says what will appear here. -->
+<!-- Nothing has been added: it says what will appear here. The way to add the first is in reach:
+	on the notes page, the form above it. -->
 <Story name="Nothing yet">
 	{#snippet template()}
 		<div class="max-w-md">

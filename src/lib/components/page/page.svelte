@@ -10,7 +10,9 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 <script lang="ts">
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import type { Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { lastVisited, remember } from '#lib/last-visited.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	interface Props {
@@ -22,7 +24,10 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		eyebrow?: string;
 		/** The tab's text, when it is not the title followed by the app's name. */
 		tab?: string;
-		/** The list this page's thing belongs to: its name, and its address from `resolve()`. */
+		/**
+		 * The list this page's thing belongs to: its name, and its address from `resolve()`. The link
+		 * goes back to the list as it was last seen, on the same page and with the same search.
+		 */
 		back?: { label: string; href: string };
 		/** `wide` is for a table of five columns or more. Anything else reads better narrow. */
 		width?: 'narrow' | 'wide';
@@ -44,6 +49,11 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		actions,
 		children
 	}: Props = $props();
+
+	// Every signed-in page is a Page, so each notes where it was seen, for the way back to it.
+	afterNavigate(({ to }) => {
+		if (to) remember(to.url);
+	});
 </script>
 
 <svelte:head>
@@ -60,7 +70,12 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 >
 	<header class="grid gap-2">
 		{#if back}
-			<Button variant="ghost" size="sm" href={back.href} class="-ml-2 justify-self-start">
+			<Button
+				variant="ghost"
+				size="sm"
+				href={lastVisited(back.href)}
+				class="-ml-2 justify-self-start"
+			>
 				<ChevronLeftIcon />
 				{back.label}
 			</Button>

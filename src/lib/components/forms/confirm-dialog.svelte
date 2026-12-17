@@ -15,6 +15,7 @@ The guide under Patterns/Deleting and undoing says which to use.
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { placeLostFocus } from '#lib/keep-focus.ts';
 	import { toastFailure } from '#lib/toast-failure.ts';
 
 	type Props = {
@@ -69,6 +70,8 @@ The guide under Patterns/Deleting and undoing says which to use.
 
 	let busy = $state(false);
 	let cancel = $state<HTMLElement | null>(null);
+	/** What had focus when it opened, to go back to. */
+	let opener: Element | null = null;
 
 	async function go(send: () => Promise<unknown>, atOnce: boolean) {
 		// Read once: by the time the server answers, the dialog may be asking about something else.
@@ -104,8 +107,16 @@ The guide under Patterns/Deleting and undoing says which to use.
 		nothing. -->
 	<AlertDialog.Content
 		onOpenAutoFocus={(event: Event) => {
+			opener = document.activeElement;
 			event.preventDefault();
 			cancel?.focus();
+		}}
+		onCloseAutoFocus={(event: Event) => {
+			// Focus goes back to what opened it, unless that was in a row this removed: then to where
+			// the row was, which `keepFocus` on the list knows.
+			if (opener?.isConnected) return;
+			event.preventDefault();
+			placeLostFocus();
 		}}
 	>
 		<AlertDialog.Header>
