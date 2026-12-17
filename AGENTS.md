@@ -332,6 +332,23 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 3. **An Alert is for a state, not an event.** It stays while it is true, such as a link that has expired. Give it `role="status"`, or `role="alert"` only when it stops them from going on, since that interrupts a screen reader.
 4. **Say each thing once**: not a toast and an Alert for the same thing.
 
+### Status and colour
+
+**A Badge names a role or a state, and each colour means one thing on every page.** The "Status and colour" page in Storybook (`src/stories/StatusAndColour.mdx`) shows them. `src/status-and-colour.spec.ts` fails on a badge in another colour, or one that is a link or a button.
+
+| Badge                | Means                                           | Such as               |
+| -------------------- | ----------------------------------------------- | --------------------- |
+| Filled (`default`)   | The strongest standing in a set                 | Owner                 |
+| Grey (`secondary`)   | A standing or state worth noticing              | Admin, Staff, Waiting |
+| Outlined (`outline`) | The usual one, or not done yet                  | Member, Unverified    |
+| Red (`destructive`)  | Gone wrong, or taken away, and someone must act | Not delivered, Banned |
+
+1. **The word says it; the colour helps.** A badge always has text, so it reads the same without colour, in either theme and to a screen reader.
+2. **Roles are nouns and states short adjectives**: "Owner", "Waiting", "Not delivered". Never a verb, which reads as a button.
+3. **Red is for something wrong.** There is no green or amber: a state that is fine needs no colour, and a new colour needs a token in both themes, which is asked for first (Design rule 1).
+4. **Keep the states few**, and show only those that tell people something. A row usually has none.
+5. **A badge is never a link or a button.** To act on something, put a Button beside it.
+
 ### Things people cannot do
 
 **Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
