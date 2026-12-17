@@ -284,7 +284,9 @@
 					<MailIcon />
 				</InputGroup.Addon>
 			</InputGroup.Root>
-			<Field.Error id="invalid-error">Enter an email address in the form name@example.com.</Field.Error>
+			<Field.Error id="invalid-error">
+				Enter an email address in the form name@example.com.
+			</Field.Error>
 		</Field.Field>
 	{/snippet}
 </Story>

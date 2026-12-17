@@ -22,7 +22,9 @@
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByLabelText('Email'), 'not-an-email');
 		await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));
-		await expect(await canvas.findByText('Enter an email address in the form name@example.com.')).toBeVisible();
+		await expect(
+			await canvas.findByText('Enter an email address in the form name@example.com.')
+		).toBeVisible();
 		await expect(await canvas.findByText('Enter your password.')).toBeVisible();
 	}}
 />
