@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { expect, test as base, type Page, type Response } from '@playwright/test';
 import postgres from 'postgres';
+import { v7 as newUuid } from 'uuid';
 import { e2eDatabaseUrl } from './database.ts';
 
 export { expect };
@@ -104,6 +105,24 @@ export async function deleteUser(email: string) {
 		await sql`delete from organization where not exists (
 			select 1 from member where member.organization_id = organization.id
 		)`;
+	});
+}
+
+/**
+ * Adds `count` notes by this person to the workspace they own, "Note 1" the oldest. Their ids date
+ * from the past, so they do not push other tests' notes off the first page of the staff list.
+ */
+export async function fillNotes(email: string, count: number) {
+	await withDatabase(async (sql) => {
+		const [owner] = await sql<{ id: string; organization_id: string }[]>`
+			select u.id, m.organization_id from "user" u
+			join member m on m.user_id = u.id and m.role = 'owner'
+			where u.email = ${email} limit 1`;
+		for (let n = 1; n <= count; n++) {
+			await sql`insert into note (id, organization_id, author_id, text)
+				values (${newUuid({ msecs: Date.UTC(2026, 0, 1, 0, n) })}, ${owner.organization_id},
+					${owner.id}, ${`Note ${n}`})`;
+		}
 	});
 }
 

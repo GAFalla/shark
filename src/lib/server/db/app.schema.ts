@@ -26,12 +26,16 @@ export const note = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		text: text('text').$type<NoteText>().notNull(),
-		createdAt: timestamp('created_at').defaultNow().notNull()
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		// Set when its author deletes it: it is kept for a while, out of sight, so that they can
+		// undo it. Every query that reads notes leaves these out.
+		deletedAt: timestamp('deleted_at')
 	},
 	(table) => [
 		workspaceRows(),
 		index('note_authorId_idx').on(table.authorId),
-		index('note_organizationId_idx').on(table.workspaceId)
+		// Finds a page of a workspace's notes, in the order of their ids (src/lib/server/db/paging.ts).
+		index('note_organizationId_id_idx').on(table.workspaceId, table.id)
 	]
 );
 

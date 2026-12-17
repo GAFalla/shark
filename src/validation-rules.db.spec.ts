@@ -35,7 +35,7 @@ import {
 	changePasswordSchema,
 	deleteAccountSchema
 } from './routes/(app)/account/account.schema.ts';
-import { activityPageSchema } from './routes/(app)/activity/activity.schema.ts';
+import { pageSchema } from './lib/paging.schema.ts';
 import {
 	changeRoleSchema,
 	invitationIdSchema as memberInvitationIdSchema,
@@ -167,8 +167,8 @@ const rules = new Map<v.GenericSchema, Rule>([
 	[invitationIdSchema, domain(invitationId, samples.uuid)],
 
 	// Activity
-	[activityPageSchema.entries.before, none('readCursor in the audit domain reads it')],
-	[activityPageSchema.entries.after, none('readCursor in the audit domain reads it')],
+	[pageSchema.entries.before, none('each list reads its own cursors, in its domain')],
+	[pageSchema.entries.after, none('each list reads its own cursors, in its domain')],
 
 	// Staff: users
 	[

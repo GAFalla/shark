@@ -14,33 +14,45 @@ const adasNote = {
 	text: 'Hello'
 } as Note;
 
+const now = () => new Date('2026-12-16T12:00:00Z');
+
 function repositoryWith(note?: Note) {
 	return {
 		getInWorkspace: vi.fn(() => Promise.resolve(note)),
+		setAside: vi.fn(() => Promise.resolve()),
 		delete: vi.fn(() => Promise.resolve())
 	};
 }
 
 describe('deleting a note', () => {
-	test('its author may', async () => {
+	test('its author may, and it is kept so that they can undo it', async () => {
 		const noteRepository = repositoryWith(adasNote);
-		await makeDeleteNote({ noteRepository })(ada, { id: adasNote.id });
+		await makeDeleteNote({ noteRepository, now })(ada, { id: adasNote.id });
 		expect(noteRepository.getInWorkspace).toHaveBeenCalledWith(workspaceA, adasNote.id);
+		expect(noteRepository.setAside).toHaveBeenCalledWith(workspaceA, adasNote.id, now());
+		expect(noteRepository.delete).not.toHaveBeenCalled();
+	});
+
+	test('an owner may delete anyone’s, which is gone at once', async () => {
+		const noteRepository = repositoryWith(adasNote);
+		await makeDeleteNote({ noteRepository, now })(testActor('Olu', 'owner'), { id: adasNote.id });
 		expect(noteRepository.delete).toHaveBeenCalledWith(workspaceA, adasNote.id);
+		expect(noteRepository.setAside).not.toHaveBeenCalled();
 	});
 
 	test('another member may not', async () => {
 		const noteRepository = repositoryWith(adasNote);
 		await expect(
-			makeDeleteNote({ noteRepository })(testActor('Bob'), { id: adasNote.id })
+			makeDeleteNote({ noteRepository, now })(testActor('Bob'), { id: adasNote.id })
 		).rejects.toBeInstanceOf(ForbiddenError);
+		expect(noteRepository.setAside).not.toHaveBeenCalled();
 		expect(noteRepository.delete).not.toHaveBeenCalled();
 	});
 
 	test('a note that is missing or in another workspace is not found', async () => {
 		const noteRepository = repositoryWith(undefined);
 		await expect(
-			makeDeleteNote({ noteRepository })(ada, { id: adasNote.id })
+			makeDeleteNote({ noteRepository, now })(ada, { id: adasNote.id })
 		).rejects.toBeInstanceOf(NotFoundError);
 	});
 });

@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import { toastUndo } from '#lib/toast-undo.ts';
 
 	const { Story } = defineMeta({
 		title: 'UI/Toast',
@@ -35,7 +36,7 @@
 </Story>
 
 <!-- What `toastFailure` (src/lib/toast-failure.ts) shows for an error nobody expected: the
-	reference the server logged it under, in a toast that stays until it is closed. -->
+	reference the server logged it under. Like every failure, it stays until it is closed. -->
 <Story
 	name="Error with a reference"
 	play={async ({ canvasElement }) => {
@@ -57,6 +58,36 @@
 				})}
 		>
 			Fail
+		</Button>
+		<Toaster />
+	{/snippet}
+</Story>
+
+<!-- What `toastUndo` (src/lib/toast-undo.ts) shows for something done at once that can be put
+	back. It stays until it is closed, and the answer to "Undo" takes its place. -->
+<Story
+	name="With Undo"
+	play={async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Delete' }));
+		const undo = await screen.findByRole('button', { name: 'Undo' });
+		await waitFor(() => expect(undo).toBeVisible());
+		await userEvent.click(undo);
+		await waitFor(() => expect(screen.getByText('Note put back')).toBeVisible());
+		// In the same place: the answer replaced the toast rather than adding one.
+		await expect(screen.queryByText('Note deleted')).toBeNull();
+	}}
+>
+	{#snippet template()}
+		<Button
+			variant="outline"
+			onclick={() =>
+				toastUndo('Note deleted', {
+					undo: () => Promise.resolve(),
+					undone: 'Note put back',
+					failed: 'Could not put the note back. Try again.'
+				})}
+		>
+			Delete
 		</Button>
 		<Toaster />
 	{/snippet}

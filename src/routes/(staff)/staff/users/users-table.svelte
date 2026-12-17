@@ -66,8 +66,10 @@
 		<Table.Row>
 			<Table.Head>{m.users_column_name()}</Table.Head>
 			<Table.Head>{m.users_column_status()}</Table.Head>
-			<Table.Head class="hidden md:table-cell">{m.users_column_joined()}</Table.Head>
-			<Table.Head class="hidden text-right md:table-cell">{m.users_column_workspaces()}</Table.Head>
+			<Table.Head class="hidden @2xl:table-cell">{m.users_column_joined()}</Table.Head>
+			<Table.Head class="hidden text-right @2xl:table-cell">
+				{m.users_column_workspaces()}
+			</Table.Head>
 			<Table.Head><span class="sr-only">{m.users_column_actions()}</span></Table.Head>
 		</Table.Row>
 	</Table.Header>
@@ -99,8 +101,8 @@
 						{/if}
 					</span>
 				</Table.Cell>
-				<Table.Cell class="hidden md:table-cell">{formatDate(user.joinedAt)}</Table.Cell>
-				<Table.Cell class="hidden text-right md:table-cell">{user.workspaces}</Table.Cell>
+				<Table.Cell class="hidden @2xl:table-cell">{formatDate(user.joinedAt)}</Table.Cell>
+				<Table.Cell class="hidden text-right @2xl:table-cell">{user.workspaces}</Table.Cell>
 				<Table.Cell class="text-right">
 					{#if user.canBan || user.canUnban}
 						<DropdownMenu.Root>

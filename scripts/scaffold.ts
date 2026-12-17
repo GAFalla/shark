@@ -146,29 +146,42 @@ export type ${entity}Repository = {
 		create(
 			join(root, 'application/ports', `${file}-read-model.ts`),
 			`import type { WorkspaceId } from '#lib/server/shared/ids.ts';
-import type { ${entity} } from '../../domain/${file}.ts';
+import type { PageRequest, PageSlice } from '#lib/server/shared/paging.ts';
+import type { ${entity}, ${entity}Id } from '../../domain/${file}.ts';
 
 // The read side: what queries need to show ${feature}. It returns what a screen needs, which may
 // be more than the domain type. It never changes anything.
 
 export type ${entity}ReadModel = {
-	/** The workspace's ${feature}. */
-	listInWorkspace(workspaceId: WorkspaceId): Promise<${entity}[]>;
+	/** A page of the workspace's ${feature}, newest first. */
+	pageInWorkspace(
+		workspaceId: WorkspaceId,
+		page: PageRequest<${entity}Id>
+	): Promise<PageSlice<${entity}>>;
 };
 `
 		),
 		create(
 			join(root, 'application/queries', `list-${feature}.ts`),
 			`import type { Actor } from '#lib/server/shared/actor.ts';
+import { readPage, type PageInput } from '#lib/server/shared/paging.ts';
+import { ${camel(entity)}Id } from '../../domain/${file}.ts';
 import type { ${entity}ReadModel } from '../ports/${file}-read-model.ts';
 
-/** The ${feature} in the actor's workspace. */
+/** A page of the ${feature} in the actor's workspace, newest first. */
 export function make${listName}({
 	${readModel}
 }: {
-	${readModel}: Pick<${entity}ReadModel, 'listInWorkspace'>;
+	${readModel}: Pick<${entity}ReadModel, 'pageInWorkspace'>;
 }) {
-	return (actor: Actor) => ${readModel}.listInWorkspace(actor.workspace.id);
+	return async (actor: Actor, input: PageInput = {}) => {
+		const { rows, newer, older } = await readPage(input, {
+			read: ${camel(entity)}Id,
+			load: (page) => ${readModel}.pageInWorkspace(actor.workspace.id, page),
+			write: ({ id }) => id
+		});
+		return { ${camel(pascal(feature))}: rows, newer, older };
+	};
 }
 `
 		),
@@ -199,12 +212,12 @@ import type { ${entity}ReadModel } from '../application/ports/${file}-read-model
 /**
  * The ${words(entity)} read model on Postgres. Add the table to
  * src/lib/server/db/app.schema.ts, then write each method. Run its queries in
- * inWorkspace(db, workspaceId, (tx) => …) from #lib/server/db/scope.ts, and decide who sees what
- * inside the query too.
+ * inWorkspace(db, workspaceId, (tx) => …) from #lib/server/db/scope.ts, decide who sees what
+ * inside the query too, and read a page with slicePage from #lib/server/db/paging.ts.
  */
 export function makeDrizzle${entity}ReadModel(_db: Database): ${entity}ReadModel {
 	return {
-		listInWorkspace: () => Promise.reject(new Error('Not written yet'))
+		pageInWorkspace: () => Promise.reject(new Error('Not written yet'))
 	};
 }
 `

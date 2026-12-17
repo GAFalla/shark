@@ -4,6 +4,7 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { formValidation } from '#lib/form-validation.svelte.ts';
@@ -80,6 +81,7 @@
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel>{m.account_delete_cancel()}</AlertDialog.Cancel>
 				<Button type="submit" variant="destructive" disabled={!!deleteAccount.pending}>
+					{#if deleteAccount.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 					{m.account_delete_confirm()}
 				</Button>
 			</AlertDialog.Footer>

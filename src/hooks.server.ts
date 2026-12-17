@@ -6,6 +6,7 @@ import { applyMigrations } from '#lib/server/db/migrate.ts';
 import { eventHandlers } from '#lib/server/event-handlers.ts';
 import { log, rootLogger } from '#lib/server/log.ts';
 import { secondsSince } from '#lib/server/metrics.ts';
+import { startCleanUp } from '#lib/server/clean-up.ts';
 import { startOutbox } from '#lib/server/outbox/index.ts';
 import { recordRequest } from '#lib/server/request-metrics.ts';
 import { safeReturnTo, signInReturningTo } from '#lib/server/return-to.ts';
@@ -31,6 +32,7 @@ export const init: ServerInit = async () => {
 	await applyMigrations();
 	log.info('Database schema is up to date');
 	await startOutbox(eventHandlers);
+	startCleanUp();
 	log.info('Server started');
 };
 

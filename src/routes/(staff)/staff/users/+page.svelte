@@ -1,8 +1,10 @@
 <script lang="ts">
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import UserSearchIcon from '@lucide/svelte/icons/user-search';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import FormField from '#lib/components/forms/form-field.svelte';
+	import Page from '#lib/components/page/page.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -16,48 +18,47 @@
 	const found = $derived(await findUsers({ search }));
 </script>
 
-<svelte:head>
-	<title>{m.page_title({ page: m.users_heading() })}</title>
-</svelte:head>
+<Page title={m.users_heading()} description={m.users_description()} width="wide">
+	<!-- A plain GET form: searching changes the address, and SvelteKit loads the page for it. -->
+	<form method="get" role="search" class="flex items-end gap-2">
+		<FormField label={m.users_search_label()} class="flex-1">
+			{#snippet control(attributes)}
+				<Input
+					{...attributes}
+					type="search"
+					name="q"
+					value={search}
+					maxlength={SEARCH_MAX_LENGTH}
+					autocomplete="off"
+				/>
+			{/snippet}
+		</FormField>
+		<Button type="submit" variant="outline">
+			<SearchIcon aria-hidden="true" />
+			{m.users_search()}
+		</Button>
+	</form>
 
-<header class="grid gap-1">
-	<h1 class="text-heading">{m.users_heading()}</h1>
-	<p class="text-body text-muted-foreground">{m.users_description()}</p>
-</header>
-
-<!-- A plain GET form: searching changes the address, and SvelteKit loads the page for it. -->
-<form method="get" role="search" class="flex items-end gap-2">
-	<FormField label={m.users_search_label()} class="flex-1">
-		{#snippet control(attributes)}
-			<Input
-				{...attributes}
-				type="search"
-				name="q"
-				value={search}
-				maxlength={SEARCH_MAX_LENGTH}
-				autocomplete="off"
-			/>
-		{/snippet}
-	</FormField>
-	<Button type="submit" variant="outline">
-		<SearchIcon aria-hidden="true" />
-		{m.users_search()}
-	</Button>
-</form>
-
-{#if found.users.length}
-	<UsersTable users={found.users} {search} />
-	{#if found.more}
-		<p class="text-caption text-muted-foreground" role="status">
-			{m.users_more({ count: found.users.length })}
-		</p>
+	{#if found.users.length}
+		<UsersTable users={found.users} {search} />
+		{#if found.more}
+			<p class="text-caption text-muted-foreground" role="status">
+				{m.users_more({ count: found.users.length })}
+			</p>
+		{/if}
+	{:else}
+		<Empty.Root>
+			<Empty.Header>
+				<Empty.Media variant="icon"><UserSearchIcon /></Empty.Media>
+				<Empty.Title>{m.users_none_title()}</Empty.Title>
+				<Empty.Description>{m.users_none_description({ search })}</Empty.Description>
+			</Empty.Header>
+			<!-- A way on from nothing: the search stays above to change, or this starts again. -->
+			<Empty.Content>
+				<Button variant="outline" href={resolve('/(staff)/staff/users')}>
+					{m.users_search_clear()}
+				</Button>
+			</Empty.Content>
+		</Empty.Root>
 	{/if}
-{:else}
-	<Empty.Root>
-		<Empty.Header>
-			<Empty.Media variant="icon"><UserSearchIcon /></Empty.Media>
-			<Empty.Title>{m.users_none_title()}</Empty.Title>
-			<Empty.Description>{m.users_none_description({ search })}</Empty.Description>
-		</Empty.Header>
-	</Empty.Root>
-{/if}
+</Page>

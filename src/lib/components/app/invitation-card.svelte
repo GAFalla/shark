@@ -8,6 +8,7 @@ role it gives. The home page and the page an invitation email links to both show
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toastFailure } from '#lib/toast-failure.ts';
+	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -35,6 +36,8 @@ role it gives. The home page and the page an invitation email links to both show
 	const decline = $derived(declineInvitation.for(invitation.id));
 	const busy = $derived(!!accept.pending || !!decline.pending);
 	const workspace = $derived(invitation.workspaceName);
+
+	let declining = $state(false);
 </script>
 
 <Card.Root>
@@ -67,24 +70,25 @@ role it gives. The home page and the page an invitation email links to both show
 				{m.invitation_accept()}
 			</Button>
 		</form>
-		<form
-			{...decline.enhance(async (form) => {
-				try {
-					if (await form.submit()) toast.success(m.invitation_declined());
-				} catch (caught) {
-					toastFailure(m.invitation_decline_failed(), caught);
-				}
-			})}
+		<Button
+			variant="outline"
+			disabled={busy}
+			aria-label={m.invitation_decline_label({ workspace })}
+			onclick={() => (declining = true)}
 		>
-			<Input {...decline.fields.id.as('hidden', invitation.id)} />
-			<Button
-				type="submit"
-				variant="outline"
-				disabled={busy}
-				aria-label={m.invitation_decline_label({ workspace })}
-			>
-				{m.invitation_decline()}
-			</Button>
-		</form>
+			{m.invitation_decline()}
+		</Button>
 	</Card.Footer>
 </Card.Root>
+
+<ConfirmDialog
+	bind:open={declining}
+	form={decline}
+	title={m.invitation_decline_title({ workspace })}
+	description={m.invitation_decline_description({ inviter: invitation.inviterName })}
+	confirm={m.invitation_decline()}
+	succeeded={m.invitation_declined()}
+	failed={m.invitation_decline_failed()}
+>
+	<Input {...decline.fields.id.as('hidden', invitation.id)} />
+</ConfirmDialog>

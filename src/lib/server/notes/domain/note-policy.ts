@@ -14,3 +14,12 @@ export function canDeleteNote(actor: Actor, note: Pick<Note, 'workspaceId' | 'au
 	if (can(actor, 'note', 'deleteAny')) return true;
 	return note.authorId === actor.id && can(actor, 'note', 'deleteOwn');
 }
+
+/**
+ * Whether the actor can undo deleting the note. Only its author can, so it is kept for a while
+ * after they delete it. Deleted by anyone else, such as an admin, it is gone at once: kept, its
+ * author could bring back what was taken down.
+ */
+export function canUndoDeletingNote(actor: Actor, note: Pick<Note, 'workspaceId' | 'authorId'>) {
+	return note.authorId === actor.id && canDeleteNote(actor, note);
+}

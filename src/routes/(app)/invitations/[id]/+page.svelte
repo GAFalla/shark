@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InvitationCard from '#lib/components/app/invitation-card.svelte';
+	import Page from '#lib/components/page/page.svelte';
 	import { getMyInvitation } from '#lib/invitations.remote.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -23,21 +24,15 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{m.page_title({ page: m.invitation_title() })}</title>
-</svelte:head>
+<Page title={m.invitation_title()}>
+	{#if closed}
+		<Alert.Root role="status">
+			<InfoIcon />
+			<Alert.Description>{closed}</Alert.Description>
+		</Alert.Root>
+	{/if}
 
-<header class="grid gap-1">
-	<h1 class="text-heading">{m.invitation_title()}</h1>
-</header>
-
-{#if closed}
-	<Alert.Root role="status">
-		<InfoIcon />
-		<Alert.Description>{closed}</Alert.Description>
-	</Alert.Root>
-{/if}
-
-{#if invitation.state === 'open'}
-	<InvitationCard {invitation} onAccepted={() => goto(resolve('/(app)'))} />
-{/if}
+	{#if invitation.state === 'open'}
+		<InvitationCard {invitation} onAccepted={() => goto(resolve('/(app)'))} />
+	{/if}
+</Page>
