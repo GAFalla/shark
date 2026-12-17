@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import { liveRegion } from '#lib/announce.ts';
 	import UnsavedChangesDialog from '#lib/components/forms/unsaved-changes-dialog.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import favicon from '#lib/assets/favicon.svg';
@@ -32,3 +33,6 @@
 <UnsavedChangesDialog bind:open={unsaved.asking} goOn={unsaved.goOn} onleave={unsaved.leave} />
 
 <Toaster {theme} />
+
+<!-- What `announce` reads out to screen readers (src/lib/announce.ts). -->
+<div class="sr-only" role="status" {@attach liveRegion}></div>

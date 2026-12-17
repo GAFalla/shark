@@ -60,6 +60,7 @@ options explain themselves, use a Form select.
 		bind:value={chosen}
 		aria-labelledby="{uid}-legend"
 		aria-describedby={invalid ? `${uid}-error` : undefined}
+		aria-invalid={invalid || undefined}
 		{@attach followReset}
 	>
 		{#each options as option (option.value)}
