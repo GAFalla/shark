@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { expect, within } from 'storybook/test';
+	import { expect, waitFor, within } from 'storybook/test';
 	import Page from '#lib/components/page/page.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -65,5 +65,30 @@
 <Story name="Wide">
 	{#snippet template()}
 		<Page title="Users" description="Everyone with an account, in every workspace." width="wide" />
+	{/snippet}
+</Story>
+
+<!-- Not the newest page of a list: the tab's title says so, and a screen reader reads it out as the
+	page changes. -->
+<Story
+	name="An older page of a list"
+	play={async () => {
+		await waitFor(() => expect(document.title).toBe('Notes, older page · shark'));
+	}}
+>
+	{#snippet template()}
+		<Page title="Notes" older />
+	{/snippet}
+</Story>
+
+<!-- A list searched for something: the tab's title says what. -->
+<Story
+	name="A search"
+	play={async () => {
+		await waitFor(() => expect(document.title).toBe('Users matching “ann” · shark'));
+	}}
+>
+	{#snippet template()}
+		<Page title="Users" search="ann" width="wide" />
 	{/snippet}
 </Story>

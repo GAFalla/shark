@@ -387,6 +387,7 @@ The app aims at WCAG 2.2 AA. Stories check every component with axe in both them
 1. **Less motion when it is asked for.** Someone whose system asks for reduced motion gets fades instead of zooms and slides, from one rule in `src/routes/layout.css`: nothing grows, shrinks, slides or turns, except the spinner. A new animation built from tw-animate-css classes is covered by it; one built another way needs adding there.
 2. **A field in error says so to screen readers.** `FormField` marks its control `aria-invalid` and links its errors with `aria-describedby`. An error that appears as someone leaves a field is read out once, through `announce` (`src/lib/announce.ts`) and the live region in the root layout, since they are already in the next field; while they type, nothing is said. Use `announce` only for what nothing else says: a toast or an Alert announces itself.
 3. **The first Tab skips the sidebar.** The app shell starts with a "Skip to content" link, hidden until it has focus, that moves focus to the page (`<main>`), so a keyboard user does not tab through the sidebar on every page.
+4. **The tab's title says where they are**, since a screen reader reads it out as each page loads: a list not on its newest page passes `older` to `Page` ("Notes, older page"), and a searched list passes `search` ("Users matching “ann”").
 
 ### Component catalogue
 

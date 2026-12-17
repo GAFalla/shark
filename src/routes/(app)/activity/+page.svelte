@@ -21,6 +21,7 @@
 
 <Page
 	title={m.activity_heading()}
+	older={!!log.newer}
 	description={m.activity_description({ workspace: user.workspace.name })}
 >
 	{#if log.entries.length}

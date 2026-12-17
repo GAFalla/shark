@@ -23,6 +23,12 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		/** The tab's text, when it is not the title followed by the app's name. */
 		tab?: string;
 		/**
+		 * For a list: that this is not its newest page, and what it is searched for. The tab's title
+		 * says so, and so does the screen reader as the page changes, since it reads the title.
+		 */
+		older?: boolean;
+		search?: string;
+		/**
 		 * The list this page's thing belongs to: its name, and its address from `resolve()`. The link
 		 * goes back to the list as it was last seen, on the same page and with the same search.
 		 */
@@ -40,6 +46,8 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 		title,
 		description,
 		tab,
+		older = false,
+		search,
 		back,
 		width = 'narrow',
 		status,
@@ -54,7 +62,14 @@ The guide under Patterns/Page layouts shows the three kinds of page made with it
 </script>
 
 <svelte:head>
-	<title>{tab ?? m.page_title({ page: title })}</title>
+	<title>
+		{tab ??
+			(search
+				? m.page_title_search({ page: title, search })
+				: older
+					? m.page_title_older({ page: title })
+					: m.page_title({ page: title }))}
+	</title>
 </svelte:head>
 
 <!-- A container, so what is inside arranges itself by the room the page has, not by the screen's:

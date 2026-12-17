@@ -27,6 +27,8 @@
 	"workspace_leave_blocked_last_owner": "You are its only owner. Make someone else an owner first.",
 	"workspace_leave_blocked_only_workspace": "It is your only workspace.",
 	"page_title": "{page} · shark",
+	"page_title_older": "{page}, older page · shark",
+	"page_title_search": "{page} matching “{search}” · shark",
 	"nav_main": "Main",
 	"nav_home": "Home",
 	"nav_notes": "Notes",

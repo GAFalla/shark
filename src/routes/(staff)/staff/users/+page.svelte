@@ -18,7 +18,12 @@
 	const found = $derived(await findUsers({ search }));
 </script>
 
-<Page title={m.users_heading()} description={m.users_description()} width="wide">
+<Page
+	title={m.users_heading()}
+	description={m.users_description()}
+	search={search || undefined}
+	width="wide"
+>
 	<!-- A plain GET form: searching changes the address, and SvelteKit loads the page for it. -->
 	<form method="get" role="search" class="flex items-end gap-2">
 		<FormField label={m.users_search_label()} class="flex-1">
