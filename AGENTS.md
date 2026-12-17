@@ -312,6 +312,15 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 5. **"Nothing found" is not "nothing yet"**, and each offers a way on. The first repeats the search, says what to try, and offers to clear it. The second says what will appear, with the way to add the first in reach: a form on the page, or a button to where it starts.
 6. **A change on a page with a list names the list it wants back**, because only the browser knows which page of it is on screen: `form.submit().updates(getNotes(place))`, and in the handler `await requested(getNotes, 5).refreshAll()`. After adding something from an older page, go to the newest, where it is.
 
+### Things people cannot do
+
+**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
+
+1. **Not for their role: nothing.** No button, menu item or sidebar link for what their role never allows, such as a member removing someone. The query says what to offer (`canRemove`, from the domain's policy), and the page shows only that. A reason such as "Only admins can do this" tells them nothing they can act on.
+2. **Not yet: switched off, with the reason.** When something else has to change first, such as making someone else an owner before leaving, the control stays in its place, switched off, and the reason beside it says what would make it possible: "Make someone else an owner first", not "You cannot do this". Link the reason to the control with `aria-describedby`, so a screen reader reads it with the control. `delete-account.svelte` and the workspace switcher's "Leave workspace" are the examples.
+3. **Never because of what is in a form's fields.** A form's button stays enabled, except while it is being sent ("App shell").
+4. **The server checks again.** What a page shows decides nothing: the use case checks the permission itself (Architecture rules 13 and 14).
+
 ### Waiting and failure
 
 What people see while they wait, and when something fails, depends on what they are waiting for, and is the same everywhere. The "Waiting and failure" page in Storybook (`src/stories/WaitingAndFailure.mdx`) shows each case.
