@@ -210,5 +210,7 @@ export async function signUpAndConfirm(page: Page, account: typeof sharedUser) {
 	await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
 	await page.goto(await linkFromEmail(account.email, 'Confirm your email address'));
-	await expect(page.getByText(`Signed in as ${account.name}`)).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: `${account.name}'s workspace` })
+	).toBeVisible();
 }

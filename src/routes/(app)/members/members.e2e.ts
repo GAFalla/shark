@@ -165,7 +165,8 @@ test('an existing user answers on the invitation page; a cancelled invitation st
 			.toBe(true);
 		await other.page.goto(await linkFromEmail(existing.email, subject));
 		await other.page.getByRole('button', { name: `Accept the invitation to ${workspace}` }).click();
-		await expect(other.page.getByRole('heading', { name: 'Home' })).toBeVisible();
+		// Home, now the overview of the workspace they joined.
+		await expect(other.page.getByRole('heading', { level: 1, name: workspace })).toBeVisible();
 		await expect(other.page.getByRole('button', { name: /Switch workspace/ })).toContainText(
 			workspace
 		);
@@ -188,7 +189,9 @@ test('an existing user answers on the invitation page; a cancelled invitation st
 		await expect(dialog).toContainText(`Leave ${workspace}?`);
 		await dialog.getByRole('button', { name: 'Leave' }).click();
 		await expect(other.page.getByText(`You left ${workspace}`)).toBeVisible();
-		await expect(other.page.getByRole('heading', { name: 'Home' })).toBeVisible();
+		await expect(
+			other.page.getByRole('heading', { level: 1, name: `${existing.name}'s workspace` })
+		).toBeVisible();
 		await expect(switcher).toContainText(`${existing.name}'s workspace`);
 
 		// The owner sees all of it in the workspace's activity, once the outbox has run.

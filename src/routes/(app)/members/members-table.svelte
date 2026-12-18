@@ -8,7 +8,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { roleName, type WorkspaceRole } from '#lib/roles.ts';
+	import { roleBadge, roleName, type WorkspaceRole } from '#lib/roles.ts';
 	import MemberActions from './member-actions.svelte';
 	import { changeMemberRole, getMembers, removeMember } from './members.remote.ts';
 
@@ -22,8 +22,6 @@
 		/** The workspace's name, for the confirmation. */
 		workspace: string;
 	} = $props();
-
-	const badge = { owner: 'default', admin: 'secondary', member: 'outline' } as const;
 
 	/** The member being removed, while the confirmation is open or closing. */
 	let removing = $state<Member>();
@@ -88,7 +86,9 @@
 						<span class="text-caption wrap-anywhere text-muted-foreground">{member.email}</span>
 					</span>
 				</Table.Cell>
-				<Table.Cell><Badge variant={badge[member.role]}>{roleName(member.role)}</Badge></Table.Cell>
+				<Table.Cell>
+					<Badge variant={roleBadge[member.role]}>{roleName(member.role)}</Badge>
+				</Table.Cell>
 				<Table.Cell class="text-right">
 					{#if member.otherRoles.length || member.canRemove}
 						<MemberActions

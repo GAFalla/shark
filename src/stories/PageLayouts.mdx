@@ -5,7 +5,7 @@ import * as Stories from './PageLayouts.stories.svelte';
 
 # Page layouts
 
-Every signed-in page is one of three kinds. Start a design by choosing which. The rule is in `AGENTS.md` under "Page layouts".
+Every signed-in page is one of four kinds. Start a design by choosing which. The rule is in `AGENTS.md` under "Page layouts".
 
 <Markdown>{`
 | The page is about          | Use       | What is on it, from the top                                                 |
@@ -13,9 +13,10 @@ Every signed-in page is one of three kinds. Start a design by choosing which. Th
 | Many things of one kind    | A list    | The title, a way to add one, a way to find one, the list, then other pages of it |
 | One thing                  | One thing | A way back, its name and state, what can be done to it, its details, its sections |
 | Things set once            | Settings  | A row for each, showing what is saved, and last whatever deletes everything |
+| The workspace as a whole   | An overview | What is waiting for them, then a section for each part of the app: its newest few, and the way to the rest |
 `}</Markdown>
 
-Some things are the same on all three:
+Some things are the same on all four:
 
 - **The title says what the page is**, and the line under it says what it is for, in one sentence.
 - **One main button.** Everything else is quieter. Three or more actions on one thing go in a menu, apart from the one or two people use most.
@@ -37,6 +38,12 @@ Use Items when each thing has a name and perhaps a line about it. Use a Table wh
 The account page is the example in the app.
 
 <Canvas of={Stories.Settings} />
+
+## An overview
+
+The home page is the example in the app. It shows only the parts the person can open, and it only points the way: each section's newest few, and a link to the page where things are done. What is waiting for them, such as an invitation, comes first and can be answered there.
+
+<Canvas of={Stories.AnOverview} />
 
 ## On a phone
 

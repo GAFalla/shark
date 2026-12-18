@@ -1,10 +1,27 @@
 import { expect, sharedUser, signedOut, test } from '../../../playwright/fixtures.ts';
 
-test('shows who is signed in', async ({ page }) => {
+test('the home page is an overview of their workspace, with the way to each part', async ({
+	page
+}) => {
 	await page.goto('/');
 	await expect(
-		page.getByText(`Signed in as ${sharedUser.name} (${sharedUser.email}).`)
+		page.getByRole('heading', { level: 1, name: `${sharedUser.name}'s workspace` })
 	).toBeVisible();
+	await expect(page).toHaveTitle(`${sharedUser.name}'s workspace · shark`);
+
+	const members = page.getByRole('region', { name: 'Members' });
+	await expect(members.getByRole('listitem').filter({ hasText: sharedUser.name })).toContainText(
+		'Owner'
+	);
+	await members.getByRole('link', { name: 'See all members' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible();
+
+	await page.goto('/');
+	await page
+		.getByRole('region', { name: 'Latest notes' })
+		.getByRole('link', { name: 'See all notes' })
+		.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Notes' })).toBeVisible();
 });
 
 test('a user works in a workspace of their own from the start', async ({ page }) => {
@@ -29,9 +46,12 @@ test('the sidebar links to each page and marks the current one', async ({ page }
 	const nav = page.getByRole('navigation', { name: 'Main' });
 	await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
-	await nav.getByRole('link', { name: 'Notes' }).click();
+	await nav.getByRole('link', { name: 'Notes', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
-	await expect(nav.getByRole('link', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
+	await expect(nav.getByRole('link', { name: 'Notes', exact: true })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 	await expect(nav.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
 });
 
@@ -49,10 +69,10 @@ test.describe('on a phone', () => {
 
 	test('the sidebar opens from a button', async ({ page }) => {
 		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Notes' })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Notes', exact: true })).toBeHidden();
 
 		await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
-		await page.getByRole('link', { name: 'Notes' }).click();
+		await page.getByRole('link', { name: 'Notes', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 	});
 });

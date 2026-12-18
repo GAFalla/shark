@@ -72,7 +72,9 @@ test('staff ban someone, who is signed out and cannot sign in until unbanned', a
 		await expect(row).not.toContainText('Sent spam');
 
 		await signIn();
-		await expect(theirPage.getByText(`Signed in as ${account.name}`)).toBeVisible();
+		await expect(
+			theirPage.getByRole('heading', { level: 1, name: `${account.name}'s workspace` })
+		).toBeVisible();
 	} finally {
 		await theirs.close();
 		await deleteUser(account.email);
