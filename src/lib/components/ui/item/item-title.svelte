@@ -14,7 +14,7 @@
 	bind:this={ref}
 	data-slot="item-title"
 	class={cn(
-		'flex w-fit items-center gap-2 text-sm wrap-anywhere leading-snug font-medium underline-offset-4',
+		'flex w-fit items-center gap-2 text-sm leading-snug font-medium wrap-anywhere underline-offset-4',
 		className
 	)}
 	{...restProps}
