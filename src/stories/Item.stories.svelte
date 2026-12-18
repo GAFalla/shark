@@ -61,3 +61,34 @@
 		</div>
 	{/snippet}
 </Story>
+
+<!-- Text is never cut short: someone who cannot read the rest of a note, or the warning under a
+	setting, has no way to find it. Where a skeleton must match, clamp the text there
+	(`line-clamp-2`), with the whole of it a step away. -->
+<Story
+	name="Long text"
+	play={async ({ canvasElement }) => {
+		for (const part of canvasElement.querySelectorAll<HTMLElement>(
+			'[data-slot="item-title"], [data-slot="item-description"]'
+		)) {
+			await expect(part.scrollHeight).toBeLessThanOrEqual(part.clientHeight);
+			await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+		}
+	}}
+>
+	{#snippet template()}
+		<Item.Group class="w-72">
+			<Item.Root variant="outline" role="listitem">
+				<Item.Content>
+					<Item.Title>
+						Bring the projector, the long cable and the spare batteries to the meeting on Thursday
+					</Item.Title>
+					<Item.Description>
+						Your account, your notes and your place in every workspace are deleted. This cannot be
+						undone. https://example.com/a-very-long-address-without-anywhere-to-break-it
+					</Item.Description>
+				</Item.Content>
+			</Item.Root>
+		</Item.Group>
+	{/snippet}
+</Story>
