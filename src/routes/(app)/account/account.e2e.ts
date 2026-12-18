@@ -89,7 +89,11 @@ test('a person renames themselves, changes password and email, then deletes thei
 		await page.getByLabel('Email').fill(newEmail);
 		await page.getByLabel('Password').fill(newPassword);
 		await page.getByRole('button', { name: 'Sign in' }).click();
-		await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+		await expect(
+			page.getByText(
+				'Check your email address and password. If you have forgotten the password, set a new one.'
+			)
+		).toBeVisible();
 	} finally {
 		await deleteUser(account.email);
 		await deleteUser(newEmail);

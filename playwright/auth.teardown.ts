@@ -1,7 +1,7 @@
-import { deleteUser, sharedUser, staffUser, test as teardown } from './fixtures.ts';
+import { deleteTestUsers, test as teardown } from './fixtures.ts';
 
-// Runs once after the tests.
-teardown('remove the shared accounts', async () => {
-	await deleteUser(sharedUser.email);
-	await deleteUser(staffUser.email);
+// Runs once after the tests. Each test deletes the accounts it made, but a run that was stopped
+// partway leaves its accounts behind, so this removes every test account, the shared ones too.
+teardown('remove the test accounts', async () => {
+	await deleteTestUsers();
 });

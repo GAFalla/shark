@@ -58,7 +58,7 @@
 			name: 'Delete the note by Grace Hopper?'
 		});
 		await waitFor(() =>
-			expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+			expect(within(dialog).getByRole('button', { name: 'Go back' })).toHaveFocus()
 		);
 		await userEvent.keyboard('{Enter}');
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

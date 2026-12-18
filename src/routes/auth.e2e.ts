@@ -107,7 +107,11 @@ test.describe('signed out', () => {
 			await page.getByLabel('Email').fill(account.email);
 			await page.getByLabel('Password').fill('not-the-password');
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+			await expect(
+				page.getByText(
+					'Check your email address and password. If you have forgotten the password, set a new one.'
+				)
+			).toBeVisible();
 
 			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
@@ -246,7 +250,11 @@ test.describe('signed out', () => {
 			await page.getByLabel('Email').fill(account.email);
 			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+			await expect(
+				page.getByText(
+					'Check your email address and password. If you have forgotten the password, set a new one.'
+				)
+			).toBeVisible();
 
 			await page.getByLabel('Password').fill(newPassword);
 			await page.getByRole('button', { name: 'Sign in' }).click();
@@ -342,7 +350,11 @@ test.describe('signed out', () => {
 		await page.getByLabel('Password').fill('not-the-password');
 
 		for (let count = 0; count < 5; count++) await attempt();
-		await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+		await expect(
+			page.getByText(
+				'Check your email address and password. If you have forgotten the password, set a new one.'
+			)
+		).toBeVisible();
 		await expect(limited).toBeHidden();
 
 		await attempt();

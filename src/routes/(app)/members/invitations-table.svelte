@@ -20,7 +20,7 @@
 	let confirming = $state(false);
 </script>
 
-<PageSection title={m.invitations_pending_heading()}>
+<PageSection title={m.invitations_sent_heading()}>
 	<Table.Root>
 		<Table.Header>
 			<Table.Row>

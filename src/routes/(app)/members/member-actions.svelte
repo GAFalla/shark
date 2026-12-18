@@ -10,6 +10,7 @@
 		role,
 		otherRoles,
 		canRemove,
+		onlyOwner = false,
 		onChangeRole,
 		onRemove
 	}: {
@@ -19,10 +20,13 @@
 		/** The roles the signed-in user may give them instead. */
 		otherRoles: WorkspaceRole[];
 		canRemove: boolean;
+		/** Their own role, as the only owner: shown switched off, with what would make it possible. */
+		onlyOwner?: boolean;
 		onChangeRole: (role: WorkspaceRole) => unknown;
 		onRemove: () => unknown;
 	} = $props();
 
+	const uid = $props.id();
 	let open = $state(false);
 
 	/** Their role and the ones they may be given, strongest first. */
@@ -52,7 +56,21 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">
-		{#if otherRoles.length}
+		{#if onlyOwner}
+			<DropdownMenu.Group>
+				<DropdownMenu.GroupHeading>{m.members_role_heading()}</DropdownMenu.GroupHeading>
+				<DropdownMenu.RadioGroup value={role}>
+					{#each workspaceRoles as each (each)}
+						<DropdownMenu.RadioItem value={each} disabled aria-describedby="{uid}-blocked">
+							{roleName(each)}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+				<p id="{uid}-blocked" class="max-w-56 px-2 pb-1 text-caption text-muted-foreground">
+					{m.members_own_role_blocked_only_owner()}
+				</p>
+			</DropdownMenu.Group>
+		{:else if otherRoles.length}
 			<DropdownMenu.Group>
 				<DropdownMenu.GroupHeading>{m.members_role_heading()}</DropdownMenu.GroupHeading>
 				<DropdownMenu.RadioGroup value={role} onValueChange={choose}>

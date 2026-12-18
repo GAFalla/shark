@@ -63,7 +63,7 @@ test('staff ban someone, who is signed out and cannot sign in until unbanned', a
 		await theirPage.reload();
 		await expect(theirPage).toHaveURL(/\/sign-in/);
 		await signIn();
-		await expect(theirPage.getByText('This account is suspended.')).toBeVisible();
+		await expect(theirPage.getByText('This account is suspended')).toBeVisible();
 
 		await actions.click();
 		await page.getByRole('menuitem', { name: 'Unban' }).click();

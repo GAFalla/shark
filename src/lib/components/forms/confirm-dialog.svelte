@@ -1,7 +1,7 @@
 <!--
 @component
 Asks before doing something that affects other people or cannot be reversed. Its button names what
-it does, such as "Remove", and "Cancel" has focus. Anything else is done at once, with "Undo" in
+it does, such as "Remove", and "Go back" has focus. Anything else is done at once, with "Undo" in
 its toast (`toastUndo`). To ask for a password or a reason as well, use an Action dialog.
 
 The guide under Patterns/Deleting and undoing says which to use.
@@ -94,7 +94,7 @@ The guide under Patterns/Deleting and undoing says which to use.
 
 {#snippet buttons(props: { type: 'submit' } | { type: 'button'; onclick: () => void })}
 	<AlertDialog.Footer>
-		<AlertDialog.Cancel bind:ref={cancel}>{m.form_cancel()}</AlertDialog.Cancel>
+		<AlertDialog.Cancel bind:ref={cancel}>{m.confirm_go_back()}</AlertDialog.Cancel>
 		<Button {...props} variant="destructive" disabled={busy}>
 			{#if busy}<Spinner role="presentation" aria-hidden="true" />{/if}
 			{confirm}

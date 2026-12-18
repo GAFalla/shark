@@ -161,8 +161,9 @@ describe('members', () => {
 			const adaRow = list.members.find((member) => member.you)!;
 			const bobRow = list.members.find((member) => !member.you)!;
 
-			// Ada is the only owner: she can neither step down nor leave.
-			expect(adaRow).toMatchObject({ otherRoles: [], canRemove: false });
+			// Ada is the only owner: she can neither step down nor leave, and the page says why.
+			expect(adaRow).toMatchObject({ otherRoles: [], canRemove: false, onlyOwner: true });
+			expect(bobRow).toMatchObject({ onlyOwner: false });
 			await expect(
 				workspaces.changeMemberRole(ada, { memberId: adaRow.id, role: 'admin' })
 			).rejects.toBeInstanceOf(ForbiddenError);
@@ -171,6 +172,10 @@ describe('members', () => {
 			expect(await roles(workspaces, ada)).toEqual(['Ada:owner', 'Bob:owner']);
 
 			// With two owners, she can step down.
+			expect((await workspaces.listMembers(ada)).members).toMatchObject([
+				{ name: 'Ada', onlyOwner: false },
+				{ name: 'Bob', onlyOwner: false }
+			]);
 			await workspaces.changeMemberRole(ada, { memberId: adaRow.id, role: 'member' });
 			expect(await roles(workspaces, ada)).toEqual(['Bob:owner', 'Ada:member']);
 

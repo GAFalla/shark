@@ -87,13 +87,15 @@
 	name="The form was refused"
 	play={async ({ canvasElement }) => {
 		await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
-			'Email or password is incorrect.'
+			'Check your email address and password. If you have forgotten the password, set a new one.'
 		);
 	}}
 >
 	{#snippet template()}
 		<div class="grid max-w-sm gap-stack">
-			<p class="text-body text-destructive" role="alert">Email or password is incorrect.</p>
+			<p class="text-body text-destructive" role="alert">
+				Check your email address and password. If you have forgotten the password, set a new one.
+			</p>
 			<FormField label="Email address">
 				{#snippet control(attributes)}
 					<Input {...attributes} type="email" value="ada@example.com" />

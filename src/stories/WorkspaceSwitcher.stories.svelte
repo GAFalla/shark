@@ -96,7 +96,7 @@
 		await userEvent.click(item);
 		const dialog = await screen.findByRole('alertdialog');
 		await waitFor(() => expect(within(dialog).getByText("Leave Ada's workspace?")).toBeVisible());
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
 	}}
 />
 

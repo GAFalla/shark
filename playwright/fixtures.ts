@@ -108,6 +108,16 @@ export async function deleteUser(email: string) {
 	});
 }
 
+/** Deletes every account the tests make: all their addresses start `e2e-`. */
+export async function deleteTestUsers() {
+	await withDatabase(async (sql) => {
+		await sql`delete from "user" where email like 'e2e-%@example.com'`;
+		await sql`delete from organization where not exists (
+			select 1 from member where member.organization_id = organization.id
+		)`;
+	});
+}
+
 /**
  * Adds `count` notes by this person to the workspace they own, "Note 1" the oldest. Their ids date
  * from the past, so they do not push other tests' notes off the first page of the staff list.

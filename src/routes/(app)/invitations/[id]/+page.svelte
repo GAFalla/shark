@@ -2,6 +2,7 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import { goto } from '$app/navigation';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import InvitationCard from '#lib/components/app/invitation-card.svelte';
@@ -30,6 +31,10 @@
 			<InfoIcon />
 			<Alert.Description>{closed}</Alert.Description>
 		</Alert.Root>
+		<!-- Nothing more to do here, so the page offers the way on. -->
+		<div>
+			<Button href={resolve('/(app)')}>{m.invitation_go_home()}</Button>
+		</div>
 	{/if}
 
 	{#if invitation.state === 'open'}
