@@ -43,6 +43,7 @@ test('staff ban someone, who is signed out and cannot sign in until unbanned', a
 		await page.getByLabel('Search by name or email').fill(account.email);
 		await page.getByRole('button', { name: 'Search' }).click();
 		await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(account.email)}`));
+		await expect(page).toHaveTitle(`Users matching “${account.email}” · shark`);
 		const row = page.getByRole('row').filter({ hasText: account.email });
 		const actions = row.getByRole('button', { name: `Actions for ${account.name}` });
 

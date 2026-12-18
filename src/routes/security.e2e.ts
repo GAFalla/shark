@@ -92,7 +92,7 @@ test.describe('signed out', () => {
 		// A form message rendered by the client.
 		await page.goto('/sign-up');
 		await page.getByRole('button', { name: 'Create account' }).click();
-		await expect(page.getByText('Enter your name.')).toBeVisible();
+		await expect(page.locator('form').getByText('Enter your name.')).toBeVisible();
 
 		expect(violations).toEqual([]);
 	});

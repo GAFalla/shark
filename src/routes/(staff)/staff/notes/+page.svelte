@@ -12,7 +12,7 @@
 	const list = $derived(await getAllNotes(pageIn(page.url)));
 </script>
 
-<Page title={m.staff_heading()} description={m.staff_description()}>
+<Page title={m.staff_heading()} description={m.staff_description()} older={!!list.newer}>
 	{#if list.notes.length}
 		<Item.Group class="gap-2">
 			{#each list.notes as note (note.id)}

@@ -252,10 +252,13 @@ test.describe('more notes than fit on a page', () => {
 			await expect(notes).toHaveCount(50);
 			await expect(note('Note 51')).toBeVisible();
 			await expect(newer).toBeHidden();
+			await expect(page).toHaveTitle('Notes · shark');
 
 			// The oldest is alone on the second page. Deleted and undone, they stay on it.
 			await older.click();
 			await expect(page).toHaveURL(/\/notes\?before=/);
+			// The title says which page, and so does a screen reader, which reads it out.
+			await expect(page).toHaveTitle('Notes, older page · shark');
 			await expect(notes).toHaveCount(1);
 			await expect(older).toBeHidden();
 

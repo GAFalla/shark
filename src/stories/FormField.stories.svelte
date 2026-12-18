@@ -1,9 +1,10 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { expect, within } from 'storybook/test';
+	import { expect, userEvent, waitFor, within } from 'storybook/test';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import LeavingAField from './forms/LeavingAField.svelte';
 
 	const { Story } = defineMeta({
 		title: 'Forms/Form field',
@@ -49,6 +50,8 @@
 		await expect(input).toHaveAccessibleDescription(
 			'At least 8 characters. Use at least 8 characters.'
 		);
+		// …it is marked invalid…
+		await expect(input).toHaveAttribute('aria-invalid', 'true');
 		// …and the error does not interrupt as it changes.
 		await expect(canvas.queryByRole('alert')).toBeNull();
 	}}
@@ -61,10 +64,42 @@
 			class="w-72"
 		>
 			{#snippet control(attributes)}
-				<Input {...attributes} type="password" value="short" aria-invalid="true" />
+				<Input {...attributes} type="password" value="short" />
 			{/snippet}
 		</FormField>
 	{/snippet}
+</Story>
+
+<!-- An error that appears as they leave a field is read out once, since they are already in the
+	next field and would not know. While they type in the field, nothing is said: they hear the
+	error when they come back to it. -->
+<Story
+	name="Read out as it is left"
+	tags={['!autodocs']}
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const announced = canvas.getByTestId('announced');
+		await userEvent.click(canvas.getByLabelText('Email'));
+		await userEvent.keyboard('ada');
+		await userEvent.tab();
+		await waitFor(() =>
+			expect(announced).toHaveTextContent('Enter an email address in the form name@example.com.')
+		);
+
+		// Fixed, then wrong again while they type: said beside the field, not read out.
+		announced.textContent = '';
+		await userEvent.click(canvas.getByLabelText('Email'));
+		await userEvent.keyboard('@');
+		await waitFor(() => expect(canvas.getByLabelText('Email')).not.toHaveAttribute('aria-invalid'));
+		await userEvent.keyboard('{Backspace}');
+		await waitFor(() =>
+			expect(canvas.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+		);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expect(announced).toHaveTextContent('');
+	}}
+>
+	{#snippet template()}<LeavingAField />{/snippet}
 </Story>
 
 <Story name="Several errors">

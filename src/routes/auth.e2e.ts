@@ -275,11 +275,13 @@ test.describe('signed out', () => {
 		await page.getByLabel('Email').fill('not-an-email');
 		await page.getByLabel('Password').fill('short');
 		await page.getByRole('button', { name: 'Create account' }).click();
-		await expect(page.getByText('Enter your name.')).toBeVisible();
+		// In the form: the one read out to screen readers is in a live region of its own.
+		const form = page.locator('form');
+		await expect(form.getByText('Enter your name.')).toBeVisible();
 		await expect(
-			page.getByText('Enter an email address in the form name@example.com.')
+			form.getByText('Enter an email address in the form name@example.com.')
 		).toBeVisible();
-		await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
+		await expect(form.getByText('Use at least 8 characters.')).toBeVisible();
 	});
 
 	test('a program is told to sign in with a 401, a browser is sent to the sign-in page', async ({

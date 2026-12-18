@@ -380,6 +380,16 @@ What people see while they wait, and when something fails, depends on what they 
 4. **A skeleton is as tall as what replaces it**, so that nothing moves. Give it the number of rows there usually are. If that varies a lot, put the section last on the page. Clamp text that can be any length, such as a summary, to the lines the skeleton has (`line-clamp-2`). The story of a slow section calls `expectSteadyHeight` (`src/stories/steady-height.ts`), which fails if the two differ.
 5. **A screen designed in Storybook has a story for each state it can be in**: with its usual data, with nothing yet, and, if it has a slow section, loading and failed. `FakeQuery` (`src/stories/fake-query.svelte.ts`) stands in for the query.
 
+### Accessibility
+
+The app aims at WCAG 2.2 AA. Stories check every component with axe in both themes; `src/routes/accessibility.e2e.ts` checks what needs the whole page.
+
+1. **Less motion when it is asked for.** Someone whose system asks for reduced motion gets fades instead of zooms and slides, from one rule in `src/routes/layout.css`: nothing grows, shrinks, slides or turns, except the spinner. A new animation built from tw-animate-css classes is covered by it; one built another way needs adding there.
+2. **A field in error says so to screen readers.** `FormField` marks its control `aria-invalid` and links its errors with `aria-describedby`. An error that appears as someone leaves a field is read out once, through `announce` (`src/lib/announce.ts`) and the live region in the root layout, since they are already in the next field; while they type, nothing is said. Use `announce` only for what nothing else says: a toast or an Alert announces itself.
+3. **The first Tab skips the sidebar.** The app shell starts with a "Skip to content" link, hidden until it has focus, that moves focus to the page (`<main>`), so a keyboard user does not tab through the sidebar on every page.
+4. **The tab's title says where they are**, since a screen reader reads it out as each page loads: a list not on its newest page passes `older` to `Page` ("Notes, older page"), and a searched list passes `search` ("Users matching “ann”").
+5. **Every page meets WCAG 2.2 AA as axe sees it**, in both themes, signed in, signed out and as staff, including targets of at least 24 by 24 pixels (2.5.8). A new page goes in the lists in `src/routes/accessibility.e2e.ts`. Axe cannot judge everything: whether a heading describes its section, or whether an order makes sense, still needs reading.
+
 ### Component catalogue
 
 Every component the shadcn-svelte CLI can add. The ones already in the project are the folders in `src/lib/components/ui/`. Each has a docs page at `https://shadcn-svelte.com/docs/components/<name>.md`; read it before proposing a component you have not used.

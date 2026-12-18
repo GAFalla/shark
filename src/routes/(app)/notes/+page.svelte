@@ -35,6 +35,7 @@
 
 <Page
 	title={m.notes_heading()}
+	older={!!list.newer}
 	description={m.notes_description({ workspace: user.workspace.name })}
 >
 	<form
