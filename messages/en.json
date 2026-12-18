@@ -117,6 +117,7 @@
 	"role_admin": "Admin",
 	"role_member": "Member",
 	"members_heading": "Members",
+	"members_current_heading": "Current members",
 	"members_description": "Everyone who belongs to {workspace}.",
 	"members_column_name": "Name",
 	"members_column_email": "Email",

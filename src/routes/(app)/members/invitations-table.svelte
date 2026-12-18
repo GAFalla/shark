@@ -25,31 +25,28 @@
 		<Table.Header>
 			<Table.Row>
 				<Table.Head>{m.members_column_email()}</Table.Head>
-				<Table.Head>{m.invitations_column_status()}</Table.Head>
+				<Table.Head class="hidden @md:table-cell">{m.invitations_column_status()}</Table.Head>
 				<Table.Head><span class="sr-only">{m.members_column_actions()}</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body {@attach keepFocus()}>
 			{#each invitations as invitation (invitation.id)}
 				<Table.Row>
-					<!-- The role sits under the address, so the table fits a phone without scrolling. -->
+					<!-- The role sits under the address, and on a narrow screen the status too, so the
+						address has the room to stay whole and the table fits a phone without scrolling. -->
 					<Table.Cell class="whitespace-normal">
-						<span class="grid">
-							<span class="font-medium wrap-anywhere">{invitation.email}</span>
-							<span class="text-caption text-muted-foreground">{roleName(invitation.role)}</span>
-						</span>
-					</Table.Cell>
-					<Table.Cell>
 						<span class="grid justify-items-start gap-1">
-							{#if invitation.undeliverable}
-								<Badge variant="destructive">{m.invitations_status_undeliverable()}</Badge>
-							{:else}
-								<Badge variant="secondary">{m.invitations_status_pending()}</Badge>
-							{/if}
-							<span class="text-caption text-muted-foreground">
-								{m.invitations_expires({ date: formatDate(invitation.expiresAt) })}
+							<span class="grid">
+								<span class="font-medium wrap-anywhere">{invitation.email}</span>
+								<span class="text-caption text-muted-foreground">{roleName(invitation.role)}</span>
+							</span>
+							<span class="grid justify-items-start gap-1 @md:hidden">
+								{@render status(invitation)}
 							</span>
 						</span>
+					</Table.Cell>
+					<Table.Cell class="hidden @md:table-cell">
+						<span class="grid justify-items-start gap-1">{@render status(invitation)}</span>
 					</Table.Cell>
 					<Table.Cell class="text-right">
 						{#if invitation.canCancel}
@@ -71,6 +68,17 @@
 		</Table.Body>
 	</Table.Root>
 </PageSection>
+
+{#snippet status(invitation: Invitation)}
+	{#if invitation.undeliverable}
+		<Badge variant="destructive">{m.invitations_status_undeliverable()}</Badge>
+	{:else}
+		<Badge variant="secondary">{m.invitations_status_pending()}</Badge>
+	{/if}
+	<span class="text-caption text-muted-foreground">
+		{m.invitations_expires({ date: formatDate(invitation.expiresAt) })}
+	</span>
+{/snippet}
 
 {#if canceling}
 	{@render cancellation(canceling)}
