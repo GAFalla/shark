@@ -224,7 +224,6 @@
 	"account_delete_title": "Delete your account?",
 	"account_delete_confirm_description": "Enter your password to confirm. This cannot be undone.",
 	"account_delete_confirm": "Delete account",
-	"account_delete_cancel": "Cancel",
 	"account_delete_failed": "Could not delete your account. Try again.",
 	"audit_workspace_created": "{actor} created the workspace {subject}",
 	"audit_invitation_sent": "{actor} invited {subject} with the role {role}",

@@ -87,3 +87,36 @@
 		await expect(name.value()).toBeFalsy();
 	}}
 />
+
+<!-- For what cannot be undone, such as deleting an account: announced as an alert, not closed by a
+	click outside it, and with a red button. -->
+<Story
+	name="Destructive"
+	play={async () => {
+		const open = await screen.findByRole('alertdialog', { name: 'Delete the workspace?' });
+		await expect(within(open).getByRole('button', { name: 'Delete workspace' })).toHaveClass(
+			'text-destructive'
+		);
+		await waitFor(() => expect(within(open).getByRole('button', { name: 'Cancel' })).toBeVisible());
+	}}
+>
+	{#snippet template()}
+		<ActionDialog
+			open
+			destructive
+			form={createWorkspace}
+			schema={createWorkspaceSchema}
+			title="Delete the workspace?"
+			description="Type its name to confirm. Its notes and members go with it, and this cannot be undone."
+			submit="Delete workspace"
+			failed="Could not delete the workspace. Try again."
+			{onsuccess}
+		>
+			<FormField label="Name" issues={name.issues()}>
+				{#snippet control(attributes)}
+					<Input {...attributes} autocomplete="off" {...name.as('text')} />
+				{/snippet}
+			</FormField>
+		</ActionDialog>
+	{/snippet}
+</Story>
