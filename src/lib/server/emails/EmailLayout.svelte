@@ -7,6 +7,7 @@ whatever the app's theme.
 
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import type { Locale } from '#lib/paraglide/runtime.js';
 	import type { EmailContent } from './content.ts';
 	import { fontStack, palette } from './palette.ts';
 
@@ -15,15 +16,31 @@ whatever the app's theme.
 	// element, and the colours are the light theme's as hex (palette.ts). There are no images,
 	// which some mail apps hide.
 
-	let { content, locale }: { content: EmailContent; locale: string } = $props();
+	let { content, locale }: { content: EmailContent; locale: Locale } = $props();
 
 	const paragraph = `margin:0 0 16px;font-size:15px;line-height:24px;color:${palette.text};`;
+
+	/** What the inbox shows beside the subject: the first sentence, not the app's name and the greeting. */
+	const preview = $derived(content.before[0] ?? '');
+
+	// Outlook for Windows ignores max-width, so there the card would be as wide as the window.
+	// These comments give it a table of fixed width instead, which only Outlook reads.
+	const outlookOpen =
+		'<!--[if mso]><table role="presentation" width="560" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->';
+	const outlookClose = '<!--[if mso]></td></tr></table><![endif]-->';
 </script>
 
 <div
 	lang={locale}
 	style="margin:0;padding:24px 12px;background:{palette.page};font-family:{fontStack};"
 >
+	<!-- Hidden: mail apps show it in the inbox, and screen readers skip it. The spaces after it
+		keep the inbox from filling the rest of the preview with the email's first lines. -->
+	<div
+		style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;"
+	>
+		{preview}{'\u00a0\u200c'.repeat(60)}
+	</div>
 	<table
 		role="presentation"
 		width="100%"
@@ -34,6 +51,8 @@ whatever the app's theme.
 		<tbody>
 			<tr>
 				<td align="center">
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- fixed markup for Outlook, nothing from people -->
+					{@html outlookOpen}
 					<table
 						role="presentation"
 						width="100%"
@@ -46,7 +65,7 @@ whatever the app's theme.
 								<td
 									style="padding:24px 32px 0;font-size:18px;font-weight:600;color:{palette.text};"
 								>
-									{m.app_name()}
+									{m.app_name({}, { locale })}
 								</td>
 							</tr>
 							<tr>
@@ -78,7 +97,7 @@ whatever the app's theme.
 										<p
 											style="margin:0 0 16px;font-size:13px;line-height:20px;color:{palette.muted};"
 										>
-											{m.email_link_fallback()}<br />
+											{m.email_link_fallback({}, { locale })}<br />
 											<a
 												href={content.action.url}
 												style="color:{palette.primary};word-break:break-all;"
@@ -94,8 +113,10 @@ whatever the app's theme.
 							</tr>
 						</tbody>
 					</table>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- fixed markup for Outlook, nothing from people -->
+					{@html outlookClose}
 					<p style="margin:16px 0 0;font-size:12px;line-height:18px;color:{palette.muted};">
-						{m.email_footer({ app: m.app_name() })}
+						{m.email_footer({ app: m.app_name({}, { locale }) }, { locale })}
 					</p>
 				</td>
 			</tr>

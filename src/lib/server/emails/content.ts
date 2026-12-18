@@ -1,3 +1,5 @@
+import type { Locale } from '#lib/paraglide/runtime.js';
+
 /**
  * What an email says, in parts, so the same words make both its plain-text and its HTML
  * version (`composeEmail`). Each part is a whole sentence or paragraph from messages/: never
@@ -5,7 +7,7 @@
  */
 export type EmailContent = {
 	/** The language it is written in. */
-	locale: string;
+	locale: Locale;
 	subject: string;
 	/** "Hello Ada," */
 	greeting: string;
