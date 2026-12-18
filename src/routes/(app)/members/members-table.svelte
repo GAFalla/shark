@@ -90,12 +90,13 @@
 					<Badge variant={roleBadge[member.role]}>{roleName(member.role)}</Badge>
 				</Table.Cell>
 				<Table.Cell class="text-right">
-					{#if member.otherRoles.length || member.canRemove}
+					{#if member.otherRoles.length || member.canRemove || member.onlyOwner}
 						<MemberActions
 							name={member.name}
 							role={member.role}
 							otherRoles={member.otherRoles}
 							canRemove={member.canRemove}
+							onlyOwner={member.onlyOwner}
 							onChangeRole={(role: WorkspaceRole) => changeRole(member, role)}
 							onRemove={() => confirmRemoval(member)}
 						/>

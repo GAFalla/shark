@@ -51,6 +51,18 @@ test('someone without an account is invited, signs up, joins, and is managed', a
 
 	try {
 		await signUpAndConfirm(page, owner);
+
+		// As the only owner, they cannot give up the role yet, and the menu says what would change that.
+		await page.goto('/members');
+		await page.getByRole('button', { name: `Actions for ${owner.name}` }).click();
+		const ownRoles = page.getByRole('group', { name: 'Role' }).getByRole('menuitemradio');
+		await expect(ownRoles).toHaveCount(3);
+		for (const each of await ownRoles.all()) await expect(each).toBeDisabled();
+		await expect(page.getByRole('menu')).toContainText(
+			'You are the only owner. Make someone else an owner first.'
+		);
+		await page.keyboard.press('Escape');
+
 		await invite(page, invitee.email, 'Admin');
 		// The form is ready for the next invitation: empty, and back to the usual role.
 		await expect(page.getByLabel('Email')).toHaveValue('');
@@ -97,8 +109,13 @@ test('someone without an account is invited, signs up, joins, and is managed', a
 		await other.page.getByRole('button', { name: `Actions for ${invitee.name}` }).click();
 		await other.page.getByRole('menuitemradio', { name: 'Member' }).click();
 		const givingUp = other.page.getByRole('alertdialog', { name: 'Give up the role Admin?' });
-		await givingUp.getByRole('button', { name: 'Cancel' }).click();
+		await givingUp.getByRole('button', { name: 'Go back' }).click();
 		await expect(givingUp).toBeHidden();
+
+		// The invitation's own page now says it is answered, and offers the way on.
+		await other.page.goto(link);
+		await expect(other.page.getByText('You have accepted this invitation.')).toBeVisible();
+		await expect(other.page.getByRole('link', { name: 'Go to the home page' })).toBeVisible();
 
 		// The owner sees them as a member, makes them a plain member, then removes them.
 		await page.goto('/members');

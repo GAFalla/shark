@@ -45,7 +45,9 @@ export function makeListMembers({
 					otherRoles: workspaceRoles.filter(
 						(to) => to !== role && canChangeRole(actor, member, to, owners)
 					),
-					canRemove: canRemoveMember(actor, member, owners)
+					canRemove: canRemoveMember(actor, member, owners),
+					/** Their own role, which they cannot give up until someone else is an owner. */
+					onlyOwner: userId === actor.id && role === 'owner' && owners === 1
 				};
 			}),
 			invitations: invitations.map((invitation) => ({

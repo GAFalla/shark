@@ -57,7 +57,7 @@
 	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		await ask(canvasElement);
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Go back' })).toHaveFocus());
 	}}
 >
 	{#snippet template()}{@render leaving()}{/snippet}
@@ -92,7 +92,7 @@
 			expect(screen.getByText('Could not leave the workspace. Try again.')).toBeVisible()
 		);
 		await expect(leave).toBeEnabled();
-		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	}}
 >
