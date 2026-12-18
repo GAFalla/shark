@@ -47,6 +47,33 @@
 />
 
 <Story
+	name="Reset password"
+	args={{ content: emails.resetPassword({ name: 'Ada' }, url, 'en'), locale: 'en' }}
+/>
+
+<!-- Sent instead of a confirmation when someone signs up with an address that has an account,
+	so the sign-up form can answer the same way whether or not it does. -->
+<Story
+	name="Already has an account"
+	args={{ content: emails.existingAccount({ name: 'Ada' }, url, 'en'), locale: 'en' }}
+/>
+
+<!-- Changing the address, step one: the current address approves the change. -->
+<Story
+	name="Approve an email change"
+	args={{
+		content: emails.approveEmailChange({ name: 'Ada' }, 'ada@new.example.com', url, 'en'),
+		locale: 'en'
+	}}
+/>
+
+<!-- Changing the address, step two: the new address confirms it is theirs. -->
+<Story
+	name="Confirm a new email address"
+	args={{ content: emails.confirmNewEmail({ name: 'Ada' }, url, 'en'), locale: 'en' }}
+/>
+
+<Story
 	name="Password changed"
 	args={{
 		content: emails.passwordChanged({ name: 'Ada' }, '7 December 2026 at 09:30 UTC', url, 'en'),
