@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import { toast } from 'svelte-sonner';
@@ -45,7 +46,7 @@
 		await waitFor(() =>
 			expect(screen.getByText('Could not add the note. Try again.')).toBeVisible()
 		);
-		await expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
+		await expect(screen.getByRole('button', { name: m.toast_close() })).toBeVisible();
 	}}
 >
 	{#snippet template()}

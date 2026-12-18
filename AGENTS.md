@@ -69,6 +69,10 @@ Text goes through Paraglide (`messages/`). The app ships in English only; a proj
    - A failure says what did not happen, then what to do: "Could not add the note. Try again."
    - A button names what it does, with the same verb as the question it answers ("Remove", not "Yes"). Write "select" or "choose", never "click" or "tap", which belong to one kind of device.
    - A code is for quoting, not for reading: an error page leads with what happened and what to do, and puts the code and any reference after, in small print.
+8. **A test takes the app's text from `m`, unless the words are what it checks.** A unit test or a story that needs text the app writes, only to find something or to compare what came back (a button to press, a field's error, a toast, an email's lines), reads it from the message: `getByRole('button', { name: m.confirm_go_back() })`. A change of wording then changes one file. Three kinds of test write the words out instead:
+   - **End-to-end tests**, which walk through a task as someone would, reading what is on the screen. They are the check that people see the words meant for them: a test that read `m` would pass on a wrong key or an empty message.
+   - **Tests about the words themselves**, such as `src/messages.spec.ts`.
+   - **Text a story makes up and passes in**, such as a dialog's `confirm="Leave"` or the options of a Radio Group demo. It is the story's data, not the app's text, and stays where the story's markup can show it.
 
 ## Architecture
 

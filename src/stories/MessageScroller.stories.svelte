@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 	import * as Bubble from '#lib/components/ui/bubble/index.js';
@@ -126,7 +127,7 @@
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		// The viewport is a named region that can be focused and scrolled with the keyboard.
-		const viewport = canvas.getByRole('region', { name: 'Messages' });
+		const viewport = canvas.getByRole('region', { name: m.ui_message_scroller_label() });
 		await expect(viewport).toHaveAttribute('tabindex', '0');
 		// The transcript is a log: a screen reader announces rows as they are added.
 		const log = within(viewport).getByRole('log');
@@ -194,7 +195,7 @@
 		await waitFor(() => expect(within(log).getByText(thread[7].text)).toBeInTheDocument());
 		await expect(log).toHaveAttribute('aria-busy', 'false');
 		// The new turn settles near the top of the viewport, with the reply below it.
-		const viewport = canvas.getByRole('region', { name: 'Messages' });
+		const viewport = canvas.getByRole('region', { name: m.ui_message_scroller_label() });
 		const question = within(log).getByText(thread[6].text);
 		await waitFor(() => expect(nearTop(question, viewport)).toBe(true));
 	}}
@@ -291,7 +292,7 @@
 	name="Loading earlier messages"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const viewport = canvas.getByRole('region', { name: 'Messages' });
+		const viewport = canvas.getByRole('region', { name: m.ui_message_scroller_label() });
 		await waitFor(() => expect(atEdge(viewport, 'end')).toBe(true));
 		// The reader scrolls up to the oldest loaded message and asks for more.
 		// The scroller notes the reader's place when it hears of the scroll. A browser reports one a

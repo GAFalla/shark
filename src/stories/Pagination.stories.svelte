@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, userEvent, within } from 'storybook/test';
 	import * as Pagination from '#lib/components/ui/pagination/index.js';
@@ -16,7 +17,7 @@
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('button', { name: /5/ })).toHaveAttribute('aria-current', 'page');
 
-		const next = canvas.getByRole('button', { name: 'Go to next page' });
+		const next = canvas.getByRole('button', { name: m.ui_pagination_next_label() });
 		await expect(getComputedStyle(next).cursor).toBe('pointer');
 		await userEvent.click(next);
 		await expect(canvas.getByRole('button', { name: /6/ })).toHaveAttribute('aria-current', 'page');
@@ -81,9 +82,9 @@
 	name="Previous and next only"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const previous = canvas.getByRole('button', { name: 'Go to previous page' });
+		const previous = canvas.getByRole('button', { name: m.ui_pagination_previous_label() });
 		await expect(previous).toBeDisabled();
-		await userEvent.click(canvas.getByRole('button', { name: 'Go to next page' }));
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_pagination_next_label() }));
 		await expect(previous).toBeEnabled();
 	}}
 >

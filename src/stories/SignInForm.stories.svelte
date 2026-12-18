@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { ComponentProps } from 'svelte';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, userEvent, within } from 'storybook/test';
@@ -30,11 +31,9 @@
 	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.type(canvas.getByLabelText('Email'), 'not-an-email');
-		await userEvent.click(canvas.getByRole('button', { name: 'Sign in' }));
-		await expect(
-			await canvas.findByText('Enter an email address in the form name@example.com.')
-		).toBeVisible();
-		await expect(await canvas.findByText('Enter your password.')).toBeVisible();
+		await userEvent.type(canvas.getByLabelText(m.field_email()), 'not-an-email');
+		await userEvent.click(canvas.getByRole('button', { name: m.sign_in_submit() }));
+		await expect(await canvas.findByText(m.email_invalid())).toBeVisible();
+		await expect(await canvas.findByText(m.password_required())).toBeVisible();
 	}}
 />

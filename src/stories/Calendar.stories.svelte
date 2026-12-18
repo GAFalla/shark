@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { CalendarDate, type DateValue } from '@internationalized/date';
 	import { expect, userEvent, within } from 'storybook/test';
@@ -33,7 +34,9 @@
 		// The calendar is as wide as its days, however wide its container, so the arrows sit over them.
 		// The last day of a week: a Sunday, since British weeks start on Monday.
 		const sunday = canvas.getByRole('button', { name: /15 March 2026/ }).getBoundingClientRect();
-		const arrow = canvas.getByRole('button', { name: 'Next' }).getBoundingClientRect();
+		const arrow = canvas
+			.getByRole('button', { name: m.ui_calendar_next() })
+			.getBoundingClientRect();
 		await expect(Math.abs(arrow.right - sunday.right)).toBeLessThanOrEqual(1);
 
 		const day = canvas.getByRole('button', { name: /20 March 2026/ });
@@ -41,7 +44,7 @@
 		await userEvent.click(day);
 		await expect(day).toHaveAttribute('data-selected');
 
-		const next = canvas.getByRole('button', { name: 'Next' });
+		const next = canvas.getByRole('button', { name: m.ui_calendar_next() });
 		await expect(getComputedStyle(next).cursor).toBe('pointer');
 		await userEvent.click(next);
 		await expect(canvas.getByText('April 2026')).toBeVisible();

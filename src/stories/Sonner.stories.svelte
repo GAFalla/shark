@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import { toast } from 'svelte-sonner';
@@ -43,7 +44,7 @@
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole('button', { name: 'Fail' }));
 		await waitFor(() => expect(screen.getByText(/K7Q2-M9XD/)).toBeVisible());
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+		await userEvent.click(screen.getByRole('button', { name: m.toast_close() }));
 		await waitFor(() => expect(screen.queryByText(/K7Q2-M9XD/)).toBeNull());
 	}}
 >
@@ -69,7 +70,7 @@
 	name="With Undo"
 	play={async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Delete' }));
-		const undo = await screen.findByRole('button', { name: 'Undo' });
+		const undo = await screen.findByRole('button', { name: m.undo() });
 		await waitFor(() => expect(undo).toBeVisible());
 		await userEvent.click(undo);
 		await waitFor(() => expect(screen.getByText('Note put back')).toBeVisible());

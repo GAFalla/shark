@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { newErrorReference } from '#lib/error-reference.ts';
 import { log } from '#lib/server/log.ts';
 import { reportUnexpectedError } from './unexpected-error.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -14,7 +15,7 @@ describe('an unexpected error', () => {
 
 		expect(shown).toMatchObject({
 			status: 500,
-			message: 'Something went wrong on our side. Try again in a moment.'
+			message: m.error_unexpected()
 		});
 		expect(shown.reference).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
 		expect(shown.message).not.toContain('notes');

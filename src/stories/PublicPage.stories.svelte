@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, waitFor, within } from 'storybook/test';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -21,7 +22,7 @@
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
-		await waitFor(() => expect(document.title).toBe('Check your email · shark'));
+		await waitFor(() => expect(document.title).toBe(m.page_title({ page: 'Check your email' })));
 	}}
 >
 	{#snippet template()}

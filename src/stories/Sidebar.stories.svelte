@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, userEvent, within } from 'storybook/test';
 	import HouseIcon from '@lucide/svelte/icons/house';
@@ -19,8 +20,8 @@
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
 		// The trigger collapses the sidebar and brings it back.
-		await userEvent.click(canvas.getByRole('button', { name: 'Toggle Sidebar' }));
-		await userEvent.click(canvas.getByRole('button', { name: 'Toggle Sidebar' }));
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_sidebar_toggle() }));
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_sidebar_toggle() }));
 		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
 	}}
 >

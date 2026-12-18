@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { tick } from 'svelte';
 	import { expect, userEvent, waitFor, within } from 'storybook/test';
@@ -53,7 +54,9 @@
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('heading', { name: 'Open tasks' })).toBeVisible();
-		await expect(canvas.getByRole('status')).toHaveTextContent('Loading "Open tasks"');
+		await expect(canvas.getByRole('status')).toHaveTextContent(
+			m.section_loading({ section: 'Open tasks' })
+		);
 		// The skeleton says nothing to a screen reader: the status does.
 		await expect(canvas.queryByRole('list')).toBeNull();
 	}}
@@ -80,7 +83,9 @@
 		failed.reset();
 		failed.fail(unexpected);
 		await waitFor(() =>
-			expect(canvas.getByRole('status')).toHaveTextContent('Could not load "Open tasks"')
+			expect(canvas.getByRole('status')).toHaveTextContent(
+				m.section_failed({ section: 'Open tasks' })
+			)
 		);
 		await expect(canvas.getByText(/quote the reference K7Q2-M9XD/)).toBeVisible();
 	}}
@@ -97,9 +102,9 @@
 		const canvas = within(canvasElement);
 		failed.reset();
 		failed.fail(unexpected);
-		await userEvent.click(await canvas.findByRole('button', { name: 'Try again' }));
+		await userEvent.click(await canvas.findByRole('button', { name: m.section_retry() }));
 		await expect(failed.loading).toBe(true);
-		await expect(canvas.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect(canvas.getByRole('button', { name: m.section_retry() })).toBeVisible();
 		failed.succeed(january);
 		await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(3));
 		await waitFor(() => expect(canvas.getByRole('region', { name: 'Open tasks' })).toHaveFocus());
@@ -120,7 +125,7 @@
 		const before = section.getBoundingClientRect().height;
 
 		void updating.refresh();
-		await waitFor(() => expect(canvas.getByText('Updating…')).toBeVisible());
+		await waitFor(() => expect(canvas.getByText(m.section_updating())).toBeVisible());
 		// What was there stays, and nothing moves.
 		await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
 		await expect(section.getBoundingClientRect().height).toBe(before);
@@ -137,12 +142,10 @@
 		updateFailed.succeed(january);
 		updateFailed.fail({ status: 502, message: 'Bad Gateway' });
 		await waitFor(() =>
-			expect(canvas.getByRole('status')).toHaveTextContent(
-				'Could not update. This may be out of date.'
-			)
+			expect(canvas.getByRole('status')).toHaveTextContent(m.section_update_failed())
 		);
 		await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
-		await expect(canvas.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect(canvas.getByRole('button', { name: m.section_retry() })).toBeVisible();
 		// Text from a proxy in front of the app is not shown.
 		await expect(canvas.queryByText(/Bad Gateway/)).toBeNull();
 	}}
@@ -162,12 +165,12 @@
 		await waitFor(() => expect(canvas.getByText('Order more tape')).toBeVisible());
 
 		month = 'february';
-		await waitFor(() => expect(canvas.getByText('Updating…')).toBeVisible());
+		await waitFor(() => expect(canvas.getByText(m.section_updating())).toBeVisible());
 		await expect(canvas.getByText('Order more tape')).toBeVisible();
 
 		months.february.fail(unexpected);
 		await waitFor(() => expect(canvas.queryByText('Order more tape')).toBeNull());
-		await expect(canvas.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect(canvas.getByRole('button', { name: m.section_retry() })).toBeVisible();
 
 		months.february.succeed(february);
 		await waitFor(() => expect(canvas.getByText('Reply to Ada')).toBeVisible());

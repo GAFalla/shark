@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 	import ActionDialog from '#lib/components/forms/action-dialog.svelte';
@@ -51,7 +52,9 @@
 		// The submit button stays enabled whatever the form holds.
 		await expect(within(open).getByRole('button', { name: 'Create workspace' })).toBeEnabled();
 		// The dialog fades in, so wait for the open animation to finish.
-		await waitFor(() => expect(within(open).getByRole('button', { name: 'Cancel' })).toBeVisible());
+		await waitFor(() =>
+			expect(within(open).getByRole('button', { name: m.form_cancel() })).toBeVisible()
+		);
 	}}
 />
 
@@ -63,7 +66,7 @@
 		await userEvent.click(within(open).getByRole('button', { name: 'Create workspace' }));
 		// It stays open, says what is wrong and takes them to the field.
 		// The dialog may still be fading in, so wait for the message to show.
-		const message = await within(open).findByText('Give the workspace a name.');
+		const message = await within(open).findByText(m.workspace_name_required());
 		await waitFor(() => expect(message).toBeVisible());
 		await waitFor(() => expect(within(open).getByLabelText('Name')).toHaveFocus());
 		await expect(onsuccess).not.toHaveBeenCalled();
@@ -82,7 +85,7 @@
 		await userEvent.type(within(open).getByLabelText('Name'), 'Side project');
 		await expect(name.value()).toBe('Side project');
 
-		await userEvent.click(within(open).getByRole('button', { name: 'Cancel' }));
+		await userEvent.click(within(open).getByRole('button', { name: m.form_cancel() }));
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 		await expect(name.value()).toBeFalsy();
 	}}
@@ -97,7 +100,9 @@
 		await expect(within(open).getByRole('button', { name: 'Delete workspace' })).toHaveClass(
 			'text-destructive'
 		);
-		await waitFor(() => expect(within(open).getByRole('button', { name: 'Cancel' })).toBeVisible());
+		await waitFor(() =>
+			expect(within(open).getByRole('button', { name: m.form_cancel() })).toBeVisible()
+		);
 	}}
 >
 	{#snippet template()}

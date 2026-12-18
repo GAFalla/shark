@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { EmailContent } from '#lib/server/email.ts';
 import type { UserId } from '#lib/server/shared/ids.ts';
 import { makeSmtpAccountMailer } from './smtp-account-mailer.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 // The real email content, with the sending replaced: the use case tests use a fake mailer, so
 // this is where a mistake in writing the email shows.
@@ -24,9 +25,9 @@ describe('the password-changed email', () => {
 
 		const [to, content] = deliverEmail.mock.calls[0] as [string, EmailContent];
 		expect(to).toBe('ada@example.com');
-		expect(content.subject).toBe('Your password was changed');
+		expect(content.subject).toBe(m.email_password_changed_subject());
 		expect(content.locale).toBe('en');
-		expect(content.greeting).toBe('Hello Ada,');
+		expect(content.greeting).toBe(m.email_greeting({ name: 'Ada' }));
 		expect(content.before[0]).toContain('7 December 2026');
 		expect(content.before[0]).toContain('9:30');
 		expect(content.before[0]).toContain('UTC');

@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
@@ -76,7 +77,7 @@
 	}}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
+		await expect(canvas.getByRole('status', { name: m.loading() })).toBeVisible();
 		await expect(canvas.getByRole('heading', { name: 'Notes' })).toBeVisible();
 	}}
 >

@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, within } from 'storybook/test';
 	import EmailLayout from '#lib/server/emails/EmailLayout.svelte';
@@ -32,7 +33,7 @@
 	}}
 	play={async ({ canvasElement }) => {
 		const email = within(canvasElement);
-		await expect(email.getByRole('link', { name: 'Answer the invitation' })).toHaveAttribute(
+		await expect(email.getByRole('link', { name: m.email_invitation_action() })).toHaveAttribute(
 			'href',
 			url
 		);
