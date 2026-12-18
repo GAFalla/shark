@@ -1,4 +1,7 @@
 <script lang="ts">
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import PublicPage from '#lib/components/page/public-page.svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
@@ -20,18 +23,9 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{m.page_title({ page: m.reset_password_heading() })}</title>
-</svelte:head>
-
-<main class="flex min-h-dvh items-center justify-center p-gutter">
-	<Card.Root class="w-full max-w-sm">
-		<Card.Header>
-			<h1 class="text-heading">{m.reset_password_heading()}</h1>
-			<Card.Description>
-				{m.reset_password_description()}
-			</Card.Description>
-		</Card.Header>
+<PublicPage title={m.reset_password_heading()} description={m.reset_password_description()}>
+	<!-- Without the code from the email, the form can only fail: say so first. -->
+	{#if linkToken}
 		<form
 			{...resetPassword}
 			{@attach formValidation(resetPassword, resetPasswordSchema)}
@@ -74,5 +68,15 @@
 				</p>
 			</Card.Footer>
 		</form>
-	</Card.Root>
-</main>
+	{:else}
+		<Card.Content>
+			<Alert.Root role="alert">
+				<CircleAlertIcon />
+				<Alert.Description>{m.reset_password_link_incomplete()}</Alert.Description>
+			</Alert.Root>
+		</Card.Content>
+		<Card.Footer>
+			<Button href={resolve('/(public)/forgot-password')}>{m.reset_password_ask_again()}</Button>
+		</Card.Footer>
+	{/if}
+</PublicPage>

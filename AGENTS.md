@@ -249,7 +249,7 @@ Import components with the `#lib` alias, for example `import { Button } from '#l
 
 Signed-in pages share one layout: a sidebar with the page links and the account menu, from `src/lib/components/app/app-shell.svelte`.
 
-- **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(staff)/` for staff), and gets an entry in `src/lib/server/page-permissions.ts`. The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell.
+- **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(staff)/` for staff), and gets an entry in `src/lib/server/page-permissions.ts`. The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell: each is a `PublicPage` ("Page layouts" rule 8).
 - **A page renders its content only, inside a `Page`** (`src/lib/components/page/page.svelte`), which sets its title, width and padding: see "Page layouts" below. Do not add a `<main>`, a full-height wrapper or a centred Card.
 - **The sidebar's header is the workspace switcher** (`src/lib/components/app/workspace-switcher.svelte`): it lists the user's workspaces and offers "New workspace" unless `usersMayCreateWorkspaces` (`src/lib/server/workspaces/domain/workspace-policy.ts`) is false. Switching or creating a workspace reloads every query on the page.
 - **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte` with its section. A link shows only to those who may open its section (`sections` from `getUser`, `openableSections` in `src/lib/server/page-permissions.ts`), so a page members cannot open is not offered to them.
@@ -275,13 +275,14 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 
 ### Page layouts
 
-Every signed-in page is one of three kinds, and starts by choosing which. The "Page layouts" page in Storybook (`src/stories/PageLayouts.mdx`) shows each, on a computer and on a phone. `src/page-layouts.spec.ts` enforces rule 1.
+Every signed-in page is one of four kinds, and starts by choosing which. The "Page layouts" page in Storybook (`src/stories/PageLayouts.mdx`) shows each, on a computer and on a phone. `src/page-layouts.spec.ts` enforces rules 1 and 8.
 
-| The page is about       | Use       | What is on it, from the top                                                                           |
-| ----------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| Many things of one kind | A list    | The title, a way to add one, a way to find one, the list, then other pages of it                      |
-| One thing               | One thing | A way back, its name and state, what can be done to it, its details, a section for what belongs to it |
-| Things set once         | Settings  | A row for each, showing what is saved, and last whatever deletes everything                           |
+| The page is about        | Use         | What is on it, from the top                                                                                |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| Many things of one kind  | A list      | The title, a way to add one, a way to find one, the list, then other pages of it                           |
+| One thing                | One thing   | A way back, its name and state, what can be done to it, its details, a section for what belongs to it      |
+| Things set once          | Settings    | A row for each, showing what is saved, and last whatever deletes everything                                |
+| The workspace as a whole | An overview | What is waiting for them, then a section for each part of the app: its newest few, and the way to the rest |
 
 1. **Everything on the page goes inside `<Page title={…}>`**, which writes the `<h1>` and the tab's title. `description` says what the page is for, in one sentence. A page about one thing also takes `back` (its list, which the link returns to as it was last seen, page and search included), `status` (a Badge) and `actions`.
 2. **One `default` button in a view**; the rest are quieter. When one thing has more than three actions, the one or two used most are buttons and the rest go in a Dropdown menu.
@@ -289,6 +290,8 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 4. **One column, in the same order on every screen.** A page arranges itself by the room it has, not by the screen's width, since the sidebar takes some of it: use container variants (`@md:`), which `Page` sets up, rather than `md:`.
 5. **Nothing scrolls sideways on a phone.** A table keeps two or three columns there and puts the rest under the name, as `members-table.svelte` does.
 6. **`width="wide"` is for a table of five columns or more.** Lines of text get hard to read.
+7. **An overview only points the way.** The home page (`src/routes/(app)/+page.svelte`) is the one overview: its title is the workspace's name, what is waiting for them (an invitation) comes first and can be answered there, then a `PageSection` for each part of the app they can open (`sections` from `getUser`), with a few of it (the newest three, where it has an order) and a "See all …" button to its page, where things are done. It calls the same queries as those pages, for their newest page, so each is loaded once. A new part of the app adds its section there.
+8. **A page people see signed out is a `PublicPage`** (`src/lib/components/page/public-page.svelte`): one card in the middle of the screen, its `title` the heading and the tab's title, and a `notice` above it for something true of the page, such as why they were sent there. Its content is a `Card.Content` and a `Card.Footer`, inside a form if there is one. The sign-in and sign-up forms are only the form, so the page draws the card.
 
 ### Deleting and undoing
 
@@ -296,7 +299,7 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 
 1. **Done at once**: the change shows straight away (`withOverride`), and once the server has saved it, `toastUndo` (`src/lib/toast-undo.ts`) says so with an "Undo" button. It stays until it is closed or the next "Undo" takes its place, never on a timer: a timer is a race that people using a keyboard, a screen reader or a switch can lose (WCAG 2.2.1). Once undone, the answer takes the toast's place.
 2. **Undo needs the server to have kept it.** Deleting sets a time on the row (`deleted_at`) instead of removing it, every query leaves such rows out, a `restore-…` command clears the time, and a job in `src/lib/server/clean-up.ts` deletes them for good after an hour. `src/lib/server/notes/` is the example. Keep only what its owner deleted: what someone else took down is deleted at once, so that they cannot bring it back.
-3. **Asking first** is a `ConfirmDialog` (`src/lib/components/forms/confirm-dialog.svelte`). Its title is a question naming the thing or the person, its text says what will happen and whether it can be put right, and its button repeats the question's verb, never "Yes" or "OK". Pass `updates` when the result is predictable and the dialog closes at once; without it, the dialog waits for the answer with a spinner. If it needs something typed, such as a reason, use an `ActionDialog`.
+3. **Asking first** is a `ConfirmDialog` (`src/lib/components/forms/confirm-dialog.svelte`). Its title is a question naming the thing or the person, its text says what will happen and whether it can be put right, and its button repeats the question's verb, never "Yes" or "OK". Pass `updates` when the result is predictable and the dialog closes at once; without it, the dialog waits for the answer with a spinner. If it needs something typed, such as a reason or a password, use an `ActionDialog`, with `destructive` when it cannot be undone: it stays open with what was typed if it fails.
 4. **Deleting an account, or anything with everything in it, also asks for the password.**
 5. **A change they can simply change back**, such as a theme or someone else's role, happens at once with a plain toast. Giving up a role or access of their own asks, because only someone else can give it back.
 6. **Focus stays where the row was.** When a row goes, the button that had focus goes with it, and the browser drops focus to the start of the page. Put `{@attach keepFocus()}` (`src/lib/keep-focus.ts`) on every list whose rows can be removed, an `Item.Group` or a `Table.Body`: focus moves to the same button in the next row, or to the heading once the list is empty, and a `ConfirmDialog` that removed the row hands focus there as it closes. After "Undo", put focus back on what returned: give each row `data-row={id}`, and pass `restored: () => focusWhenBack(id)` to `toastUndo`.
@@ -351,7 +354,7 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 
 ### Things people cannot do
 
-**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
+**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent, and then on a button without a `Spinner` to say so, unless it is listed there with the reason it needs none.
 
 1. **Not for their role: nothing.** No button, menu item or sidebar link for what their role never allows, such as a member removing someone. The query says what to offer (`canRemove`, from the domain's policy), and the page shows only that. A reason such as "Only admins can do this" tells them nothing they can act on.
 2. **Not yet: switched off, with the reason.** When something else has to change first, such as making someone else an owner before leaving, the control stays in its place, switched off, and the reason beside it says what would make it possible: "Make someone else an owner first", not "You cannot do this". Link the reason to the control with `aria-describedby`, so a screen reader reads it with the control. `delete-account.svelte` and the workspace switcher's "Leave workspace" are the examples.

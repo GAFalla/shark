@@ -104,7 +104,9 @@ test('deleting an account forgets what was typed, for whoever uses the tab next'
 		email: `e2e-account-deleted-${crypto.randomUUID()}@example.com`,
 		password: 'correct-horse-battery'
 	};
-	const notes = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes' });
+	const notes = page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('link', { name: 'Notes', exact: true });
 
 	try {
 		await signUpAndConfirm(page, account);

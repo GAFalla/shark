@@ -14,3 +14,13 @@ export const invitedRoles = ['admin', 'member'] as const satisfies WorkspaceRole
 export function roleName(role: WorkspaceRole) {
 	return { owner: m.role_owner, admin: m.role_admin, member: m.role_member }[role]();
 }
+
+/**
+ * Each role's Badge, the same on every page ("Status and colour" in AGENTS.md): filled for the
+ * strongest, grey for one worth noticing, outlined for the usual.
+ */
+export const roleBadge = {
+	owner: 'default',
+	admin: 'secondary',
+	member: 'outline'
+} as const satisfies Record<WorkspaceRole, 'default' | 'secondary' | 'outline'>;

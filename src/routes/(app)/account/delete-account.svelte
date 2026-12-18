@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { toastFailure } from '#lib/toast-failure.ts';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
-	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import ActionDialog from '#lib/components/forms/action-dialog.svelte';
 	import FormField from '#lib/components/forms/form-field.svelte';
-	import { formValidation } from '#lib/form-validation.svelte.ts';
 	import { formatList } from '#lib/format.ts';
 	import { deleteAccount } from './account.remote.ts';
 	import { deleteAccountSchema } from './account.schema.ts';
@@ -56,38 +53,22 @@
 	</Item.Actions>
 </Item.Root>
 
-<AlertDialog.Root bind:open={confirming}>
-	<AlertDialog.Content>
-		<AlertDialog.Header>
-			<AlertDialog.Title>{m.account_delete_title()}</AlertDialog.Title>
-			<AlertDialog.Description>{m.account_delete_confirm_description()}</AlertDialog.Description>
-		</AlertDialog.Header>
-		<form
-			{...deleteAccount.enhance(async (form) => {
-				try {
-					// On success the server signs them out and sends them to the sign-in page.
-					await form.submit();
-				} catch (caught) {
-					confirming = false;
-					toastFailure(m.account_delete_failed(), caught);
-				}
-			})}
-			{@attach formValidation(deleteAccount, deleteAccountSchema)}
-			novalidate
-			class="grid gap-stack"
-		>
-			<FormField label={m.field_password()} issues={_password.issues()}>
-				{#snippet control(attributes)}
-					<Input {...attributes} autocomplete="current-password" {..._password.as('password')} />
-				{/snippet}
-			</FormField>
-			<AlertDialog.Footer>
-				<AlertDialog.Cancel>{m.account_delete_cancel()}</AlertDialog.Cancel>
-				<Button type="submit" variant="destructive" disabled={!!deleteAccount.pending}>
-					{#if deleteAccount.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
-					{m.account_delete_confirm()}
-				</Button>
-			</AlertDialog.Footer>
-		</form>
-	</AlertDialog.Content>
-</AlertDialog.Root>
+<!-- Asks for the password, and stays open with it if the deletion fails. On success the server
+	signs them out and sends them to the sign-in page. -->
+<ActionDialog
+	bind:open={confirming}
+	destructive
+	form={deleteAccount}
+	schema={deleteAccountSchema}
+	title={m.account_delete_title()}
+	description={m.account_delete_confirm_description()}
+	submit={m.account_delete_confirm()}
+	failed={m.account_delete_failed()}
+	onsuccess={() => {}}
+>
+	<FormField label={m.field_password()} issues={_password.issues()}>
+		{#snippet control(attributes)}
+			<Input {...attributes} autocomplete="current-password" {..._password.as('password')} />
+		{/snippet}
+	</FormField>
+</ActionDialog>

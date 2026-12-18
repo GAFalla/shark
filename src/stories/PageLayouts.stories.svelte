@@ -13,7 +13,7 @@
 	import * as Item from '#lib/components/ui/item/index.js';
 
 	/**
-	 * The three kinds of page the app is made of, and how each is arranged on a computer and on a
+	 * The four kinds of page the app is made of, and how each is arranged on a computer and on a
 	 * phone. The guide on this page says which to use.
 	 */
 	const { Story } = defineMeta({
@@ -89,6 +89,37 @@
 	</Page>
 {/snippet}
 
+{#snippet overview()}
+	<Page title="Acme" description="The latest in this workspace, and who is in it.">
+		<PageSection title="Latest projects">
+			{#snippet actions()}<Button variant="outline" size="sm">See all projects</Button>{/snippet}
+			<Item.Group class="gap-2">
+				{#each projects as project (project.name)}
+					<Item.Root variant="outline" size="sm" role="listitem">
+						<Item.Content>
+							<Item.Title>{project.name}</Item.Title>
+							<Item.Description>{project.about}</Item.Description>
+						</Item.Content>
+					</Item.Root>
+				{/each}
+			</Item.Group>
+		</PageSection>
+		<PageSection title="Members">
+			{#snippet actions()}<Button variant="outline" size="sm">See all members</Button>{/snippet}
+			<Item.Group class="gap-2">
+				{#each [['Grace Hopper', 'Owner'], ['Alan Turing', 'Member']] as [name, role] (name)}
+					<Item.Root variant="outline" size="sm" role="listitem">
+						<Item.Content><Item.Title>{name}</Item.Title></Item.Content>
+						<Item.Actions>
+							<Badge variant={role === 'Owner' ? 'default' : 'outline'}>{role}</Badge>
+						</Item.Actions>
+					</Item.Root>
+				{/each}
+			</Item.Group>
+		</PageSection>
+	</Page>
+{/snippet}
+
 {#snippet settings()}
 	<Page title="Workspace settings" description="Only owners and admins can change these.">
 		<Item.Group class="gap-2">
@@ -140,6 +171,22 @@
 	}}
 >
 	{#snippet template()}{@render details()}{/snippet}
+</Story>
+
+<!-- For the workspace as a whole: the home page. What is waiting for them first, then a section for
+	each part of the app they can open, with its newest few and the way to the rest. It only points
+	the way: things are done on those pages. -->
+<Story
+	name="An overview"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		for (const section of canvas.getAllByRole('region')) {
+			await expect(within(section).getByRole('button', { name: /^See all/ })).toBeVisible();
+		}
+		await fitsItsWidth(canvasElement);
+	}}
+>
+	{#snippet template()}{@render overview()}{/snippet}
 </Story>
 
 <!-- For what is set once and seldom changed. Each row shows what is saved, and its button opens a

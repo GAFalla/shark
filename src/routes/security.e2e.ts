@@ -52,7 +52,7 @@ test('the signed-in pages break no part of the policy', async ({ page }) => {
 	await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	await page.getByRole('link', { name: 'Notes' }).click();
+	await page.getByRole('link', { name: 'Notes', exact: true }).click();
 	const text = `Policy check ${crypto.randomUUID()}`;
 	await page.getByLabel('New note').fill(text);
 	await page.getByRole('button', { name: 'Add note' }).click();

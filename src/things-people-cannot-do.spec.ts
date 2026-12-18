@@ -31,11 +31,19 @@ function switchedOff(file: string) {
 	const markup = source.replace(/<script[\s\S]*?<\/script>/g, (script) =>
 		' '.repeat(script.length)
 	);
-	return [...markup.matchAll(/\sdisabled(=\{([^}]*)\})?(?=[\s/>])/g)].map((match) => ({
-		file,
-		reason: match[2] ?? 'always',
-		tag: tagAround(markup, match.index)
-	}));
+	return [...markup.matchAll(/\sdisabled(=\{([^}]*)\})?(?=[\s/>])/g)].map((match) => {
+		const tag = tagAround(markup, match.index);
+		const after = markup.indexOf(tag) + tag.length;
+		return {
+			file,
+			reason: match[2] ?? 'always',
+			tag,
+			/** What the button shows, up to its end. */
+			content: tag.startsWith('<Button')
+				? markup.slice(after, markup.indexOf('</Button>', after))
+				: undefined
+		};
+	});
 }
 
 const found = files.flatMap(switchedOff);
@@ -49,4 +57,22 @@ test('a control switched off for a reason says it', () => {
 		.filter(({ reason, tag }) => !sending.test(reason) && !tag.includes('aria-describedby'))
 		.map(({ file, reason }) => `${file}: disabled={${reason}}`);
 	expect(unexplained).toEqual([]);
+});
+
+/**
+ * Buttons switched off while sending that need no spinner, with the reason. Each says so where it
+ * is.
+ */
+const noSpinner: Record<string, string> = {
+	'src/routes/(app)/notes/+page.svelte remove.pending':
+		'deleting a note takes its row away at once, button and all'
+};
+
+test('a button switched off while it is sent shows a spinner, which says why', () => {
+	const silent = found
+		.filter(({ reason, content }) => sending.test(reason) && content !== undefined)
+		.filter(({ content }) => !content?.includes('<Spinner'))
+		.map(({ file, reason }) => `${file} ${reason.replace(/^!!/, '')}`)
+		.filter((key) => !(key in noSpinner));
+	expect(silent, 'Add {#if …pending}<Spinner …/>{/if} to the button').toEqual([]);
 });

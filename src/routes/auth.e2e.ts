@@ -96,7 +96,9 @@ test.describe('signed out', () => {
 
 			// Following the link in the email confirms the address and signs the person in.
 			await page.goto(await linkFromEmail(account.email, 'Confirm your email address'));
-			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
+			await expect(
+				page.getByRole('heading', { level: 1, name: `Ada Tester's workspace` })
+			).toBeVisible();
 
 			await page.getByRole('button', { name: 'Account Ada Tester' }).click();
 			await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -109,7 +111,9 @@ test.describe('signed out', () => {
 
 			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
+			await expect(
+				page.getByRole('heading', { level: 1, name: `Ada Tester's workspace` })
+			).toBeVisible();
 		} finally {
 			await deleteUser(account.email);
 		}
@@ -126,7 +130,7 @@ test.describe('signed out', () => {
 			// Typed and never sent: a note.
 			const notes = page
 				.getByRole('navigation', { name: 'Main' })
-				.getByRole('link', { name: 'Notes' });
+				.getByRole('link', { name: 'Notes', exact: true });
 			await notes.click();
 			await page.getByLabel('New note').fill('Not for the next person');
 
@@ -139,7 +143,9 @@ test.describe('signed out', () => {
 			await page.getByLabel('Email').fill(account.email);
 			await page.getByLabel('Password').fill(account.password);
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText(`Signed in as ${account.name}`)).toBeVisible();
+			await expect(
+				page.getByRole('heading', { level: 1, name: `${account.name}'s workspace` })
+			).toBeVisible();
 			await notes.click();
 			await expect(page.getByLabel('New note')).toHaveValue('');
 		} finally {
@@ -244,7 +250,9 @@ test.describe('signed out', () => {
 
 			await page.getByLabel('Password').fill(newPassword);
 			await page.getByRole('button', { name: 'Sign in' }).click();
-			await expect(page.getByText(`Signed in as Ada Tester (${account.email}).`)).toBeVisible();
+			await expect(
+				page.getByRole('heading', { level: 1, name: `Ada Tester's workspace` })
+			).toBeVisible();
 		} finally {
 			await deleteUser(account.email);
 		}
@@ -261,6 +269,16 @@ test.describe('signed out', () => {
 		).toBeVisible();
 
 		expect(await countEmails(stranger, 'Reset your password')).toBe(0);
+	});
+
+	test('a reset link without its code says so before asking for a password', async ({ page }) => {
+		await page.goto('/reset-password');
+		await expect(page.getByRole('alert')).toHaveText(
+			'This link is not complete. Open it again from the email.'
+		);
+		await expect(page.getByLabel('New password')).toHaveCount(0);
+		await page.getByRole('link', { name: 'Ask for a new one' }).click();
+		await expect(page).toHaveURL('/forgot-password');
 	});
 
 	test('a reset link that is not valid is refused', async ({ page }) => {

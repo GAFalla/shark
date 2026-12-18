@@ -1,7 +1,8 @@
 <!--
 @component
 The form on the sign-in page. It says the same thing whether the address or the password is
-wrong, and goes back to the page the person was heading for.
+wrong, and goes back to the page the person was heading for. It goes in a Public page, which draws
+the card around it.
 -->
 
 <script lang="ts">
@@ -24,55 +25,49 @@ wrong, and goes back to the page the person was heading for.
 	const formIssues = $derived(signIn.fields.allIssues()?.filter((issue) => !issue.path.length));
 </script>
 
-<Card.Root class="w-full max-w-sm">
-	<Card.Header>
-		<Card.Title>{m.sign_in_heading()}</Card.Title>
-		<Card.Description>{m.sign_in_description()}</Card.Description>
-	</Card.Header>
-	<form
-		{...signIn.enhance(async (form) => {
-			// The form keeps what was typed while the tab is open: once it has worked, forget the
-			// password rather than keep it for the rest of the visit.
-			if (await form.submit()) form.fields.set({});
-		})}
-		{@attach formValidation(signIn, signInSchema)}
-		novalidate
-		class="flex flex-col gap-gutter"
-	>
-		<Card.Content class="grid gap-stack">
-			<Input {...redirectTo.as('hidden', returnTo)} />
-			{#each formIssues as issue (issue.message)}
-				<p class="text-body text-destructive" role="alert">{issue.message}</p>
-			{/each}
+<form
+	{...signIn.enhance(async (form) => {
+		// The form keeps what was typed while the tab is open: once it has worked, forget the
+		// password rather than keep it for the rest of the visit.
+		if (await form.submit()) form.fields.set({});
+	})}
+	{@attach formValidation(signIn, signInSchema)}
+	novalidate
+	class="flex flex-col gap-gutter"
+>
+	<Card.Content class="grid gap-stack">
+		<Input {...redirectTo.as('hidden', returnTo)} />
+		{#each formIssues as issue (issue.message)}
+			<p class="text-body text-destructive" role="alert">{issue.message}</p>
+		{/each}
 
-			<FormField label={m.field_email()} issues={email.issues()}>
-				{#snippet control(attributes)}
-					<Input {...attributes} autocomplete="email" {...email.as('email')} />
-				{/snippet}
-			</FormField>
+		<FormField label={m.field_email()} issues={email.issues()}>
+			{#snippet control(attributes)}
+				<Input {...attributes} autocomplete="email" {...email.as('email')} />
+			{/snippet}
+		</FormField>
 
-			<FormField label={m.field_password()} issues={_password.issues()}>
-				{#snippet aside()}
-					<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
-						{m.sign_in_forgot_password()}
-					</Button>
-				{/snippet}
-				{#snippet control(attributes)}
-					<Input {...attributes} autocomplete="current-password" {..._password.as('password')} />
-				{/snippet}
-			</FormField>
-		</Card.Content>
-		<Card.Footer class="grid gap-3">
-			<Button type="submit" disabled={!!signIn.pending}>
-				{#if signIn.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
-				{signIn.pending ? m.sign_in_pending() : m.sign_in_submit()}
-			</Button>
-			<p class="text-center text-body text-muted-foreground">
-				{m.sign_in_no_account()}
-				<Button variant="link" size="sm" href={resolve('/(public)/sign-up')}>
-					{m.sign_in_create_account()}
+		<FormField label={m.field_password()} issues={_password.issues()}>
+			{#snippet aside()}
+				<Button variant="link" size="sm" href={resolve('/(public)/forgot-password')}>
+					{m.sign_in_forgot_password()}
 				</Button>
-			</p>
-		</Card.Footer>
-	</form>
-</Card.Root>
+			{/snippet}
+			{#snippet control(attributes)}
+				<Input {...attributes} autocomplete="current-password" {..._password.as('password')} />
+			{/snippet}
+		</FormField>
+	</Card.Content>
+	<Card.Footer class="grid gap-3">
+		<Button type="submit" disabled={!!signIn.pending}>
+			{#if signIn.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
+			{signIn.pending ? m.sign_in_pending() : m.sign_in_submit()}
+		</Button>
+		<p class="text-center text-body text-muted-foreground">
+			{m.sign_in_no_account()}
+			<Button variant="link" size="sm" href={resolve('/(public)/sign-up')}>
+				{m.sign_in_create_account()}
+			</Button>
+		</p>
+	</Card.Footer>
+</form>

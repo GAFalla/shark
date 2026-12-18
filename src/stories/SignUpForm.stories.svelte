@@ -1,17 +1,27 @@
 <script module lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 	import SignUpForm from '#lib/components/auth/sign-up-form.svelte';
+	import PublicPage from '#lib/components/page/public-page.svelte';
 
 	const { Story } = defineMeta({
 		title: 'Auth/Sign-up form',
 		component: SignUpForm,
 		tags: ['autodocs'],
+		// On its page, as it is in the app: the page draws the card.
+		render: template,
 		// Each story has a frame of its own on the docs page: its stories share one form. The ones
 		// that type into it stay off that page, which would jump as the focus moves.
 		parameters: { docs: { story: { inline: false, height: '640px' } } }
 	});
 </script>
+
+{#snippet template(args: ComponentProps<typeof SignUpForm>)}
+	<PublicPage title="Create an account" description="Enter your details to get started.">
+		<SignUpForm {...args} />
+	</PublicPage>
+{/snippet}
 
 <Story name="Default" />
 

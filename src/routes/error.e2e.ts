@@ -5,10 +5,12 @@ test('an unknown address shows the error page with a way back', async ({ page })
 	expect(response?.status()).toBe(404);
 	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	// A signed-in visitor keeps the sidebar.
-	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Go to the home page' }).click();
-	await expect(page.getByText('Signed in as')).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: `${sharedUser.name}'s workspace` })
+	).toBeVisible();
 });
 
 test('a session that ends mid-visit leads to sign-in and back to the page', async ({
@@ -16,13 +18,13 @@ test('a session that ends mid-visit leads to sign-in and back to the page', asyn
 	context
 }) => {
 	await page.goto('/');
-	await expect(page.getByRole('link', { name: 'Notes' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
 
 	// The browser loses its session cookie. The shared account's session itself is untouched.
 	await context.clearCookies();
 
 	// Moving to another page inside the app asks the server, which sends them to sign in.
-	await page.getByRole('link', { name: 'Notes' }).click();
+	await page.getByRole('link', { name: 'Notes', exact: true }).click();
 	await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fnotes$/);
 
 	// Signing in again returns to the page the visitor was on.
@@ -65,6 +67,6 @@ test.describe('signed out', () => {
 		const response = await page.goto('/no-such-page');
 		expect(response?.status()).toBe(404);
 		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Notes' })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Notes', exact: true })).toBeHidden();
 	});
 });
