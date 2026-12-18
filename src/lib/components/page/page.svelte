@@ -2,7 +2,7 @@
 @component
 The outside of every signed-in page: its title, also in the browser's tab, a line saying what the
 page is for, its actions, and its width. Everything else on the page goes inside it. Pages people
-see signed out, such as sign-in, use a Card instead.
+see signed out, such as sign-in, use a Public page instead.
 
 The guide under Patterns/Page layouts shows the three kinds of page made with it.
 -->

@@ -249,7 +249,7 @@ Import components with the `#lib` alias, for example `import { Button } from '#l
 
 Signed-in pages share one layout: a sidebar with the page links and the account menu, from `src/lib/components/app/app-shell.svelte`.
 
-- **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(staff)/` for staff), and gets an entry in `src/lib/server/page-permissions.ts`. The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell.
+- **A new signed-in page goes in `src/routes/(app)/`** (or `src/routes/(staff)/` for staff), and gets an entry in `src/lib/server/page-permissions.ts`. The layouts there wrap it in the shell. Pages in `src/routes/(public)/` have no shell: each is a `PublicPage` ("Page layouts" rule 7).
 - **A page renders its content only, inside a `Page`** (`src/lib/components/page/page.svelte`), which sets its title, width and padding: see "Page layouts" below. Do not add a `<main>`, a full-height wrapper or a centred Card.
 - **The sidebar's header is the workspace switcher** (`src/lib/components/app/workspace-switcher.svelte`): it lists the user's workspaces and offers "New workspace" unless `usersMayCreateWorkspaces` (`src/lib/server/workspaces/domain/workspace-policy.ts`) is false. Switching or creating a workspace reloads every query on the page.
 - **To put a page in the sidebar**, add it to the `links` list in `app-shell.svelte` with its section. A link shows only to those who may open its section (`sections` from `getUser`, `openableSections` in `src/lib/server/page-permissions.ts`), so a page members cannot open is not offered to them.
@@ -275,7 +275,7 @@ Signed-in pages share one layout: a sidebar with the page links and the account 
 
 ### Page layouts
 
-Every signed-in page is one of three kinds, and starts by choosing which. The "Page layouts" page in Storybook (`src/stories/PageLayouts.mdx`) shows each, on a computer and on a phone. `src/page-layouts.spec.ts` enforces rule 1.
+Every signed-in page is one of three kinds, and starts by choosing which. The "Page layouts" page in Storybook (`src/stories/PageLayouts.mdx`) shows each, on a computer and on a phone. `src/page-layouts.spec.ts` enforces rules 1 and 7.
 
 | The page is about       | Use       | What is on it, from the top                                                                           |
 | ----------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
@@ -289,6 +289,7 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 4. **One column, in the same order on every screen.** A page arranges itself by the room it has, not by the screen's width, since the sidebar takes some of it: use container variants (`@md:`), which `Page` sets up, rather than `md:`.
 5. **Nothing scrolls sideways on a phone.** A table keeps two or three columns there and puts the rest under the name, as `members-table.svelte` does.
 6. **`width="wide"` is for a table of five columns or more.** Lines of text get hard to read.
+7. **A page people see signed out is a `PublicPage`** (`src/lib/components/page/public-page.svelte`): one card in the middle of the screen, its `title` the heading and the tab's title, and a `notice` above it for something true of the page, such as why they were sent there. Its content is a `Card.Content` and a `Card.Footer`, inside a form if there is one. The sign-in and sign-up forms are only the form, so the page draws the card.
 
 ### Deleting and undoing
 

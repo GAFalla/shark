@@ -4,6 +4,7 @@
 	import AppShell from '#lib/components/app/app-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Page from '#lib/components/page/page.svelte';
+	import PublicPage from '#lib/components/page/public-page.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getShell } from '#lib/shell.remote.ts';
@@ -28,10 +29,7 @@
 	const theme = $derived(await getTheme());
 </script>
 
-<svelte:head>
-	<title>{m.page_title({ page: details.title })}</title>
-</svelte:head>
-
+<!-- Page and Public page each write the tab's title. -->
 <!-- The plain message comes first. The code and any reference are for quoting, so they come
 	after, in small print. -->
 {#snippet reference()}
@@ -68,14 +66,8 @@
 		</Page>
 	</AppShell>
 {:else}
-	<main class="mx-auto flex min-h-dvh max-w-md items-center p-gutter">
-		<Card.Root class="w-full">
-			<Card.Header>
-				<h1 class="text-heading">{details.title}</h1>
-				<Card.Description>{details.message}</Card.Description>
-				{@render reference()}
-			</Card.Header>
-			<Card.Footer class="gap-2">{@render action()}</Card.Footer>
-		</Card.Root>
-	</main>
+	<PublicPage title={details.title} description={details.message}>
+		<Card.Content>{@render reference()}</Card.Content>
+		<Card.Footer class="gap-2">{@render action()}</Card.Footer>
+	</PublicPage>
 {/if}

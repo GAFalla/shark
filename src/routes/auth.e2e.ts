@@ -263,6 +263,16 @@ test.describe('signed out', () => {
 		expect(await countEmails(stranger, 'Reset your password')).toBe(0);
 	});
 
+	test('a reset link without its code says so before asking for a password', async ({ page }) => {
+		await page.goto('/reset-password');
+		await expect(page.getByRole('alert')).toHaveText(
+			'This link is not complete. Open it again from the email.'
+		);
+		await expect(page.getByLabel('New password')).toHaveCount(0);
+		await page.getByRole('link', { name: 'Ask for a new one' }).click();
+		await expect(page).toHaveURL('/forgot-password');
+	});
+
 	test('a reset link that is not valid is refused', async ({ page }) => {
 		await page.goto('/reset-password?token=not-a-real-token');
 		await page.getByLabel('New password').fill('a-brand-new-password');

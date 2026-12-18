@@ -275,7 +275,6 @@
 	"check_email_description": "We have sent you a link to confirm your email address. Follow it to finish creating your account.",
 	"check_email_help": "Nothing after a few minutes? Check your spam folder, or sign in to be sent a new link.",
 	"check_email_sign_in": "Go to sign in",
-	"forgot_password_title": "Forgot password",
 	"forgot_password_heading": "Forgot your password?",
 	"forgot_password_description": "Enter your email and we will send you a link to set a new one.",
 	"forgot_password_sent": "If that address has an account, a link is on its way. It works for one hour.",
