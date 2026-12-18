@@ -75,9 +75,10 @@ describe('the screen keeps to it', () => {
 
 test('a question is a ConfirmDialog, not an AlertDialog put together by hand', () => {
 	const byHand: Record<string, string> = {
+		'src/lib/components/forms/action-dialog.svelte':
+			'it is the shared one for questions that need something typed, such as a password',
 		'src/lib/components/forms/confirm-dialog.svelte': 'it is the shared one',
-		'src/lib/components/forms/unsaved-changes-dialog.svelte': 'it asks on behalf of other actions',
-		'src/routes/(app)/account/delete-account.svelte': 'it takes the password too'
+		'src/lib/components/forms/unsaved-changes-dialog.svelte': 'it asks on behalf of other actions'
 	};
 	const using = globSync('src/{lib,routes}/**/*.svelte')
 		.filter((file) => !file.startsWith('src/lib/components/ui/'))
