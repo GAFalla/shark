@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, within } from 'storybook/test';
 	import { page } from '$app/state';
@@ -21,11 +22,11 @@
 		const canvas = within(canvasElement);
 		await expect(canvas.getByRole('navigation', { name: 'Pages of notes' })).toBeVisible();
 		// The search stays, and the place in the list changes.
-		await expect(canvas.getByRole('link', { name: 'Newer' })).toHaveAttribute(
+		await expect(canvas.getByRole('link', { name: m.list_newer() })).toHaveAttribute(
 			'href',
 			'?q=moth&after=newest-here'
 		);
-		await expect(canvas.getByRole('link', { name: 'Older' })).toHaveAttribute(
+		await expect(canvas.getByRole('link', { name: m.list_older() })).toHaveAttribute(
 			'href',
 			'?q=moth&before=oldest-here'
 		);

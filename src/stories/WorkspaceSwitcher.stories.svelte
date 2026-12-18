@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import type { ComponentProps } from 'svelte';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
@@ -48,7 +49,7 @@
 		const menu = await screen.findByRole('menu');
 		// The menu fades in, so wait for the open animation to finish.
 		await waitFor(() =>
-			expect(within(menu).getByRole('menuitem', { name: 'New workspace' })).toBeVisible()
+			expect(within(menu).getByRole('menuitem', { name: m.workspace_new() })).toBeVisible()
 		);
 	}}
 />
@@ -79,7 +80,7 @@
 		await waitFor(() =>
 			expect(within(menu).getByRole('menuitemradio', { name: 'Acme' })).toBeVisible()
 		);
-		await expect(within(menu).queryByRole('menuitem', { name: 'New workspace' })).toBeNull();
+		await expect(within(menu).queryByRole('menuitem', { name: m.workspace_new() })).toBeNull();
 	}}
 />
 
@@ -91,12 +92,16 @@
 	play={async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByRole('button', { name: /Switch workspace/ }));
 		const menu = await screen.findByRole('menu');
-		const item = await within(menu).findByRole('menuitem', { name: 'Leave workspace' });
+		const item = await within(menu).findByRole('menuitem', { name: m.workspace_leave() });
 		await waitFor(() => expect(item).toBeVisible());
 		await userEvent.click(item);
 		const dialog = await screen.findByRole('alertdialog');
-		await waitFor(() => expect(within(dialog).getByText("Leave Ada's workspace?")).toBeVisible());
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
+		await waitFor(() =>
+			expect(
+				within(dialog).getByText(m.workspace_leave_title({ workspace: "Ada's workspace" }))
+			).toBeVisible()
+		);
+		await userEvent.click(within(dialog).getByRole('button', { name: m.confirm_go_back() }));
 	}}
 />
 
@@ -109,10 +114,8 @@
 	play={async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByRole('button', { name: /Switch workspace/ }));
 		const menu = await screen.findByRole('menu');
-		const item = await within(menu).findByRole('menuitem', { name: 'Leave workspace' });
+		const item = await within(menu).findByRole('menuitem', { name: m.workspace_leave() });
 		await expect(item).toHaveAttribute('aria-disabled', 'true');
-		await expect(item).toHaveAccessibleDescription(
-			'You are its only owner. Make someone else an owner first.'
-		);
+		await expect(item).toHaveAccessibleDescription(m.workspace_leave_blocked_last_owner());
 	}}
 />

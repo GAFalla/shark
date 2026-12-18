@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
@@ -57,7 +58,9 @@
 	tags={['!autodocs']}
 	play={async ({ canvasElement }) => {
 		await ask(canvasElement);
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Go back' })).toHaveFocus());
+		await waitFor(() =>
+			expect(screen.getByRole('button', { name: m.confirm_go_back() })).toHaveFocus()
+		);
 	}}
 >
 	{#snippet template()}{@render leaving()}{/snippet}
@@ -92,7 +95,7 @@
 			expect(screen.getByText('Could not leave the workspace. Try again.')).toBeVisible()
 		);
 		await expect(leave).toBeEnabled();
-		await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
+		await userEvent.click(screen.getByRole('button', { name: m.confirm_go_back() }));
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 	}}
 >

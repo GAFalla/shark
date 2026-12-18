@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 	import * as Questionnaire from '#lib/components/ui/questionnaire/index.js';
@@ -62,16 +63,16 @@
 	name="Default"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const progress = canvas.getByRole('progressbar', { name: 'Questionnaire progress' });
-		await expect(progress).toHaveTextContent('Question 1 of 3');
+		const progress = canvas.getByRole('progressbar', { name: m.ui_questionnaire_progress_label() });
+		await expect(progress).toHaveTextContent(m.ui_questionnaire_progress({ current: 1, total: 3 }));
 
 		// A required question cannot be passed unanswered.
-		const next = canvas.getByRole('button', { name: 'Next' });
+		const next = canvas.getByRole('button', { name: m.ui_questionnaire_next() });
 		// Clickable things show the pointing hand (src/routes/layout.css).
 		await expect(getComputedStyle(next).cursor).toBe('pointer');
 		await userEvent.click(next);
 		await waitFor(() =>
-			expect(canvas.getByRole('alert')).toHaveTextContent('Choose an answer to continue.')
+			expect(canvas.getByRole('alert')).toHaveTextContent(m.ui_questionnaire_error_required())
 		);
 
 		const fix = canvas.getByRole('radio', { name: 'Bug fix' });
@@ -79,17 +80,17 @@
 		await userEvent.click(fix);
 		await expect(fix).toBeChecked();
 		await userEvent.click(next);
-		await expect(progress).toHaveTextContent('Question 2 of 3');
+		await expect(progress).toHaveTextContent(m.ui_questionnaire_progress({ current: 2, total: 3 }));
 
 		// Going back keeps the answer.
-		await userEvent.click(canvas.getByRole('button', { name: 'Previous' }));
-		await expect(progress).toHaveTextContent('Question 1 of 3');
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_questionnaire_previous() }));
+		await expect(progress).toHaveTextContent(m.ui_questionnaire_progress({ current: 1, total: 3 }));
 		await expect(canvas.getByRole('radio', { name: 'Bug fix' })).toBeChecked();
-		await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_questionnaire_next() }));
 
 		// An optional question can be skipped.
-		await userEvent.click(canvas.getByRole('button', { name: 'Skip' }));
-		await expect(progress).toHaveTextContent('Question 3 of 3');
+		await userEvent.click(canvas.getByRole('button', { name: m.ui_questionnaire_skip() }));
+		await expect(progress).toHaveTextContent(m.ui_questionnaire_progress({ current: 3, total: 3 }));
 
 		await userEvent.click(canvas.getByRole('checkbox', { name: 'Run the tests' }));
 		await userEvent.click(canvas.getByRole('checkbox', { name: 'Review the final diff' }));

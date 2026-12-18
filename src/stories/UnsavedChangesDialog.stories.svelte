@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, fn, userEvent, within } from 'storybook/test';
 	import UnsavedChangesDialog from '#lib/components/forms/unsaved-changes-dialog.svelte';
@@ -18,10 +19,8 @@
 	play={async ({ canvasElement, args }) => {
 		// The dialog is portalled to the body, outside the story's own element.
 		const body = within(canvasElement.ownerDocument.body);
-		const asking = await body.findByRole('alertdialog', { name: 'Discard what you typed?' });
-		await expect(asking).toHaveAccessibleDescription(
-			'You typed something and did not send it. It belongs to this workspace, so it will be discarded if you go on.'
-		);
+		const asking = await body.findByRole('alertdialog', { name: m.unsaved_title() });
+		await expect(asking).toHaveAccessibleDescription(m.unsaved_description());
 		// Where focus starts (on Go back) is checked as it opens, in src/routes/(app)/workspaces.e2e.ts.
 
 		await userEvent.click(within(asking).getByRole('button', { name: 'Discard and switch' }));

@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, within } from 'storybook/test';
 	import InvitationCard from '#lib/components/app/invitation-card.svelte';
@@ -24,15 +25,18 @@
 	args={{ invitation: { ...invitation, role: 'member' } }}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByText('Join Acme')).toBeVisible();
+		await expect(canvas.getByText(m.invitation_heading({ workspace: 'Acme' }))).toBeVisible();
 		await expect(
-			canvas.getByText(/Ada Lovelace invited you to join Acme with the role Member/)
+			canvas.getByText(
+				m.invitation_summary({ inviter: 'Ada Lovelace', workspace: 'Acme', role: m.role_member() }),
+				{ exact: false }
+			)
 		).toBeVisible();
 		await expect(
-			canvas.getByRole('button', { name: 'Accept the invitation to Acme' })
+			canvas.getByRole('button', { name: m.invitation_accept_label({ workspace: 'Acme' }) })
 		).toBeEnabled();
 		await expect(
-			canvas.getByRole('button', { name: 'Decline the invitation to Acme' })
+			canvas.getByRole('button', { name: m.invitation_decline_label({ workspace: 'Acme' }) })
 		).toBeEnabled();
 	}}
 />

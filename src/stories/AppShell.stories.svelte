@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import AppShell from '#lib/components/app/app-shell.svelte';
@@ -32,17 +33,17 @@
 	name="User"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole('link', { name: 'Notes' })).toBeVisible();
+		await expect(canvas.getByRole('link', { name: m.nav_notes() })).toBeVisible();
 		// Only owners and admins see the activity page.
-		await expect(canvas.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument();
-		await expect(canvas.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
-		await expect(canvas.queryByRole('link', { name: 'All notes' })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: m.nav_activity() })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: m.nav_staff_users() })).not.toBeInTheDocument();
+		await expect(canvas.queryByRole('link', { name: m.nav_staff_notes() })).not.toBeInTheDocument();
 
 		await userEvent.click(canvas.getByRole('button', { name: /Account Ada Tester/ }));
 		const menu = await screen.findByRole('menu');
 		// The menu fades in, so wait for the open animation to finish.
 		await waitFor(() =>
-			expect(within(menu).getByRole('menuitem', { name: 'Sign out' })).toBeVisible()
+			expect(within(menu).getByRole('menuitem', { name: m.sign_out() })).toBeVisible()
 		);
 	}}
 >
@@ -56,8 +57,12 @@
 <Story
 	name="Staff"
 	play={async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByRole('link', { name: 'Users' })).toBeVisible();
-		await expect(within(canvasElement).getByRole('link', { name: 'All notes' })).toBeVisible();
+		await expect(
+			within(canvasElement).getByRole('link', { name: m.nav_staff_users() })
+		).toBeVisible();
+		await expect(
+			within(canvasElement).getByRole('link', { name: m.nav_staff_notes() })
+		).toBeVisible();
 	}}
 >
 	{#snippet template()}

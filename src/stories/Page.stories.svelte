@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, waitFor, within } from 'storybook/test';
 	import Page from '#lib/components/page/page.svelte';
@@ -19,7 +20,7 @@
 		await expect(within(canvasElement).getByRole('heading', { level: 1 })).toHaveTextContent(
 			'Notes'
 		);
-		await expect(document.title).toBe('Notes · shark');
+		await expect(document.title).toBe(m.page_title({ page: 'Notes' }));
 	}}
 >
 	{#snippet template()}
@@ -73,7 +74,7 @@
 <Story
 	name="An older page of a list"
 	play={async () => {
-		await waitFor(() => expect(document.title).toBe('Notes, older page · shark'));
+		await waitFor(() => expect(document.title).toBe(m.page_title_older({ page: 'Notes' })));
 	}}
 >
 	{#snippet template()}
@@ -85,7 +86,9 @@
 <Story
 	name="A search"
 	play={async () => {
-		await waitFor(() => expect(document.title).toBe('Users matching “ann” · shark'));
+		await waitFor(() =>
+			expect(document.title).toBe(m.page_title_search({ page: 'Users', search: 'ann' }))
+		);
 	}}
 >
 	{#snippet template()}

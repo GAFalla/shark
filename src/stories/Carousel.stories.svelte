@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, userEvent, waitFor, within } from 'storybook/test';
 	import * as Carousel from '#lib/components/ui/carousel/index.js';
@@ -16,8 +17,8 @@
 	name="Default"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const previous = canvas.getByRole('button', { name: 'Previous slide' });
-		const next = canvas.getByRole('button', { name: 'Next slide' });
+		const previous = canvas.getByRole('button', { name: m.ui_carousel_previous() });
+		const next = canvas.getByRole('button', { name: m.ui_carousel_next() });
 
 		await waitFor(() => expect(next).toBeEnabled());
 		await expect(previous).toBeDisabled();
@@ -101,8 +102,8 @@
 	name="Vertical"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const previous = canvas.getByRole('button', { name: 'Previous slide' });
-		const next = canvas.getByRole('button', { name: 'Next slide' });
+		const previous = canvas.getByRole('button', { name: m.ui_carousel_previous() });
+		const next = canvas.getByRole('button', { name: m.ui_carousel_next() });
 		await waitFor(() => expect(next).toBeEnabled());
 		await userEvent.click(next);
 		await waitFor(() => expect(previous).toBeEnabled());

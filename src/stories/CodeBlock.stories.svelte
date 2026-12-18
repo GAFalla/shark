@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
@@ -138,13 +139,15 @@ Tests  ${escape}[31m1 failed${escape}[39m | ${escape}[32m13 passed${escape}[39m 
 		const canvas = within(canvasElement);
 		// The test browser may refuse the clipboard, so stand in for it.
 		const writeText = spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
-		const copy = canvas.getByRole('button', { name: 'Copy' });
+		const copy = canvas.getByRole('button', { name: m.ui_code_copy() });
 		// Clickable things show the pointing hand (src/routes/layout.css).
 		await expect(getComputedStyle(copy).cursor).toBe('pointer');
 		await userEvent.click(copy);
 		await expect(writeText).toHaveBeenCalledWith(command);
 		// The button says it worked, and a live region tells a screen reader.
-		await waitFor(() => expect(canvas.getByRole('button', { name: 'Copied' })).toBeVisible());
+		await waitFor(() =>
+			expect(canvas.getByRole('button', { name: m.ui_code_copied() })).toBeVisible()
+		);
 		writeText.mockRestore();
 	}}
 >
@@ -176,7 +179,7 @@ Tests  ${escape}[31m1 failed${escape}[39m | ${escape}[32m13 passed${escape}[39m 
 	name="Floating actions"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const copy = canvas.getByRole('button', { name: 'Copy' });
+		const copy = canvas.getByRole('button', { name: m.ui_code_copy() });
 		// The actions are hidden until the block is hovered or has focus, so keyboard users can
 		// reach them; the content takes focus too, so they can scroll it.
 		await userEvent.tab();

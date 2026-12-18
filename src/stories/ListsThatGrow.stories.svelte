@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, within } from 'storybook/test';
 	import { page } from '$app/state';
@@ -51,8 +52,8 @@
 	name="Pages"
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole('link', { name: 'Older' })).toBeVisible();
-		await expect(canvas.queryByRole('link', { name: 'Newer' })).toBeNull();
+		await expect(canvas.getByRole('link', { name: m.list_older() })).toBeVisible();
+		await expect(canvas.queryByRole('link', { name: m.list_newer() })).toBeNull();
 	}}
 >
 	{#snippet template()}

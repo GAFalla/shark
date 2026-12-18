@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
 	import { defineMeta } from '@storybook/sveltekit';
 	import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 	import DeletingNotes from './deleting/DeletingNotes.svelte';
@@ -30,7 +31,7 @@
 		);
 		// Nothing asked.
 		await expect(screen.queryByRole('alertdialog')).toBeNull();
-		const undo = await screen.findByRole('button', { name: 'Undo' });
+		const undo = await screen.findByRole('button', { name: m.undo() });
 		await waitFor(() => expect(undo).toBeVisible());
 		await userEvent.click(undo);
 		await waitFor(() => expect(canvas.getAllByText('Find the moth in relay 70')[0]).toBeVisible());
@@ -58,7 +59,7 @@
 			name: 'Delete the note by Grace Hopper?'
 		});
 		await waitFor(() =>
-			expect(within(dialog).getByRole('button', { name: 'Go back' })).toHaveFocus()
+			expect(within(dialog).getByRole('button', { name: m.confirm_go_back() })).toHaveFocus()
 		);
 		await userEvent.keyboard('{Enter}');
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -72,7 +73,7 @@
 		await userEvent.click(within(again).getByRole('button', { name: 'Delete' }));
 		await waitFor(() => expect(screen.getByText('Note deleted')).toBeVisible());
 		// It cannot be undone, as the question said.
-		await expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+		await expect(screen.queryByRole('button', { name: m.undo() })).toBeNull();
 		// Focus is where the note was, not lost to the start of the page.
 		await waitFor(() =>
 			expect(canvas.getByRole('button', { name: 'Delete note: Order more tape' })).toHaveFocus()
