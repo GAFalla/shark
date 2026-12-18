@@ -11,6 +11,7 @@ role it gives. The home page and the page an invitation email links to both show
 	import ConfirmDialog from '#lib/components/forms/confirm-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { formatDate } from '#lib/format.ts';
 	import { acceptInvitation, declineInvitation } from '#lib/invitations.remote.ts';
@@ -67,6 +68,7 @@ role it gives. The home page and the page an invitation email links to both show
 		>
 			<Input {...accept.fields.id.as('hidden', invitation.id)} />
 			<Button type="submit" disabled={busy} aria-label={m.invitation_accept_label({ workspace })}>
+				{#if accept.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 				{m.invitation_accept()}
 			</Button>
 		</form>
@@ -76,6 +78,7 @@ role it gives. The home page and the page an invitation email links to both show
 			aria-label={m.invitation_decline_label({ workspace })}
 			onclick={() => (declining = true)}
 		>
+			{#if decline.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 			{m.invitation_decline()}
 		</Button>
 	</Card.Footer>

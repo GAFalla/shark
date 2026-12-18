@@ -351,7 +351,7 @@ Every signed-in page is one of three kinds, and starts by choosing which. The "P
 
 ### Things people cannot do
 
-**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent.
+**Hide what their role never allows; switch off, and explain, what they could do once something changes.** The "Things people cannot do" page in Storybook (`src/stories/ThingsPeopleCannotDo.mdx`) shows both. `src/things-people-cannot-do.spec.ts` fails on a control switched off without its reason, unless it is switched off while it is being sent, and then on a button without a `Spinner` to say so, unless it is listed there with the reason it needs none.
 
 1. **Not for their role: nothing.** No button, menu item or sidebar link for what their role never allows, such as a member removing someone. The query says what to offer (`canRemove`, from the domain's policy), and the page shows only that. A reason such as "Only admins can do this" tells them nothing they can act on.
 2. **Not yet: switched off, with the reason.** When something else has to change first, such as making someone else an owner before leaving, the control stays in its place, switched off, and the reason beside it says what would make it possible: "Make someone else an owner first", not "You cannot do this". Link the reason to the control with `aria-describedby`, so a screen reader reads it with the control. `delete-account.svelte` and the workspace switcher's "Leave workspace" are the examples.

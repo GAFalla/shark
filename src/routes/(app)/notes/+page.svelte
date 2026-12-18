@@ -13,6 +13,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import FormField from '#lib/components/forms/form-field.svelte';
 	import PageLinks from '#lib/components/page/page-links.svelte';
 	import Page from '#lib/components/page/page.svelte';
@@ -87,6 +88,7 @@
 			{/snippet}
 		</FormField>
 		<Button type="submit" class="justify-self-start" disabled={!!addNote.pending}>
+			{#if addNote.pending}<Spinner role="presentation" aria-hidden="true" />{/if}
 			{m.notes_add()}
 		</Button>
 	</form>
@@ -127,6 +129,7 @@
 									})}
 								>
 									<Input {...remove.fields.id.as('hidden', note.id)} />
+									<!-- No spinner: the row goes at once, with this button. -->
 									<Button
 										type="submit"
 										variant="outline"
