@@ -12,7 +12,7 @@
 # The Node image is pinned to a digest, so a build does not change under you. Dependabot
 # proposes newer ones (.github/dependabot.yml). Its major version stays in step with .nvmrc and
 # "engines" in package.json, by hand.
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS base
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Installs the pnpm named by "packageManager" in package.json.
@@ -40,7 +40,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 	pnpm install --prod --frozen-lockfile --ignore-scripts
 
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ENV NODE_ENV=production
 ENV PORT=3000
 WORKDIR /app
